@@ -1,0 +1,46 @@
+"""运行规划基线或完整任务。"""
+import argparse
+import csv
+import json
+from pathlib import Path
+
+from modules.astar import astar_plan
+from modules.simulation import run_mission
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--mission", action="store_true", help="运行完整任务")
+    parser.add_argument("--image", help="任务二维码图片路径")
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parent
+    params = json.loads((root / "parameters.json").read_text(encoding="utf-8-sig"))
+    out = root / "outputs"
+    out.mkdir(exist_ok=True)
+    grid = [[0] * 20 for _ in range(20)]
+    for y in range(3, 16):
+        grid[y][9] = 1
+    grid[10][9] = 0
+    if not args.mission:
+        path = astar_plan(grid, (1, 1), (18, 18), out / "path.csv")
+        print(f"规划基线完成，路径点 {len(path)}，输出 {out / 'path.csv'}")
+        return
+    if not args.image:
+        parser.error("--mission 需要 --image 图片路径")
+    try:
+        result = run_mission(grid, (1, 1), (18, 18), args.image, params)
+    except NotImplementedError as exc:
+        parser.exit(2, f"模块尚未完成：{exc}\n")
+    (out / "mission.json").write_text(json.dumps(result, ensure_ascii=False, indent=2),
+                                      encoding="utf-8")
+    for filename, rows in (("track.csv", result["track"]), ("state_log.csv", result["logs"])):
+        if rows:
+            with (out / filename).open("w", encoding="utf-8", newline="") as f:
+                writer = csv.DictWriter(f, fieldnames=rows[0].keys())
+                writer.writeheader()
+                writer.writerows(rows)
+    print(result["state"])
+
+
+if __name__ == "__main__":
+    main()

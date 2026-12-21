@@ -1,0 +1,10 @@
+{
+  "resolution_m": 0.10,
+  "inflation_radius_cells": 1,
+  "wheel_base_m": 0.30,
+  "max_linear_speed_mps": 0.40,
+  "max_angular_speed_radps": 1.20,
+  "dt_s": 0.10,
+  "qr_max_retries": 3,
+  "qr_target_success_rate": 0.90
+}
