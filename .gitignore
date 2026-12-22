@@ -5,3 +5,5 @@ venv/
 outputs/*
 !outputs/.gitkeep
 .pytest_cache/
+
+.idea/
