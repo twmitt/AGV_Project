@@ -5,7 +5,8 @@ import numpy as np
 from modules.contracts import Velocity, Pose
 from modules.actuator import limit_velocity, velocity_to_wheels, wheels_to_velocity
 from modules.image_disturbance import disturb_image
-from modules.sensor_model import obstacle_detected, perturb_image
+from modules.sensor_model import (obstacle_detected, detect_obstacles,
+                                  perturb_image, _load_laser_params)
 
 
 def _blank_grid(size=20):
@@ -66,6 +67,11 @@ class ImageDisturbanceTests(unittest.TestCase):
         out = perturb_image(self.base, seed=1, brightness=0.9, angle_deg=5)
         self.assertEqual(out.shape, self.base.shape)
 
+    def test_occlusion_whitens_center(self):
+        occluded = disturb_image(self.base, seed=1, occlusion_px=40)
+        h, w = self.base.shape[:2]
+        self.assertTrue((occluded[h // 2, w // 2] == 255).all())
+
     def test_empty_image_raises(self):
         with self.assertRaises(ValueError):
             disturb_image(np.array([]), seed=1)
@@ -108,6 +114,43 @@ class ObstacleTests(unittest.TestCase):
     def test_near_boundary_no_false_alarm(self):
         grid = _blank_grid()
         self.assertFalse(obstacle_detected(grid, (19, 5), 0.0, 0.5, 0.10))
+
+    def test_grid_and_pose_coords_consistent(self):
+        """同一位置用格坐标与 Pose(米坐标) 输入，检测结果应一致。"""
+        grid = _blank_grid()
+        grid[10][10] = 1  # 正前方障碍
+        by_grid = obstacle_detected(grid, (5, 5), 0.0, 0.6, 0.10)
+        pose = Pose(5.5 * 0.10, 5.5 * 0.10, 0.0)
+        by_pose = obstacle_detected(grid, pose, 0.0, 0.6, 0.10)
+        self.assertEqual(by_grid, by_pose)
+
+    def test_params_loaded_from_json(self):
+        """激光参数从 parameters.json 读取，改动后生效。"""
+        lp = _load_laser_params()
+        self.assertEqual(lp["ray_count"], 9)
+        self.assertEqual(lp["fov_min_deg"], -60.0)
+        self.assertEqual(lp["safe_distance_m"], 0.20)
+
+    def test_laser_params_override(self):
+        """传入 laser_params 可覆盖配置，射线数随之变化。"""
+        grid = _blank_grid()
+        custom = {"fov_min_deg": -30.0, "fov_max_deg": 30.0,
+                  "ray_count": 3, "step_m": 0.05, "safe_distance_m": 0.20}
+        info = detect_obstacles(grid, (5, 5), 0.0, 0.5, 0.10, custom)
+        self.assertEqual(len(info["rays"]), 3)
+
+    def test_danger_vs_normal_obstacle(self):
+        """能区分普通障碍(0.5m)与危险障碍(<0.20m)。"""
+        grid = _blank_grid()
+        grid[5][10] = 1  # 距 (5,5) 约 0.5m
+        far = detect_obstacles(grid, (5, 5), 0.0, 1.0, 0.10)
+        self.assertTrue(far["hit"])
+        self.assertFalse(far["danger"])
+        grid[5][7] = 1  # 距 (5,5) 约 0.2m，危险
+        near = detect_obstacles(grid, (5, 5), 0.0, 1.0, 0.10)
+        self.assertTrue(near["hit"])
+        self.assertTrue(near["danger"])
+        self.assertLessEqual(near["min_dist_m"], 0.20 + 1e-9)
 
 
 if __name__ == "__main__":
