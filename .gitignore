@@ -7,3 +7,7 @@ outputs/*
 .pytest_cache/
 
 .idea/
+
+_deps/
+run.bat
+环境配置说明.md
