@@ -11,9 +11,17 @@ import numpy as np
 SPEC = json.loads((Path(__file__).resolve().parents[1] / "data" / "b_sensor_spec.json")
                   .read_text(encoding="utf-8"))
 CAMERA = SPEC["camera"]
-WIDTH, HEIGHT = CAMERA["width_px"], CAMERA["height_px"]
+D2 = SPEC["d2_evaluation"]
+WIDTH, HEIGHT = D2["width_px"], D2["height_px"]
 PAYLOAD = CAMERA["payload"]
 GRADIENTS = {
+    "P1": [D2["brightness_min"], 0.75, 1.0, 1.15, D2["brightness_max"]],
+    "P2": [D2["angle_min_deg"], -25, -15, 0, 15, 25, D2["angle_max_deg"]],
+    "P5_gaussian": D2["blur_kernels"],
+    "D2_center_occlusion": D2["center_occlusion_px"],
+}
+# 早期扩展梯度保留供后续专项测试，默认评测采用 D2。
+EXTENDED_GRADIENTS = {
     "P1": [0.3, 0.5, 0.8, 1.0, 1.5, 2.0],
     "P2": [-30, -20, -10, 0, 10, 20, 30],
     "P3": [-20, -10, 0, 10, 20],
@@ -25,12 +33,12 @@ GRADIENTS = {
 }
 
 
-def standard_image():
+def standard_image(payload=PAYLOAD):
     """生成居中的 BGR 标准图，二维码含 4 模块静区。"""
     import qrcode
     code = qrcode.QRCode(version=1, error_correction=qrcode.constants.ERROR_CORRECT_M,
                          box_size=8, border=CAMERA["quiet_zone_modules"])
-    code.add_data(PAYLOAD)
+    code.add_data(payload)
     code.make(fit=False)
     qr = cv2.cvtColor(np.asarray(code.make_image().convert("RGB")), cv2.COLOR_RGB2BGR)
     image = np.full((HEIGHT, WIDTH, 3), 255, np.uint8)
@@ -43,11 +51,20 @@ def standard_image():
 def perturb(image, kind, value, seed, qr_box):
     """每次仅施加一种扰动。P6 面积以含静区的二维码区域为基准。"""
     rng = np.random.default_rng(seed)
+    if kind == "D2_center_occlusion":
+        result = image.copy()
+        size = int(value)
+        if size > 0:
+            h, w = image.shape[:2]
+            x, y = (w - size) // 2, (h - size) // 2
+            result[y:y+size, x:x+size] = 255
+        return result
     if kind == "P1":
         return cv2.convertScaleAbs(image, alpha=value)
     if kind == "P2":
-        matrix = cv2.getRotationMatrix2D((WIDTH / 2, HEIGHT / 2), value, 1)
-        return cv2.warpAffine(image, matrix, (WIDTH, HEIGHT), borderValue=(255, 255, 255))
+        h, w = image.shape[:2]
+        matrix = cv2.getRotationMatrix2D((w / 2, h / 2), value, 1)
+        return cv2.warpAffine(image, matrix, (w, h), borderValue=(255, 255, 255))
     if kind == "P3":
         # 以图像中心为轴模拟水平透视倾斜，角度控制近远边比例。
         x, y, w, h = qr_box

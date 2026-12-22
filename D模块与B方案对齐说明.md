@@ -1,29 +1,26 @@
 # D 模块与 B 方案对齐
 
-## 已对齐
+## 当前依据
 
-- 标准图由 qrcode 生成，内容 AGV-BIN-001，版本 1，静区 4 模块，居中放在 640×480 BGR 图中。
-- 评测覆盖 B 文档的 P1 亮度、P2 旋转、P3 透视倾斜、P4 高斯与椒盐噪声、P5 高斯与运动模糊、P6 局部遮挡梯度。
-- 每帧只施加一种扰动。固定种子，保存图片、逐帧结果和各梯度识别率。
-- data/b_sensor_spec.json 记录相机和虚拟激光参数。激光为前方 -60° 至 +60°、9 条射线、0.60 m 量程、0.05 m 采样步长、0.20 m 安全阈值。
+采用 [B 的 D2 方案](docs/D2_成员B_参数与扰动方案.md)。轮距 0.16 m、最大线速度 0.20 m/s、最大角速度 1.0 rad/s、时间步长 0.05 s 均为团队仿真假设值。地图分辨率 0.10 m/格、膨胀半径 1 格沿用任务书基准。
 
-## 假设与待交接
+公共运动参数和虚拟激光参数位于 parameters.json。相机规格与 D2 评测参数位于 data/b_sensor_spec.json。main.py 加载这两份配置。轮速换算采用 B 提供的差速公式，仿真轨迹记录左右轮线速度。
 
-P3 用透视变换模拟倾斜。P6 的遮挡面积占比以包含静区的二维码方形区域为基准，采用随机白色方块。请与 B 确认这两项实现细节。
+## 视觉评测
 
-当前图像扰动由 D 的评测参考函数生成。B 完成 image_disturbance.py 后应将其接入评测并复核输出。距离 0.15–0.50 m 已登记，当前静态图像没有建立距离与像素尺寸的标定模型。
+D2 评测输出 300×300 BGR 图，亮度范围 0.55–1.35，旋转范围 −35° 至 35°，高斯模糊核为 1、3、5，中心白色遮挡边长为 0、8、16 px。当前按每帧单因素扫描，采用固定种子和不同投递口编号。
 
-虚拟激光参数已登记，sensor_model.py 的射线检测仍需 B 实现并与控制模块联调。A 的地图实现位于远程 feature/map 分支，合并后需用膨胀地图复测路径。
+早期方案的透视、椒盐噪声、运动模糊和面积遮挡保留在 vision_evaluation.py 供扩展测试，默认评测采用 D2 范围。相机物理识别距离尚未标定到像素尺寸。
+
+B 的 image_disturbance.py 和 sensor_model.py 仍需按分工完成。B 实现后，D 应将评测扰动接入 B 的函数并复测。A 的地图分支和 C 的控制器也需完成合并联调。
 
 ## 运行
 
-~~~powershell
+```powershell
 python -m pip install -r requirements.txt
 python demo_astar.py
 python evaluate_vision.py --frames 120 --seed 42
 python -m unittest discover -s tests -v
-~~~
+```
 
-彩色路线图位于 outputs/d_astar/astar_path.png。蓝色为规划路线，绿色为起点，红色为终点，深色为障碍。绘图函数支持传入膨胀地图，以浅橙色显示膨胀区。当前示例仍为点机器人地图。
-
-视觉结果位于 outputs/vision/qr_decode.json 和 gradient_summary.csv。极端扰动可能使识别率低于 90%，应记录失败梯度并与 B 讨论改进。
+彩色路线图位于 outputs/d_astar/astar_path.png。当前示例使用点机器人地图，正式联调时用 A 的膨胀地图复测。视觉统计位于 outputs/vision/qr_decode.json 和 gradient_summary.csv，识别率以实测为准。

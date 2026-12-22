@@ -4,6 +4,7 @@ from .map_model import map_inflate
 from .astar import astar_plan
 from .controller import track_step, integrate_pose
 from .sensor_model import limit_velocity
+from .actuator import velocity_to_wheels
 from .state_machine import State, next_state
 from .vision import decode_qr
 
@@ -36,6 +37,7 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0):
                                  params["max_angular_speed_radps"])
             if result.arrived:
                 cmd = Velocity()
+            left, right = velocity_to_wheels(cmd, params["wheel_base_m"])
             pose = integrate_pose(pose, cmd.v_mps, cmd.omega_radps, dt)
             x, y = int(pose.x_m // res), int(pose.y_m // res)
             collision = (x < 0 or y < 0 or y >= len(inflated)
@@ -43,7 +45,8 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0):
             events["timeout"] = collision or elapsed >= 180
             track.append({"time_s": elapsed, "x_m": pose.x_m, "y_m": pose.y_m,
                           "theta_rad": pose.theta_rad, "v_mps": cmd.v_mps,
-                          "omega_radps": cmd.omega_radps, "collision": collision})
+                          "omega_radps": cmd.omega_radps, "left_mps": left,
+                          "right_mps": right, "collision": collision})
             elapsed += dt
         elif state == State.IDENTIFY:
             qr = decode_qr(image)

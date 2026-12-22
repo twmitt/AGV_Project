@@ -22,7 +22,7 @@ class DOutputTests(unittest.TestCase):
 
     def test_b_image_and_disturbances(self):
         image, box = standard_image()
-        self.assertEqual(image.shape, (480, 640, 3))
+        self.assertEqual(image.shape, (300, 300, 3))
         for kind, values in GRADIENTS.items():
             with self.subTest(kind=kind):
                 a = perturb(image, kind, values[-1], 42, box)

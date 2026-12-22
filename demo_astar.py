@@ -7,7 +7,9 @@ from modules.astar import astar_search
 from modules.path_analysis import analyze_path
 from modules.path_visualization import save_path_image
 
-RESOLUTION_M = 0.10
+RESOLUTION_M = json.loads(
+    (Path(__file__).resolve().parent / "parameters.json").read_text(encoding="utf-8-sig")
+)["resolution_m"]
 START = (2, 4)
 GOAL = (16, 4)
 

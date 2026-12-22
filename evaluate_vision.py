@@ -7,7 +7,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 from modules.vision import decode_qr
-from modules.vision_evaluation import GRADIENTS, PAYLOAD, standard_image, perturb
+from modules.vision_evaluation import GRADIENTS, standard_image, perturb
 
 
 def main():
@@ -17,7 +17,6 @@ def main():
     args = parser.parse_args()
     if args.frames < 100:
         parser.error("至少需要 100 帧")
-    base, box = standard_image()
     out = Path(__file__).resolve().parent / "outputs" / "vision"
     out.mkdir(parents=True, exist_ok=True)
     cases = [(kind, value) for kind, values in GRADIENTS.items() for value in values]
@@ -28,6 +27,8 @@ def main():
         if i % len(cases) == 0:
             order = rng.permutation(len(cases))
         kind, value = cases[int(order[i % len(cases)])]
+        payload = f"AGV-BIN-{i+1:03d}"
+        base, box = standard_image(payload)
         image = perturb(base, kind, value, args.seed + i, box)
         result = decode_qr(image)
         filename = f"frame_{i:03d}.png"
@@ -36,7 +37,8 @@ def main():
             raise RuntimeError("图像编码失败")
         encoded.tofile(str(out / filename))
         rows.append({"frame": i, "kind": kind, "value": value, "seed": args.seed + i,
-                     "success": bool(result["success"] and result["content"] == PAYLOAD),
+                     "expected": payload,
+                     "success": bool(result["success"] and result["content"] == payload),
                      "content": result["content"], "reason": result["reason"], "image": filename})
     groups = {}
     for row in rows:

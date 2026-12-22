@@ -19,6 +19,7 @@ def main():
     params = json.loads((root / "parameters.json").read_text(encoding="utf-8-sig"))
     params["sensor_spec"] = json.loads(
         (root / params["sensor_spec_file"]).read_text(encoding="utf-8"))
+    params["sensor_spec"]["virtual_laser"] = params["virtual_laser"]
     out = root / "outputs"
     out.mkdir(exist_ok=True)
     grid = example_grid()
