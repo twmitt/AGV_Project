@@ -1,4 +1,6 @@
 {
+  "_basis": "运动与地图参数采用学生任务书教学基线；传感器方案见 data/b_sensor_spec.json",
+  "sensor_spec_file": "data/b_sensor_spec.json",
   "resolution_m": 0.10,
   "inflation_radius_cells": 1,
   "wheel_base_m": 0.30,

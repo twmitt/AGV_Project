@@ -1,49 +1,82 @@
-﻿from heapq import heappop, heappush
-from itertools import count
+"""四邻域 A*，输入应为 A 提供的膨胀地图。"""
 import csv
+from heapq import heappop, heappush
+from itertools import count
 from pathlib import Path
+from time import perf_counter
 
 
-def astar_plan(grid, start, goal, output_csv=None):
-    """4-neighbor A*. grid[y][x]: 0 free, nonzero blocked. Return [(x,y),...], or []."""
-    if not grid or not grid[0]:
-        return []
-    height, width = len(grid), len(grid[0])
+def astar_search(grid, start, goal):
+    """返回 (path, stats)。不可达或端点禁行时 path=[]。"""
+    begin = perf_counter()
+    stats = {"expanded": 0, "frontier_peak": 0, "elapsed_ms": 0.0}
+
+    def finish(path):
+        stats["elapsed_ms"] = (perf_counter() - begin) * 1000
+        return path, stats
+
+    if not grid:
+        return finish([])
+    width, height = len(grid[0]), len(grid)
     if any(len(row) != width for row in grid):
-        raise ValueError("grid must be rectangular")
+        raise ValueError("地图必须为矩形")
+    if not width:
+        return finish([])
+    start, goal = tuple(start), tuple(goal)
+    if any(len(p) != 2 or any(type(v) is not int for v in p) for p in (start, goal)):
+        raise ValueError("起终点必须为两个整数坐标")
+
     def valid(p):
         x, y = p
         return 0 <= x < width and 0 <= y < height and grid[y][x] == 0
-    if not valid(start) or not valid(goal):
-        return []
-    serial = count()
-    frontier = [(abs(start[0]-goal[0])+abs(start[1]-goal[1]), 0, next(serial), start)]
-    cost, parent = {start: 0}, {start: None}
-    while frontier:
-        _, g, _, cur = heappop(frontier)
-        if g != cost.get(cur):
-            continue
-        if cur == goal:
-            path=[]
-            while cur is not None:
-                path.append(cur); cur=parent[cur]
-            path.reverse()
-            if output_csv:
-                path_file=Path(output_csv); path_file.parent.mkdir(parents=True, exist_ok=True)
-                with path_file.open('w', newline='', encoding='utf-8') as f:
-                    w=csv.writer(f); w.writerow(['step','x','y']); w.writerows((i,x,y) for i,(x,y) in enumerate(path))
-            return path
-        x,y=cur
-        for nxt in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
-            if valid(nxt) and g+1 < cost.get(nxt, float('inf')):
-                cost[nxt]=g+1; parent[nxt]=cur
-                h=abs(nxt[0]-goal[0])+abs(nxt[1]-goal[1])
-                heappush(frontier,(g+1+h,g+1,next(serial),nxt))
-    return []
 
-if __name__ == '__main__':
-    grid=[[0]*20 for _ in range(20)]
-    for y in range(3,16): grid[y][9]=1
-    grid[10][9]=0
-    p=astar_plan(grid,(1,1),(18,18),Path(__file__).parents[1]/'outputs'/'path.csv')
-    print(f'path cells: {len(p)}; saved outputs/path.csv')
+    def heuristic(p):
+        return abs(p[0] - goal[0]) + abs(p[1] - goal[1])
+
+    if not valid(start) or not valid(goal):
+        return finish([])
+    serial = count()
+    # 同 f 时优先选 g 较大的节点，使等价路线的选择稳定。
+    frontier = [(heuristic(start), 0, next(serial), start)]
+    cost, parent = {start: 0}, {start: None}
+    stats["frontier_peak"] = 1
+    while frontier:
+        _, negative_g, _, current = heappop(frontier)
+        g = -negative_g
+        if g != cost.get(current):
+            continue
+        stats["expanded"] += 1
+        if current == goal:
+            path = []
+            while current is not None:
+                path.append(current)
+                current = parent[current]
+            return finish(path[::-1])
+        x, y = current
+        for nxt in ((x+1, y), (x-1, y), (x, y+1), (x, y-1)):
+            if not valid(nxt):
+                continue
+            new_g = g + 1
+            if new_g < cost.get(nxt, float("inf")):
+                cost[nxt], parent[nxt] = new_g, current
+                heappush(frontier, (new_g + heuristic(nxt), -new_g, next(serial), nxt))
+        stats["frontier_peak"] = max(stats["frontier_peak"], len(frontier))
+    return finish([])
+
+
+def astar_plan(grid, start, goal, output_csv=None):
+    """兼容原接口，返回格点路径，可选保存 step,x,y。"""
+    path, _ = astar_search(grid, start, goal)
+    if output_csv and path:
+        target = Path(output_csv)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("w", newline="", encoding="utf-8") as f:
+            writer = csv.writer(f)
+            writer.writerow(["step", "x", "y"])
+            writer.writerows((i, x, y) for i, (x, y) in enumerate(path))
+    return path
+
+
+if __name__ == "__main__":
+    from demo_astar import main
+    main()
