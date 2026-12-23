@@ -90,6 +90,25 @@ class TestCampusMap(unittest.TestCase):
         self.assertIn("d2_evaluation", d)
         self.assertEqual(d["d2_evaluation"]["blur_kernels"], [1, 3, 5])
 
+    def test_campus_meta_from_official_map(self):
+        """官方雁塔校区老区图的登记信息完整可追溯。"""
+        m = cm.load_campus_meta()
+        self.assertEqual(m["postal_code"], "710061")
+        self.assertIn("长安南路563号", m["address"])
+        self.assertEqual(len(m["express_gates"]), 2)
+        self.assertEqual(m["underpass"]["near"], "图书馆南侧")
+        self.assertIn("2号公寓", m["geometry_note"])
+
+    def test_campus_meta_does_not_change_geometry(self):
+        """元信息仅登记，不改变已验证的栅格与起终点。"""
+        cfg = cm.load_config()
+        self.assertNotIn("campus_meta", cfg["features"])
+        self.assertEqual(sum(v for row in cm.load_map() for v in row), 475)
+        self.assertEqual(cm.start_goal(), ((17, 18), (10, 28)))
+        ct = cm.check_path_continuity()
+        self.assertEqual(ct["gap_count"], 0)
+        self.assertEqual(ct["ordered_count"], 40)
+
 
 if __name__ == "__main__":
     unittest.main()
