@@ -33,15 +33,15 @@ class TestCampusMap(unittest.TestCase):
 
     def test_start_goal_passable_after_inflation(self):
         r = cm.check_start_goal(1)
-        self.assertEqual(r["start"], (17, 18))
-        self.assertEqual(r["goal"], (10, 28))
+        self.assertEqual(r["start"], (10, 28))
+        self.assertEqual(r["goal"], (17, 18))
         self.assertTrue(r["start_passable"])
         self.assertTrue(r["goal_passable"])
 
     def test_hand_path_endpoints_match_config(self):
         start, goal, ordered, cells = cm.load_hand_path()
-        self.assertEqual(start, (17, 18))
-        self.assertEqual(goal, (10, 28))
+        self.assertEqual(start, (10, 28))
+        self.assertEqual(goal, (17, 18))
         self.assertEqual(ordered[0], start)
         self.assertEqual(ordered[-1], goal)
         self.assertEqual(len(cells), 52)
@@ -89,6 +89,25 @@ class TestCampusMap(unittest.TestCase):
         self.assertEqual(d["camera"]["color_space"], "BGR")
         self.assertIn("d2_evaluation", d)
         self.assertEqual(d["d2_evaluation"]["blur_kernels"], [1, 3, 5])
+
+    def test_campus_meta_from_official_map(self):
+        """官方雁塔校区老区图的登记信息完整可追溯。"""
+        m = cm.load_campus_meta()
+        self.assertEqual(m["postal_code"], "710061")
+        self.assertIn("长安南路563号", m["address"])
+        self.assertEqual(len(m["express_gates"]), 2)
+        self.assertEqual(m["underpass"]["near"], "图书馆南侧")
+        self.assertIn("2号公寓", m["geometry_note"])
+
+    def test_campus_meta_does_not_change_geometry(self):
+        """元信息仅登记，不改变已验证的栅格与起终点。"""
+        cfg = cm.load_config()
+        self.assertNotIn("campus_meta", cfg["features"])
+        self.assertEqual(sum(v for row in cm.load_map() for v in row), 475)
+        self.assertEqual(cm.start_goal(), ((10, 28), (17, 18)))
+        ct = cm.check_path_continuity()
+        self.assertEqual(ct["gap_count"], 0)
+        self.assertEqual(ct["ordered_count"], 40)
 
 
 if __name__ == "__main__":
