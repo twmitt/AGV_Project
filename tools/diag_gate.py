@@ -23,5 +23,6 @@ show(raw, "原始网格 (#=障碍 .=可通行)")
 show(inf, "膨胀 R=1 后网格")
 
 sx, sy = cfg["start"]; gx, gy = cfg["goal"]
-print("\n起点(17,18) 膨胀后=%s | 终点(10,28) 膨胀后=%s" %
-      ("障碍" if inf[sy][sx] else "可通行", "障碍" if inf[gy][gx] else "可通行"))
+print("\n起点%s%s 膨胀后=%s | 终点%s%s 膨胀后=%s" %
+      (cfg["start_label"], tuple(cfg["start"]), "障碍" if inf[sy][sx] else "可通行",
+       cfg["goal_label"], tuple(cfg["goal"]), "障碍" if inf[gy][gx] else "可通行"))

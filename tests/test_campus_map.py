@@ -33,15 +33,15 @@ class TestCampusMap(unittest.TestCase):
 
     def test_start_goal_passable_after_inflation(self):
         r = cm.check_start_goal(1)
-        self.assertEqual(r["start"], (17, 18))
-        self.assertEqual(r["goal"], (10, 28))
+        self.assertEqual(r["start"], (10, 28))
+        self.assertEqual(r["goal"], (17, 18))
         self.assertTrue(r["start_passable"])
         self.assertTrue(r["goal_passable"])
 
     def test_hand_path_endpoints_match_config(self):
         start, goal, ordered, cells = cm.load_hand_path()
-        self.assertEqual(start, (17, 18))
-        self.assertEqual(goal, (10, 28))
+        self.assertEqual(start, (10, 28))
+        self.assertEqual(goal, (17, 18))
         self.assertEqual(ordered[0], start)
         self.assertEqual(ordered[-1], goal)
         self.assertEqual(len(cells), 52)
@@ -104,7 +104,7 @@ class TestCampusMap(unittest.TestCase):
         cfg = cm.load_config()
         self.assertNotIn("campus_meta", cfg["features"])
         self.assertEqual(sum(v for row in cm.load_map() for v in row), 475)
-        self.assertEqual(cm.start_goal(), ((17, 18), (10, 28)))
+        self.assertEqual(cm.start_goal(), ((10, 28), (17, 18)))
         ct = cm.check_path_continuity()
         self.assertEqual(ct["gap_count"], 0)
         self.assertEqual(ct["ordered_count"], 40)

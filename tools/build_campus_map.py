@@ -166,7 +166,7 @@ def main():
         f"膨胀后可达性：{'PASS 起点终点仍连通' if path_inf else 'FAIL 膨胀后被阻断'}",
         "",
         "颜色：浅绿=校园(可通行) 白灰=居民区/校外(障碍) 深灰=建筑 橙=操场",
-        "      浅红=膨胀安全带 橙点=路径 蓝块=快递站起点 绿块=南门终点",
+        "      浅红=膨胀安全带 橙点=路径 蓝块=南门起点 绿块=快递站终点",
     ]
     txt = "\n".join(lines)
     (ROOT / "outputs" / "campus_report.txt").write_text(txt, encoding="utf-8")

@@ -55,7 +55,7 @@ def main():
         "说明：行驶路径取自 config/hand_path.json 的 ordered_path（图搜索核对、逐格连续、终点收尾）；",
         "      橙色点只画可通行部分，冲突已在上方如实统计。",
         "颜色：浅绿=校园 白灰=居民区/校外 深灰=建筑 橙=操场 浅红=膨胀带",
-        "      橙点=行驶路径 蓝块=快递站起点 绿块=南门终点",
+        "      橙点=行驶路径 蓝块=南门起点 绿块=快递站终点",
     ]
     txt = "\n".join(lines)
     (ROOT / "outputs" / "campus_hand_path_report.txt").write_text(txt, encoding="utf-8")
