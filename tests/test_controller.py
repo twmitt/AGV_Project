@@ -1,12 +1,23 @@
 """C 负责扩展轨迹跟踪测试：手算对标、差速运动学、端到端跟踪精度与零碰撞。"""
 import math
+import random
+import sys
 import unittest
+from pathlib import Path as _FsPath
 
-from modules.astar import astar_plan
-from modules.campus_map import inflate_map, load_parameters, start_goal
-from modules.contracts import Pose, Velocity, cell_to_pose
-from modules.controller import track_step
-from modules.kinematics import integrate_pose
+try:
+    from modules.astar import astar_plan
+    from modules.campus_map import inflate_map, load_parameters, start_goal
+    from modules.contracts import Pose, Velocity, cell_to_pose
+    from modules.controller import track_step
+    from modules.kinematics import integrate_pose
+except ImportError:  # 在 PyCharm 中直接右键运行本文件时无项目根，回退为绝对导入
+    sys.path.insert(0, str(_FsPath(__file__).resolve().parents[1]))
+    from modules.astar import astar_plan
+    from modules.campus_map import inflate_map, load_parameters, start_goal
+    from modules.contracts import Pose, Velocity, cell_to_pose
+    from modules.controller import track_step
+    from modules.kinematics import integrate_pose
 
 
 def _simulate(path, res, dt, max_v, max_omega, start_pose=None,
@@ -92,6 +103,7 @@ class HandCalculationTests(unittest.TestCase):
             track_step(Pose(0, 0, 0), [(0, 0)], 0, 0, 0.05, 0.2, 1.0)
 
     def test_empty_path_is_not_arrival(self):
+        """空路径视为规划异常，不得返回 arrived=True 误判为到达。"""
         with self.assertRaisesRegex(ValueError, "路径不能为空"):
             track_step(Pose(0, 0, 0), [], 0, self.res, self.dt,
                        self.max_v, self.max_omega)
@@ -164,6 +176,40 @@ class ControllerTrackingTests(unittest.TestCase):
                           inflated=inflated)
         self._assert_arrival(stats, goal)
         self.assertEqual(stats["waypoint_index"], len(path) - 1)
+
+    def test_random_targets_reproducible(self):
+        """T2 随机目标：固定种子真正随机抽可达目标，各导航 2 次，结果可复现。"""
+        inflated = inflate_map()
+        start, _ = start_goal()
+        goals = random_reachable_goals(inflated, start, count=5, seed=20261223)
+        self.assertEqual(len(goals), 5, "随机抽样未凑够 5 个可达目标")
+        for goal in goals:
+            path = astar_plan(inflated, start, goal)
+            self.assertTrue(path)
+            for _ in range(2):
+                with self.subTest(goal=goal):
+                    stats = _simulate(path, self.res, self.dt, self.max_v,
+                                      self.max_omega, inflated=inflated)
+                    self._assert_arrival(stats, goal)
+
+
+def random_reachable_goals(inflated, start, count=5, seed=20261223):
+    """用固定种子从膨胀后可通行格中真正随机抽取 count 个 A* 可达目标。
+
+    固定种子保证测试可复现（任务书铁律③）；换 seed 即可得到另一组随机目标。
+    """
+    rng = random.Random(seed)
+    h, w = len(inflated), len(inflated[0])
+    candidates = [(x, y) for y in range(h) for x in range(w)
+                  if inflated[y][x] == 0 and (x, y) != start]
+    rng.shuffle(candidates)
+    goals = []
+    for cell in candidates:
+        if astar_plan(inflated, start, cell):
+            goals.append(cell)
+            if len(goals) == count:
+                break
+    return goals
 
 
 if __name__ == "__main__":
