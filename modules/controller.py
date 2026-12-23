@@ -15,9 +15,16 @@
 - 到位后若航向未对准 goal_theta_rad，原地旋转精对准，双容差同时满足才置 arrived。
 """
 import math
+import sys
+from pathlib import Path as _FsPath  # 用别名，避免与 contracts.Path 类型别名重名
 
-from .contracts import Pose, Path, TrackResult, Velocity, cell_to_pose
-from .kinematics import integrate_pose  # 供 simulation.py 从 controller 导入
+try:
+    from .contracts import Pose, Path, TrackResult, Velocity, cell_to_pose
+    from .kinematics import integrate_pose  # 供 simulation.py 从 controller 导入
+except ImportError:  # 在 PyCharm 中直接右键运行本文件时无父包，回退为绝对导入
+    sys.path.insert(0, str(_FsPath(__file__).resolve().parent.parent))
+    from modules.contracts import Pose, Path, TrackResult, Velocity, cell_to_pose
+    from modules.kinematics import integrate_pose
 
 # 控制增益与到位容差（单位见注释；取值依据见控制方案说明）
 _K_V = 2.0                # 距离 -> 线速度比例增益 (1/s)
@@ -90,3 +97,41 @@ def _speed(dist: float, alpha: float, max_v: float) -> float:
     if abs(alpha) > _TURN_DEADZONE_RAD:
         return 0.0
     return _clamp(_K_V * dist, 0.0, max_v) * max(0.0, math.cos(alpha))
+
+
+if __name__ == "__main__":
+    """在 PyCharm 中直接运行本文件时的最小自检：用 A 地图 + A* 路径验证跟踪。"""
+    import json
+    from modules import campus_map
+    from modules.astar import astar_plan
+    from modules.actuator import limit_velocity
+
+    root = _FsPath(__file__).resolve().parent.parent
+    params = json.loads((root / "parameters.json").read_text(encoding="utf-8-sig"))
+    res, dt = params["resolution_m"], params["dt_s"]
+    max_v = params["max_linear_speed_mps"]
+    max_omega = params["max_angular_speed_radps"]
+    inflated = campus_map.inflate_map()
+    start, goal = campus_map.start_goal()
+    path = astar_plan(inflated, start, goal)
+    pose = cell_to_pose(start, res)
+    idx, elapsed, collisions = 0, 0.0, 0
+    while elapsed < 180.0:
+        r = track_step(pose, path, idx, res, dt, max_v, max_omega, 0.0)
+        idx = r.waypoint_index
+        cmd = limit_velocity(r.velocity, max_v, max_omega)
+        if r.arrived:
+            cmd = Velocity()
+        pose = integrate_pose(pose, cmd.v_mps, cmd.omega_radps, dt)
+        x, y = int(pose.x_m // res), int(pose.y_m // res)
+        if (x < 0 or y < 0 or y >= len(inflated) or x >= len(inflated[0])
+                or inflated[y][x] != 0):
+            collisions += 1
+        elapsed += dt
+        if r.arrived:
+            break
+    goal_pose = cell_to_pose(goal, res)
+    pos_err = math.hypot(pose.x_m - goal_pose.x_m, pose.y_m - goal_pose.y_m)
+    heading_err = math.degrees(abs(_wrap_angle(pose.theta_rad)))
+    print(f"到达={r.arrived} 耗时={elapsed:.2f}s 碰撞={collisions} "
+          f"位置误差={pos_err:.4f}m 航向误差={heading_err:.2f}°")
