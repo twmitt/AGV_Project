@@ -1,9 +1,165 @@
-"""C 负责扩展轨迹跟踪测试。"""
+"""C 负责扩展轨迹跟踪测试：手算对标、差速运动学、端到端跟踪精度与零碰撞。"""
+import math
 import unittest
-from modules.contracts import Pose
+
+from modules.astar import astar_plan
+from modules.campus_map import inflate_map, load_parameters, start_goal
+from modules.contracts import Pose, Velocity, cell_to_pose
+from modules.controller import track_step
 from modules.kinematics import integrate_pose
+
+
+def _simulate(path, res, dt, max_v, max_omega, start_pose=None,
+              goal_theta_rad=0.0, inflated=None, timeout_s=180.0):
+    """按 simulation.py 的闭环调用 track_step，返回轨迹统计。"""
+    pose = start_pose or cell_to_pose(path[0], res)
+    idx, t, collisions = 0, 0.0, 0
+    arrived = False
+    while t < timeout_s:
+        r = track_step(pose, path, idx, res, dt, max_v, max_omega, goal_theta_rad)
+        idx = r.waypoint_index
+        cmd = r.velocity
+        if r.arrived:
+            cmd = Velocity()
+        cmd = Velocity(max(-max_v, min(max_v, cmd.v_mps)),
+                       max(-max_omega, min(max_omega, cmd.omega_radps)))
+        pose = integrate_pose(pose, cmd.v_mps, cmd.omega_radps, dt)
+        if inflated:
+            x, y = int(pose.x_m // res), int(pose.y_m // res)
+            h, w = len(inflated), len(inflated[0])
+            if x < 0 or y < 0 or y >= h or x >= w or inflated[y][x] != 0:
+                collisions += 1
+        t += dt
+        if r.arrived:
+            arrived = True
+            break
+    return {"arrived": arrived, "pose": pose, "time_s": t,
+            "collisions": collisions, "waypoint_index": idx}
+
+
+def _wrap(angle):
+    return (angle + math.pi) % (2 * math.pi) - math.pi
 
 
 class KinematicsTests(unittest.TestCase):
     def test_forward(self):
         self.assertAlmostEqual(integrate_pose(Pose(0, 0, 0), 0.4, 0, 0.1).x_m, 0.04)
+
+    def test_turn_and_angle_wrap(self):
+        # theta = (pi-0.01) + 0.4*0.1 = pi+0.03 -> 归一化为 -(pi-0.03)
+        p = integrate_pose(Pose(0, 0, math.pi - 0.01), 0.0, 0.4, 0.1)
+        self.assertAlmostEqual(_wrap(p.theta_rad), -(math.pi - 0.03), places=6)
+
+    def test_negative_dt_raises(self):
+        with self.assertRaises(ValueError):
+            integrate_pose(Pose(0, 0, 0), 0.2, 0.0, -0.1)
+
+
+class HandCalculationTests(unittest.TestCase):
+    """手算对标：用解析公式核对单步控制量，杜绝黑箱跑数。"""
+
+    def setUp(self):
+        self.res, self.dt = 0.1, 0.05
+        self.max_v, self.max_omega = 0.2, 1.0
+
+    def test_single_point_arrived_immediately(self):
+        r = track_step(Pose(0.05, 0.05, 0.0), [(0, 0)], 0,
+                       self.res, self.dt, self.max_v, self.max_omega, 0.0)
+        self.assertTrue(r.arrived)
+        self.assertEqual(r.velocity, Velocity(0.0, 0.0))
+
+    def test_straight_first_step_analytic(self):
+        # 起点与 path[0] 重合 -> 推进到 path[1]，dist=0.1，alpha=0
+        # v=min(2*0.1, 0.2)*cos0=0.2, omega=0
+        r = track_step(Pose(0.05, 0.05, 0.0), [(0, 0), (1, 0), (2, 0)], 0,
+                       self.res, self.dt, self.max_v, self.max_omega, 0.0)
+        self.assertFalse(r.arrived)
+        self.assertEqual(r.waypoint_index, 1)
+        self.assertAlmostEqual(r.velocity.v_mps, 0.2)
+        self.assertAlmostEqual(r.velocity.omega_radps, 0.0)
+
+    def test_large_heading_error_turns_in_place(self):
+        # 朝向 0，目标在 +y，alpha=90°>20° 死区 -> v=0, omega=clip(4*pi/2,1)=1.0
+        r = track_step(Pose(0.05, 0.05, 0.0), [(0, 0), (0, 1)], 0,
+                       self.res, self.dt, self.max_v, self.max_omega, 0.0)
+        self.assertFalse(r.arrived)
+        self.assertEqual(r.waypoint_index, 1)
+        self.assertAlmostEqual(r.velocity.v_mps, 0.0)
+        self.assertAlmostEqual(r.velocity.omega_radps, self.max_omega)
+
+    def test_invalid_params_raise(self):
+        with self.assertRaises(ValueError):
+            track_step(Pose(0, 0, 0), [(0, 0)], 0, 0, 0.05, 0.2, 1.0)
+
+
+class ControllerTrackingTests(unittest.TestCase):
+    def setUp(self):
+        p = load_parameters()
+        self.res = p["resolution_m"]
+        self.dt = p["dt_s"]
+        self.max_v = p["max_linear_speed_mps"]
+        self.max_omega = p["max_angular_speed_radps"]
+
+    def _assert_arrival(self, stats, goal, goal_theta_rad=0.0):
+        self.assertTrue(stats["arrived"], "未在时限内到达终点")
+        self.assertEqual(stats["collisions"], 0, "轨迹进入障碍/膨胀区")
+        goal_pose = cell_to_pose(goal, self.res)
+        pos_err = math.hypot(stats["pose"].x_m - goal_pose.x_m,
+                             stats["pose"].y_m - goal_pose.y_m)
+        heading_err = abs(_wrap(stats["pose"].theta_rad - goal_theta_rad))
+        self.assertLessEqual(pos_err, 0.10, "位置误差超过 0.10 m")
+        self.assertLessEqual(math.degrees(heading_err), 5.0, "航向误差超过 5°")
+        self.assertLessEqual(stats["time_s"] / 60.0, 3.0, "单次耗时超过 3 min")
+        return pos_err, math.degrees(heading_err)
+
+    def test_straight_line_tracking(self):
+        path = [(x, 0) for x in range(6)]
+        stats = _simulate(path, self.res, self.dt, self.max_v, self.max_omega)
+        self._assert_arrival(stats, path[-1])
+
+    def test_right_angle_corner_no_collision(self):
+        # 含直角拐弯的 L 形路径，膨胀图中相邻通道可通行
+        path = [(0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (3, 2)]
+        inflated = [[0] * 6 for _ in range(6)]
+        stats = _simulate(path, self.res, self.dt, self.max_v, self.max_omega,
+                          inflated=inflated)
+        self._assert_arrival(stats, path[-1])
+
+    def test_goal_heading_alignment(self):
+        path = [(0, 0), (1, 0), (2, 0), (2, 1)]
+        inflated = [[0] * 5 for _ in range(5)]
+        for deg in (0, 90, 180, -90):
+            with self.subTest(goal_theta_deg=deg):
+                theta = math.radians(deg)
+                stats = _simulate(path, self.res, self.dt, self.max_v,
+                                  self.max_omega, goal_theta_rad=theta,
+                                  inflated=inflated)
+                self._assert_arrival(stats, path[-1], theta)
+
+    def test_campus_map_multiple_targets(self):
+        """T2： campus 地图 5 个可达目标，各导航 2 次（>=10 次）。"""
+        inflated = inflate_map()
+        start, _ = start_goal()
+        goals = [(17, 26), (12, 26), (10, 28), (10, 20), (16, 10)]
+        for goal in goals:
+            path = astar_plan(inflated, start, goal)
+            self.assertTrue(path, f"目标 {goal} 应可达")
+            for _ in range(2):
+                with self.subTest(goal=goal):
+                    stats = _simulate(path, self.res, self.dt, self.max_v,
+                                      self.max_omega, inflated=inflated)
+                    self._assert_arrival(stats, goal)
+
+    def test_full_campus_mission_path(self):
+        """正式起终点端到端跟踪：零碰撞、位置与航向达标。"""
+        inflated = inflate_map()
+        start, goal = start_goal()
+        path = astar_plan(inflated, start, goal)
+        stats = _simulate(path, self.res, self.dt, self.max_v, self.max_omega,
+                          inflated=inflated)
+        self._assert_arrival(stats, goal)
+        self.assertEqual(stats["waypoint_index"], len(path) - 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
