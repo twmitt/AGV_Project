@@ -51,9 +51,8 @@ def track_step(pose: Pose, path: Path, waypoint_index: int,
     if resolution_m <= 0 or dt_s <= 0 or max_v <= 0 or max_omega <= 0:
         raise ValueError("分辨率、时间步长及速度上限必须为正")
 
-    stop = TrackResult(Velocity(0.0, 0.0), waypoint_index, True)
     if not path:
-        return stop
+        raise ValueError("路径不能为空，请先完成路径规划")
 
     n = len(path)
     idx = _clamp(int(waypoint_index), 0, n - 1)

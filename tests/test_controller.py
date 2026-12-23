@@ -91,6 +91,11 @@ class HandCalculationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             track_step(Pose(0, 0, 0), [(0, 0)], 0, 0, 0.05, 0.2, 1.0)
 
+    def test_empty_path_is_not_arrival(self):
+        with self.assertRaisesRegex(ValueError, "路径不能为空"):
+            track_step(Pose(0, 0, 0), [], 0, self.res, self.dt,
+                       self.max_v, self.max_omega)
+
 
 class ControllerTrackingTests(unittest.TestCase):
     def setUp(self):
