@@ -107,4 +107,10 @@ git pull --ff-only origin main
 
 运动与虚拟激光参数统一读取 parameters.json。相机规格和 D2 评测范围位于 data/b_sensor_spec.json。运动参数采用成员 B 的 [D2 方案](docs/D2_成员B_参数与扰动方案.md)，轮距 0.16 m，线速度上限 0.20 m/s，角速度上限 1.0 rad/s，采样周期 0.05 s。其依据为团队仿真假设。
 
-运行彩色路径演示使用 `python demo_astar.py`。视觉评测当前采用 B 的 D2 范围。B 完成扰动与检测函数后需接入联调，详见 [D 模块与 B 方案对齐说明](D模块与B方案对齐说明.md)。
+运行彩色路径演示使用 `python demo_astar.py`。视觉评测默认调用 B 的扰动函数，使用 D2 范围。可用 `python evaluate_vision.py --source reference` 运行保留的历史参考实现。详见 [D 模块与 B 方案对齐说明](D模块与B方案对齐说明.md)。
+
+## 校园地图规划
+
+运行 `python main.py --map campus`。输出位于 `outputs/astar_path.png` 和 `outputs/path.csv`。图片沿用校园地表配色，蓝线为 A* 规划路线，浅红区域为障碍膨胀区。默认 `python main.py` 会优先选择校园地图，尚未合入时使用基线地图。可用 `python main.py --map baseline` 显式运行基线。
+
+A 的手绘路线保存在 `config/hand_path.json`，用于人工对照。完整任务还需要 C 完成轨迹跟踪接口后联调验收。

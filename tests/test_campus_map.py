@@ -1,0 +1,95 @@
+"""成员A正式地图模块测试：接口、膨胀、起终点、手绘路径连续性、参数结构一致性。"""
+import json
+import unittest
+from pathlib import Path
+
+from modules import campus_map as cm
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class TestCampusMap(unittest.TestCase):
+
+    def test_load_map_size_and_binary(self):
+        g = cm.load_map()
+        self.assertEqual(len(g), 30)
+        self.assertTrue(all(len(row) == 30 for row in g))
+        self.assertTrue(all(v in (0, 1) for row in g for v in row))
+        self.assertGreater(sum(v for row in g for v in row), 0)
+
+    def test_inflate_grows_obstacles(self):
+        raw = cm.load_map()
+        inf = cm.inflate_map(1)
+        self.assertGreaterEqual(sum(v for row in inf for v in row),
+                                sum(v for row in raw for v in row))
+        self.assertEqual(len(inf), len(raw))
+
+    def test_get_passable_mask_inverse_of_inflate(self):
+        inf = cm.inflate_map(1)
+        mask = cm.get_passable_mask(1)
+        for y in range(len(inf)):
+            for x in range(len(inf[0])):
+                self.assertEqual(mask[y][x], inf[y][x] == 0)
+
+    def test_start_goal_passable_after_inflation(self):
+        r = cm.check_start_goal(1)
+        self.assertEqual(r["start"], (17, 18))
+        self.assertEqual(r["goal"], (10, 28))
+        self.assertTrue(r["start_passable"])
+        self.assertTrue(r["goal_passable"])
+
+    def test_hand_path_endpoints_match_config(self):
+        start, goal, ordered, cells = cm.load_hand_path()
+        self.assertEqual(start, (17, 18))
+        self.assertEqual(goal, (10, 28))
+        self.assertEqual(ordered[0], start)
+        self.assertEqual(ordered[-1], goal)
+        self.assertEqual(len(cells), 52)
+
+    def test_hand_path_continuous(self):
+        """修复重点：有序路径相邻曼哈顿距离必须为1，0断点。"""
+        ct = cm.check_path_continuity()
+        self.assertTrue(ct["start_ok"])
+        self.assertTrue(ct["goal_ok"])
+        self.assertEqual(ct["gap_count"], 0, f"存在断点: {ct['gaps']}")
+        self.assertTrue(ct["in_original_set"])
+
+    def test_hand_path_not_on_building(self):
+        hp = cm.check_hand_path(1)
+        self.assertEqual(hp["on_building"], 0, "行驶路径不应压在建筑/永久障碍上")
+
+    def test_inflation_radius_from_parameters(self):
+        a = cm.inflate_map()
+        b = cm.inflate_map(cm.load_parameters()["inflation_radius_cells"])
+        self.assertEqual(a, b)
+
+    def test_parameters_structure_matches_main(self):
+        """参数表必须与最新 main 的 D2 结构完全一致（A 不改动公共参数）。"""
+        p = cm.load_parameters()
+        # main 新增的 D2 字段必须保留
+        self.assertIn("_basis", p)
+        self.assertEqual(p["sensor_spec_file"], "data/b_sensor_spec.json")
+        self.assertIn("virtual_laser", p)
+        # A 不应把传感参数塞进公共参数表
+        self.assertNotIn("camera", p)
+        self.assertNotIn("laser", p)
+        self.assertNotIn("perturbation", p)
+        # 成员 B 的 D2 参数值
+        self.assertEqual(p["wheel_base_m"], 0.16)
+        self.assertEqual(p["max_linear_speed_mps"], 0.20)
+        self.assertEqual(p["max_angular_speed_radps"], 1.0)
+        self.assertEqual(p["dt_s"], 0.05)
+        self.assertEqual(p["resolution_m"], 0.10)
+        self.assertEqual(p["inflation_radius_cells"], 1)
+
+    def test_b_sensor_spec_preserved(self):
+        """B 的传感规格文件保持 main 原样，未被 A 覆盖。"""
+        d = json.loads((ROOT / "data" / "b_sensor_spec.json").read_text(encoding="utf-8"))
+        self.assertEqual((d["camera"]["width_px"], d["camera"]["height_px"]), (640, 480))
+        self.assertEqual(d["camera"]["color_space"], "BGR")
+        self.assertIn("d2_evaluation", d)
+        self.assertEqual(d["d2_evaluation"]["blur_kernels"], [1, 3, 5])
+
+
+if __name__ == "__main__":
+    unittest.main()

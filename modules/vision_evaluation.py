@@ -1,6 +1,7 @@
 """D 的视觉评测参考生成器，参数取自 B 的传感器方案。
 
-B 的 image_disturbance.py 完成后可替换本模块中的扰动实现。
+默认评测通过 perturb_with_sensor 调用 B 的实现。
+perturb 保留为历史参考和回归对照。
 """
 import math
 import json
@@ -98,3 +99,14 @@ def perturb(image, kind, value, seed, qr_box):
         result[oy:oy+side, ox:ox+side] = 255
         return result
     raise ValueError(f"未知扰动类型 {kind}")
+
+
+def perturb_with_sensor(image, kind, value, seed):
+    """将 D2 单因素梯度映射到 B 的扰动接口。"""
+    from .image_disturbance import disturb_image
+
+    keys = {"P1": "brightness", "P2": "angle_deg",
+            "P5_gaussian": "blur_kernel", "D2_center_occlusion": "occlusion_px"}
+    if kind not in keys:
+        raise ValueError(f"当前 B 接口不支持扰动类型 {kind}")
+    return disturb_image(image, seed=seed, **{keys[kind]: value})
