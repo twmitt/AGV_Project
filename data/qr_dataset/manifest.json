@@ -1,0 +1,36 @@
+{
+  "generator": "tools/generate_b_dataset.py",
+  "seed": 42,
+  "base_image": "base.png",
+  "standard_image": "modules.vision_evaluation.standard_image",
+  "disturbance_impl": "modules.image_disturbance.disturb_image",
+  "gradients": {
+    "P1": [
+      0.55,
+      0.75,
+      1.0,
+      1.15,
+      1.35
+    ],
+    "P2": [
+      -35,
+      -25,
+      -15,
+      0,
+      15,
+      25,
+      35
+    ],
+    "P5_gaussian": [
+      1,
+      3,
+      5
+    ],
+    "D2_center_occlusion": [
+      0,
+      8,
+      16
+    ]
+  },
+  "count": 19
+}
