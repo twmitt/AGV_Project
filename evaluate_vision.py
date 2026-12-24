@@ -7,17 +7,21 @@ from pathlib import Path
 import cv2
 import numpy as np
 from modules.vision import decode_qr
-from modules.vision_evaluation import GRADIENTS, standard_image, perturb
+from modules.vision_evaluation import GRADIENTS, standard_image, perturb, perturb_with_sensor
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--frames", type=int, default=120)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--source", choices=["sensor", "reference"], default="sensor",
+                        help="sensor 调用 B 的函数，reference 使用 D 的历史实现")
+    parser.add_argument("--output-dir", type=Path, help="结果目录")
     args = parser.parse_args()
     if args.frames < 100:
         parser.error("至少需要 100 帧")
-    out = Path(__file__).resolve().parent / "outputs" / "vision"
+    out = args.output_dir or (Path(__file__).resolve().parent / "outputs" /
+                              ("vision_sensor" if args.source == "sensor" else "vision_reference"))
     out.mkdir(parents=True, exist_ok=True)
     cases = [(kind, value) for kind, values in GRADIENTS.items() for value in values]
     rng = np.random.default_rng(args.seed)
@@ -29,7 +33,10 @@ def main():
         kind, value = cases[int(order[i % len(cases)])]
         payload = f"AGV-BIN-{i+1:03d}"
         base, box = standard_image(payload)
-        image = perturb(base, kind, value, args.seed + i, box)
+        if args.source == "sensor":
+            image = perturb_with_sensor(base, kind, value, args.seed + i)
+        else:
+            image = perturb(base, kind, value, args.seed + i, box)
         result = decode_qr(image)
         filename = f"frame_{i:03d}.png"
         ok, encoded = cv2.imencode(".png", image)
@@ -59,7 +66,7 @@ def main():
         writer.writerows(gradient_rows)
     rate = sum(row["success"] for row in rows) / len(rows)
     (out / "qr_decode.json").write_text(json.dumps(
-        {"seed": args.seed, "success_rate": rate, "by_type": summary,
+        {"source": args.source, "seed": args.seed, "success_rate": rate, "by_type": summary,
          "by_gradient": gradient_rows, "frames": rows},
         ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"{len(rows)} 帧，正确识别率 {rate:.1%}，结果见 {out}")

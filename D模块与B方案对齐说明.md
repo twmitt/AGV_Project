@@ -12,7 +12,7 @@ D2 评测输出 300×300 BGR 图，亮度范围 0.55–1.35，旋转范围 −35
 
 早期方案的透视、椒盐噪声、运动模糊和面积遮挡保留在 vision_evaluation.py 供扩展测试，默认评测采用 D2 范围。相机物理识别距离尚未标定到像素尺寸。
 
-B 的 image_disturbance.py 和 sensor_model.py 仍需按分工完成。B 实现后，D 应将评测扰动接入 B 的函数并复测。A 的地图分支和 C 的控制器也需完成合并联调。
+评测默认调用 B 的 disturb_image()。D 的 perturb() 保留作历史参考，可用 --source reference 运行。默认结果保存到 outputs/vision_sensor，参考结果保存到 outputs/vision_reference。A 的校园地图已接入 main.py，完整任务仍需 C 完成控制器后联调。
 
 ## 运行
 
