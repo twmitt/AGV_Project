@@ -109,6 +109,26 @@ class TestCampusMap(unittest.TestCase):
         self.assertEqual(ct["gap_count"], 0)
         self.assertEqual(ct["ordered_count"], 40)
 
+    def test_inflation_radius_single_source(self):
+        """D4 接口冻结：膨胀半径唯一来源为 parameters.json['inflation_radius_cells']。"""
+        from modules.map_model import map_inflate
+        r = cm.load_parameters()["inflation_radius_cells"]
+        self.assertEqual(r, 1)
+        raw = cm.load_map()
+        default_inf = cm.inflate_map()
+        explicit_inf = cm.inflate_map(r)
+        shared_inf = map_inflate(raw, r)
+        self.assertEqual(default_inf, explicit_inf)
+        self.assertEqual(default_inf, shared_inf)
+        self.assertEqual(map_inflate(raw), shared_inf)
+
+    def test_inflation_radius_wiring_in_entrypoints(self):
+        """入口规划与仿真碰撞判定必须读取同一个参数字段，不得写死半径。"""
+        main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+        sim_src = (ROOT / "modules" / "simulation.py").read_text(encoding="utf-8")
+        self.assertIn('campus_map.inflate_map(params["inflation_radius_cells"])', main_src)
+        self.assertIn('map_inflate(grid, params["inflation_radius_cells"])', sim_src)
+
 
 if __name__ == "__main__":
     unittest.main()
