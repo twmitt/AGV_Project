@@ -6,8 +6,11 @@
 - pose.theta_rad 为机器人当前朝向（弧度，+x 为零、逆时针为正），路径切线方向
   由相邻格点 atan2(y2-y1, x2-x1) 单独计算，不依赖 CSV 中的朝向列。
 - 终点目标朝向由 goal_theta_rad 指定（默认 0），到达条件为位置误差 <=0.10 m
-  且航向误差 <=5°（任务书 2.3 节）。
+  且航向误差 <=5°（任务书 2.3 节）；内部采用 0.05 m / 3° 留余量保证对接精度。
 - 空路径视为规划异常（抛出 ValueError），不返回 arrived=True，避免误判为到达。
+- D4 接口冻结签名：track_step(pose, path, waypoint_index, resolution_m, dt_s,
+  max_v, max_omega, goal_theta_rad=0.0) -> TrackResult(velocity, waypoint_index, arrived)。
+  与 A 的膨胀地图/格坐标转换、B 的冻结差速参数、D 的 path.csv(step,x,y) 严格对齐。
 
 控制策略（航向/距离双环，Pure Pursuit 思想）：
 - 逐格跟踪当前路点，距离进入捕获半径后推进 waypoint_index；
@@ -133,5 +136,8 @@ if __name__ == "__main__":
     goal_pose = cell_to_pose(goal, res)
     pos_err = math.hypot(pose.x_m - goal_pose.x_m, pose.y_m - goal_pose.y_m)
     heading_err = math.degrees(abs(_wrap_angle(pose.theta_rad)))
+    ok = r.arrived and collisions == 0 and pos_err <= 0.10 and heading_err <= 5.0
     print(f"到达={r.arrived} 耗时={elapsed:.2f}s 碰撞={collisions} "
-          f"位置误差={pos_err:.4f}m 航向误差={heading_err:.2f}°")
+          f"位置误差={pos_err:.4f}m 航向误差={heading_err:.2f}° "
+          f"对接精度={'PASS' if ok else 'FAIL'}")
+    assert ok, "对接精度未达任务书要求（位置≤0.10m、航向≤5°、零碰撞）"

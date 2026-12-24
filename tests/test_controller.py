@@ -1,4 +1,5 @@
 """C 负责扩展轨迹跟踪测试：手算对标、差速运动学、端到端跟踪精度与零碰撞。"""
+import inspect
 import math
 import random
 import sys
@@ -11,6 +12,8 @@ try:
     from modules.contracts import Pose, Velocity, cell_to_pose
     from modules.controller import track_step
     from modules.kinematics import integrate_pose
+    from modules.simulation import run_mission
+    from modules.state_machine import State
 except ImportError:  # 在 PyCharm 中直接右键运行本文件时无项目根，回退为绝对导入
     sys.path.insert(0, str(_FsPath(__file__).resolve().parents[1]))
     from modules.astar import astar_plan
@@ -18,6 +21,8 @@ except ImportError:  # 在 PyCharm 中直接右键运行本文件时无项目根
     from modules.contracts import Pose, Velocity, cell_to_pose
     from modules.controller import track_step
     from modules.kinematics import integrate_pose
+    from modules.simulation import run_mission
+    from modules.state_machine import State
 
 
 def _simulate(path, res, dt, max_v, max_omega, start_pose=None,
@@ -191,6 +196,78 @@ class ControllerTrackingTests(unittest.TestCase):
                     stats = _simulate(path, self.res, self.dt, self.max_v,
                                       self.max_omega, inflated=inflated)
                     self._assert_arrival(stats, goal)
+
+
+class D4FrozenInterfaceTests(unittest.TestCase):
+    """D4 接口冻结与端到端状态机最小基线（对接 A 地图 / B 参数 / D 路径与识别）。"""
+
+    def setUp(self):
+        self.root = _FsPath(__file__).resolve().parents[1]
+        self.params = load_parameters()
+        self.qr_base = str(self.root / "data" / "qr_dataset" / "base.png")
+
+    def test_track_step_frozen_signature(self):
+        sig = inspect.signature(track_step)
+        self.assertEqual(list(sig.parameters), [
+            "pose", "path", "waypoint_index", "resolution_m", "dt_s",
+            "max_v", "max_omega", "goal_theta_rad",
+        ])
+        self.assertEqual(sig.parameters["goal_theta_rad"].default, 0.0)
+
+    def test_end_to_end_state_machine_baseline(self):
+        """正式地图 + B 冻结参数 + D 标准二维码：跑通完整状态流并满足精度。"""
+        from modules.campus_map import load_map
+
+        grid = load_map()
+        start, goal = start_goal()
+        result = run_mission(grid, start, goal, self.qr_base, self.params)
+        self.assertEqual(result["state"], "DONE")
+        self.assertEqual(set(result), {"state", "path", "track", "logs"})
+        seq = []
+        for row in result["logs"]:
+            if not seq or seq[-1] != row["state"]:
+                seq.append(row["state"])
+        self.assertEqual(seq, ["START", "PLAN", "DRIVE", "IDENTIFY", "DROP"])
+        self.assertEqual(result["logs"][-1]["next"], "DONE")
+        track = result["track"]
+        self.assertEqual(sum(bool(row["collision"]) for row in track), 0)
+        self.assertEqual(set(track[0]), {
+            "time_s", "x_m", "y_m", "theta_rad", "v_mps", "omega_radps",
+            "left_mps", "right_mps", "collision",
+        })
+        self.assertEqual(set(result["logs"][0]), {"time_s", "state", "next"})
+        last = track[-1]
+        target = cell_to_pose(goal, self.params["resolution_m"])
+        pos_err = math.hypot(last["x_m"] - target.x_m, last["y_m"] - target.y_m)
+        heading_err = math.degrees(abs(_wrap(last["theta_rad"])))
+        self.assertLessEqual(pos_err, 0.10)
+        self.assertLessEqual(heading_err, 5.0)
+        self.assertLessEqual(last["time_s"] / 60.0, 3.0)
+
+    def test_unreachable_goal_safe_stop(self):
+        """不可达目标在 PLAN 阶段直接 SAFE_STOP，不产生轨迹。"""
+        from modules.campus_map import load_map
+
+        grid = load_map()
+        start, _ = start_goal()
+        result = run_mission(grid, start, (1, 1), self.qr_base, self.params)
+        self.assertEqual(result["state"], "SAFE_STOP")
+        self.assertEqual(result["track"], [])
+        self.assertEqual(result["logs"][-1]["state"], "PLAN")
+        self.assertEqual(result["logs"][-1]["next"], "SAFE_STOP")
+
+    def test_blank_qr_safe_stop(self):
+        """连续识别失败达 qr_max_retries 后进入 SAFE_STOP。"""
+        import numpy as np
+        from modules.campus_map import load_map
+
+        grid = load_map()
+        start, goal = start_goal()
+        blank = np.zeros((300, 300, 3), dtype=np.uint8)
+        result = run_mission(grid, start, goal, blank, self.params)
+        self.assertEqual(result["state"], "SAFE_STOP")
+        attempts = sum(row["state"] == State.IDENTIFY.value for row in result["logs"])
+        self.assertEqual(attempts, self.params["qr_max_retries"])
 
 
 def random_reachable_goals(inflated, start, count=5, seed=20261223):

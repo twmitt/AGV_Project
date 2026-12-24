@@ -34,3 +34,27 @@ def next_state(state: State, *, path_found: bool = False,
     if state == State.DROP:
         return State.DONE
     raise ValueError("未知状态")
+
+
+if __name__ == "__main__":
+    """PyCharm 直接运行：自检冻结的状态流转与 SAFE_STOP 异常分支。"""
+    flow = [State.START, State.PLAN, State.DRIVE, State.IDENTIFY, State.DROP, State.DONE]
+    events = [
+        {},
+        {"path_found": True},
+        {"arrived": True},
+        {"qr_success": True},
+        {},
+    ]
+    for state, ev in zip(flow, events):
+        nxt = next_state(state, **ev)
+        print(f"{state.value} -> {nxt.value}")
+        assert nxt == flow[flow.index(state) + 1]
+    for state, ev, label in (
+        (State.PLAN, {"path_found": False}, "规划失败"),
+        (State.DRIVE, {"timeout": True}, "碰撞或超时"),
+        (State.IDENTIFY, {"retries": 3, "max_retries": 3}, "识别失败达上限"),
+    ):
+        assert next_state(state, **ev) == State.SAFE_STOP
+        print(f"{label}：{state.value} -> SAFE_STOP")
+    print("状态机自检通过：成功流 5 步、异常分支 3 项均符合 D4 冻结口径")
