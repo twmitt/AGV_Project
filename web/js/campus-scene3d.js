@@ -241,65 +241,125 @@ class CampusScene3D {
     return new THREE.CanvasTexture(cv);
   }
 
+  /* 按 agv_params.csv + 爱给网 4848948 组合件 1:1 建模
+   * 世界 1 单位 = resolution_m = 0.10 m = 100 mm：
+   *   总高 120、轮距 160（轮心 Z=±0.80）、轮径 60（r=0.30）、包络半径 92.5≤100
+   *   上箱体 142.64×112.39×60（Y=0.60~1.20，圆弧车头朝 +X），轮组 Y=0~0.60
+   */
+  _bodyShape(scale = 1) {
+    const hw = 0.56195 * scale;          // 半宽 112.39/2 mm
+    const rear = -0.7132 * scale;        // 车尾 -142.64/2 mm
+    const arcX = 0.7132 * scale - hw;    // 前半圆圆心，车头最前 +0.7132
+    const s = new THREE.Shape();
+    s.moveTo(rear, -hw);
+    s.lineTo(arcX, -hw);
+    s.absarc(arcX, 0, hw, -Math.PI / 2, Math.PI / 2, false);
+    s.lineTo(rear, hw);
+    s.lineTo(rear, -hw);
+    return { shape: s, arcX, hw };
+  }
+
   _buildAgv() {
     this.agv = new THREE.Group();
-    // 地面投影
+    const arc = this._bodyShape(1);
+    const dark = new THREE.MeshLambertMaterial({ color: 0x334155 });
+    const rubber = new THREE.MeshLambertMaterial({ color: 0x111827 });
+    const silver = new THREE.MeshLambertMaterial({ color: 0xcbd5e1 });
+
+    // 地面投影（包络半径 0.925 世界单位）
     const shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(0.52, 24),
-      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18 })
+      new THREE.CircleGeometry(0.93, 28),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.16 })
     );
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.065;
     this.agv.add(shadow);
 
-    const chassis = new THREE.Mesh(
-      new THREE.BoxGeometry(0.82, 0.16, 0.56),
-      new THREE.MeshLambertMaterial({ color: 0x374151 })
-    );
-    chassis.position.y = 0.19;
-    chassis.castShadow = true;
-    this.agv.add(chassis);
+    // ---- 下半程：外露驱动轮组 Y=0~0.60 ----
+    this.wheels = [];
+    for (const wz of [-0.80, 0.80]) {
+      // 轮架（连接车身侧板与驱动轮）
+      const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.30, 0.22), dark);
+      bracket.position.set(0, 0.45, wz > 0 ? 0.69 : -0.69);
+      this.agv.add(bracket);
 
-    const shell = new THREE.Mesh(
-      new THREE.BoxGeometry(0.64, 0.14, 0.48),
-      new THREE.MeshLambertMaterial({ color: 0xf59e0b })
-    );
-    shell.position.y = 0.34;
-    shell.castShadow = true;
-    this.agv.add(shell);
+      const hub = new THREE.Group();
+      hub.position.set(0, 0.30, wz);
+      const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.15, 24), rubber);
+      tire.rotation.x = Math.PI / 2;   // 轮轴沿 Z
+      hub.add(tire);
+      const hubcap = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.16, 0.16, 0.16, 16), silver);
+      hubcap.rotation.x = Math.PI / 2;
+      hub.add(hubcap);
+      this.agv.add(hub);
+      this.wheels.push(hub);
+    }
+    // 前万向轮 Ø30×10（X=0.55，接地点 Y=0）
+    const caster = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.10, 16), rubber);
+    caster.rotation.x = Math.PI / 2;
+    caster.position.set(0.55, 0.15, 0);
+    this.agv.add(caster);
+    const casterFork = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.32, 0.14), dark);
+    casterFork.position.set(0.55, 0.42, 0);
+    this.agv.add(casterFork);
 
+    // ---- 上半程：爱给网 4848948 圆弧车头载货箱体 Y=0.60~1.20 ----
+    const extrude = (sh, depth, y0, mat) => {
+      const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: false, curveSegments: 24 });
+      g.rotateX(-Math.PI / 2);         // 挤出方向 +Z -> +Y
+      const m = new THREE.Mesh(g, mat);
+      m.position.y = y0;
+      return m;
+    };
+    // 底盘托板
+    this.agv.add(extrude(arc.shape, 0.12, 0.60, dark));
+    // 载货内箱（浅橙包裹色，略内缩）
+    this.agv.add(extrude(this._bodyShape(0.90).shape, 0.42, 0.72,
+      new THREE.MeshLambertMaterial({ color: 0xe8a969 })));
+    // 顶部围栏压框
+    this.agv.add(extrude(arc.shape, 0.06, 1.14, dark));
+
+    // 格栅围栏竖栏（两侧 + 圆弧前脸）
+    for (const x of [-0.62, -0.36, -0.10, 0.16]) {
+      for (const z of [-0.562, 0.562]) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.48, 0.045), dark);
+        bar.position.set(x, 0.94, z);
+        this.agv.add(bar);
+      }
+    }
+    for (const a of [-0.85, -0.42, 0, 0.42, 0.85]) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.48, 0.045), dark);
+      bar.position.set(arc.arcX + 0.562 * Math.cos(a), 0.94, 0.562 * Math.sin(a));
+      this.agv.add(bar);
+    }
+
+    // 车头黄色防撞条（贴合圆弧前脸）
+    const bumper = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.575, 0.575, 0.10, 24, 1, true, 0, Math.PI),
+      new THREE.MeshLambertMaterial({ color: 0xf59e0b, side: THREE.DoubleSide })
+    );
+    bumper.position.set(arc.arcX, 0.66, 0);
+    this.agv.add(bumper);
+
+    // 车头激光雷达 Ø24×18 + 状态灯
+    const lidarBox = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.18, 16),
+      new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+    lidarBox.position.set(0.56, 0.87, 0);
+    this.agv.add(lidarBox);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.22),
+      new THREE.MeshLambertMaterial({ color: 0x22c55e, emissive: 0x14532d }));
+    lamp.position.set(0.66, 1.02, 0);
+    this.agv.add(lamp);
+
+    // 顶部二维码识别板
     const qr = new THREE.Mesh(
       new THREE.PlaneGeometry(0.34, 0.34),
       new THREE.MeshBasicMaterial({ map: this._qrTexture() })
     );
     qr.rotation.x = -Math.PI / 2;
-    qr.position.y = 0.415;
+    qr.position.set(-0.18, 1.205, 0);
     this.agv.add(qr);
-
-    // 车头方向指示灯（局部 +X 为前进方向）
-    const lamp = new THREE.Mesh(
-      new THREE.BoxGeometry(0.06, 0.09, 0.28),
-      new THREE.MeshLambertMaterial({ color: 0x22c55e, emissive: 0x14532d })
-    );
-    lamp.position.set(0.42, 0.22, 0);
-    this.agv.add(lamp);
-
-    // 四个可转动车轮
-    this.wheels = [];
-    const wgeo = new THREE.CylinderGeometry(0.11, 0.11, 0.07, 16);
-    const wmat = new THREE.MeshLambertMaterial({ color: 0x111827 });
-    for (const wx of [-0.26, 0.26]) {
-      for (const wz of [-0.29, 0.29]) {
-        const hub = new THREE.Group();
-        hub.position.set(wx, 0.13, wz);
-        const w = new THREE.Mesh(wgeo, wmat);
-        w.rotation.x = Math.PI / 2;
-        w.castShadow = true;
-        hub.add(w);
-        this.agv.add(hub);
-        this.wheels.push(hub);
-      }
-    }
 
     // 虚拟激光雷达扇面（对应 B 的 9 射线 / ±60° 传感器）
     this.lidar = new THREE.Group();
@@ -348,10 +408,9 @@ class CampusScene3D {
   setPose(x_m, y_m, theta, left_mps = 0, right_mps = 0, dt = 0) {
     this.agv.position.set(x_m / this.res, 0, -y_m / this.res);
     this.agv.rotation.y = theta;
-    for (let i = 0; i < this.wheels.length; i++) {
-      const v = i < 2 ? left_mps : right_mps;   // 前两个为左轮(wx=-0.26)，后两个为右轮
-      this.wheels[i].rotation.z -= (v * dt) / 0.11;
-    }
+    // 2 个 Ø60 驱动轮（半径 0.30 世界单位 = 0.03 m），左右轮速分别驱动
+    this.wheels[0].rotation.z -= (left_mps * dt) / 0.30;
+    this.wheels[1].rotation.z -= (right_mps * dt) / 0.30;
     if (this.follow) this._applyCamera();
   }
 
