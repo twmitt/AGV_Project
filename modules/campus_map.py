@@ -5,10 +5,11 @@
 - inflate_map(R=None)      -> 障碍膨胀后的栅格（复用全组 map_inflate）
 - get_passable_mask(R=None)-> 通行掩码 bool[y][x]，True 可通行
 
-场景约定（用户手绘标注，勿擅自更改）：
-- 起点 = 4号公寓快递站出货口 (17,18) 绿圈
-- 终点 = 左下角南门交接点 (10,28) 黑圈
-- 行驶路径 = config/hand_path.json 中用户手绘的弓形黑线，逐格照抄，不自动重规划
+场景约定（起终点位置按用户 D3 确认对调，沿用同一条手绘黑线反向行驶）：
+- 起点 = 左下角南门交接点 (10,28)（蓝块）
+- 终点 = 4号公寓快递站出货口 (17,18)（绿块）
+- 正式仿真路线 = modules/simulation.py 在膨胀地图上调用 A* 自动规划
+- 手绘路线 = config/hand_path.json 的连续有序路径，仅作参考与核对，不进入仿真闭环
 
 参数来源：parameters.json（地图分辨率、膨胀半径），地图布局：config/campus_map.json。
 """
@@ -44,6 +45,14 @@ def load_config():
 def load_parameters():
     """读取统一参数表。"""
     return _read_json(PARAMS_PATH)
+
+
+def load_campus_meta():
+    """读取官方校区图元信息（地址、快递口、地下通道、几何简化说明）。
+
+    纯登记信息，不参与 build_surface / load_map 的栅格生成；老配置无此字段时返回 {}。
+    """
+    return load_config().get("campus_meta", {})
 
 
 def build_surface(cfg=None):
