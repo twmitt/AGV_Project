@@ -1,5 +1,5 @@
-/* 三维校园场景视图（Vue MVVM 中的 View 层）
- * 数据来自 js/campus-data.js（成员A最终 30x30 地图 + 真实仿真轨迹）。
+/* 三维菜鸟驿站室内场景视图（Vue MVVM 中的 View 层）
+ * 数据来自 js/campus-data.js（成员A 20x20 室内地图 + 真实仿真轨迹）。
  * 世界坐标：地面为 XZ 平面、Y 轴向上；格(x,y) -> (x+0.5, 0, -(y+0.5))；
  * 米坐标(x_m,y_m) -> (x_m/res, 0, -y_m/res)，AGV 航向 rotation.y = theta_rad。
  */
@@ -32,7 +32,7 @@ class CampusScene3D {
     this._buildGround();
     this._buildInflation();
     this._buildBuildings();
-    this._buildMarkers();
+    this._buildDeliveries();
     this._buildPath();
     this._buildAgv();
     this._buildTrail();
@@ -78,8 +78,9 @@ class CampusScene3D {
 
     // 按地表类型分组用 InstancedMesh 绘制，减少 draw call
     const colors = {
-      campus: 0xcfe8c8, outside: 0xf3f4f6, resident: 0xe6e2d8,
-      building: 0xb9c0cb, sport: 0xf3b36b, start: 0x3b82f6, goal: 0x22c55e
+      floor: 0xecf2f8, outside: 0xf3f4f6, wall: 0x4e5864,
+      building: 0x6c84a8, sport: 0xe89e60, start: 0x3b82f6, goal: 0x22c55e,
+      campus: 0xcfe8c8, resident: 0xe6e2d8
     };
     const buckets = {};
     for (const k of Object.keys(colors)) buckets[k] = [];
@@ -130,38 +131,72 @@ class CampusScene3D {
 
   _buildBuildings() {
     const palette = {
-      '食堂': 0xd97757, '教务厅': 0x6b8cae, '行政楼': 0x8a7fb5,
-      '教学楼': 0x5b8fb9, '图书馆': 0x9b6eb5, '4号公寓(快递站)': 0x4f9d8b,
-      '体育馆': 0xc47b7b, '2号公寓': 0x7d9b78, '3号公寓': 0x7d9b78
+      '北侧外墙': 0x4e5864, '南侧外墙': 0x4e5864, '西侧外墙': 0x4e5864, '东侧外墙': 0x4e5864,
+      '入库分拣台': 0x4f9d8b, '打包工作台': 0xe89e60
     };
+    const v = this.data.vertical || { layers: 4, layer_height_m: 0.25 };
+    const layerColors = [0x3b82f6, 0x22c55e, 0xf59e0b, 0xa855f7];
+    const hLayer = v.layer_height_m / this.res;   // 0.25m / 0.10m = 2.5 世界单位
+    const shelfNames = new Set((this.data.deliveries || []).map(d => d.shelf));
     for (const f of this.cfg.features) {
       const w = f.x1 - f.x0 + 1, d = f.y1 - f.y0 + 1;
       const cx = (f.x0 + f.x1) / 2 + 0.5;
       const cz = -((f.y0 + f.y1) / 2 + 0.5);
-      if (f.type === 'building') {
-        const h = f.name.includes('快递站') ? 1.7 : 1.0 + (w * d) % 5 * 0.18;
+      if (f.type === 'wall') {
         const m = new THREE.Mesh(
-          new THREE.BoxGeometry(w - 0.06, h, d - 0.06),
+          new THREE.BoxGeometry(w - 0.06, 2.0, d - 0.06),
+          new THREE.MeshLambertMaterial({ color: palette[f.name] || 0x4e5864 })
+        );
+        m.position.set(cx, 1.03, cz);
+        this.scene.add(m);
+        continue;
+      }
+      if (shelfNames.has(f.name)) {
+        // 四层货架：每层独立层板 + 四角立柱，层色与投递点严格对应
+        const totalH = v.layers * hLayer;
+        for (const ox of [-0.46, 0.46]) {
+          for (const oz of [-0.46, 0.46]) {
+            const post = new THREE.Mesh(
+              new THREE.BoxGeometry(0.10, totalH, 0.10),
+              new THREE.MeshLambertMaterial({ color: 0x64748b })
+            );
+            post.position.set(cx + ox * (w - 0.2), totalH / 2 + 0.03, cz + oz * (d - 0.2));
+            this.scene.add(post);
+          }
+        }
+        for (let k = 1; k <= v.layers; k++) {
+          const y0 = (k - 1) * hLayer + 0.16;
+          const th = hLayer - 0.32;
+          const slab = new THREE.Mesh(
+            new THREE.BoxGeometry(w - 0.14, th, d - 0.14),
+            new THREE.MeshLambertMaterial({ color: layerColors[k - 1] || 0x94a3b8 })
+          );
+          slab.position.set(cx, y0 + th / 2 + 0.03, cz);
+          this.scene.add(slab);
+          // 层板前沿白色标线
+          const trim = new THREE.Mesh(
+            new THREE.BoxGeometry(w - 0.14, 0.06, 0.06),
+            new THREE.MeshLambertMaterial({ color: 0xf8fafc })
+          );
+          trim.position.set(cx, y0 + th + 0.03, cz + (d - 0.14) / 2);
+          this.scene.add(trim);
+        }
+        this._label(f.name + ' · ' + v.layers + '层', cx, totalH + 1.15, cz,
+                    '#1e293b', Math.min(3.6, 1.4 + w * 0.28));
+      } else if (f.type === 'building') {
+        const m = new THREE.Mesh(
+          new THREE.BoxGeometry(w - 0.06, 1.0, d - 0.06),
           new THREE.MeshLambertMaterial({ color: palette[f.name] || 0x8d99aa })
         );
-        m.position.set(cx, h / 2 + 0.03, cz);
-        m.castShadow = true; m.receiveShadow = true;
+        m.position.set(cx, 0.53, cz);
         this.scene.add(m);
-        // 屋顶边框
-        const roof = new THREE.Mesh(
-          new THREE.BoxGeometry(w - 0.02, 0.08, d - 0.02),
-          new THREE.MeshLambertMaterial({ color: 0xf4f6f9 })
-        );
-        roof.position.set(cx, h + 0.06, cz);
-        this.scene.add(roof);
-        this._label(f.name, cx, h + 1.15, cz, '#334155', Math.min(3.6, 1.4 + w * 0.3));
+        this._label(f.name, cx, 1.75, cz, '#334155', Math.min(3.6, 1.4 + w * 0.3));
       } else {
         const m = new THREE.Mesh(
           new THREE.BoxGeometry(w - 0.04, 0.12, d - 0.04),
           new THREE.MeshLambertMaterial({ color: 0xf0a45d })
         );
         m.position.set(cx, 0.09, cz);
-        m.receiveShadow = true;
         this.scene.add(m);
         this._label(f.name, cx, 0.85, cz, '#9a5b1e', 2.2);
       }
@@ -173,7 +208,6 @@ class CampusScene3D {
       );
       outer.scale.set(e.rx + 0.5, 1, e.ry + 0.5);
       outer.position.set(e.cx + 0.5, 0.09, -(e.cy + 0.5));
-      outer.receiveShadow = true;
       this.scene.add(outer);
       const inner = new THREE.Mesh(
         new THREE.CylinderGeometry(1, 1, 0.14, 40),
@@ -186,42 +220,75 @@ class CampusScene3D {
     }
   }
 
+  _buildDeliveries() {
+    const v = this.data.vertical || { layer_height_m: 0.25 };
+    const hLayer = v.layer_height_m / this.res;
+    const layerColors = [0x3b82f6, 0x22c55e, 0xf59e0b, 0xa855f7];
+    const layerHex = ['#3b82f6', '#22c55e', '#f59e0b', '#a855f7'];
+    this.deliveryMarkers = [];
+    for (const d of this.data.deliveries || []) {
+      const col = layerColors[d.layer - 1] || 0x64748b;
+      const [dx, dy] = d.dock_cell, [sx, sy] = d.shelf_cell;
+      const dock = new THREE.Vector3(this.wx(dx), 0.10, this.wz(dy));
+      const shelf = new THREE.Vector3(this.wx(sx), d.layer * hLayer, this.wz(sy));
+      // 停靠点地面圆环
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.28, 0.40, 24),
+        new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.copy(dock);
+      this.scene.add(ring);
+      // 目标层格口小球
+      const ball = new THREE.Mesh(
+        new THREE.SphereGeometry(0.22, 16, 12),
+        new THREE.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: 0.25 })
+      );
+      ball.position.copy(shelf);
+      this.scene.add(ball);
+      // 举升投递方向虚线
+      const geo = new THREE.BufferGeometry().setFromPoints([dock.clone().setY(0.2), shelf]);
+      const line = new THREE.Line(geo, new THREE.LineDashedMaterial({
+        color: col, dashSize: 0.22, gapSize: 0.14, transparent: true, opacity: 0.8
+      }));
+      line.computeLineDistances();
+      this.scene.add(line);
+      this._label(d.id + ' · L' + d.layer, shelf.x, shelf.y + 0.65, shelf.z,
+                  layerHex[d.layer - 1] || '#334155', 2.2);
+      this.deliveryMarkers.push({ ring, ball, line });
+    }
+  }
+
   _buildMarkers() {
-    const [sx, sy] = this.cfg.start, [gx, gy] = this.cfg.goal;
+    const [sx, sy] = this.cfg.start;
     const s = new THREE.Mesh(
       new THREE.CylinderGeometry(0.42, 0.42, 0.9, 24),
       new THREE.MeshLambertMaterial({ color: 0x2563eb })
     );
     s.position.set(this.wx(sx), 0.45, this.wz(sy));
-    s.castShadow = true;
     this.scene.add(s);
     this._label('起 · ' + this.cfg.start_label, this.wx(sx), 1.7, this.wz(sy), '#1d4ed8', 3.4);
-
-    const g = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.42, 0.42, 0.9, 24),
-      new THREE.MeshLambertMaterial({ color: 0x16a34a })
-    );
-    g.position.set(this.wx(gx), 0.45, this.wz(gy));
-    g.castShadow = true;
-    this.scene.add(g);
-    this._label('终 · ' + this.cfg.goal_label, this.wx(gx), 1.7, this.wz(gy), '#15803d', 3.4);
   }
 
   _buildPath() {
-    const path = this.data.path;
-    if (!path || path.length < 2) return;
-    const mat = new THREE.MeshLambertMaterial({ color: 0x7c5cff });
+    const deliveries = this.data.deliveries || [];
+    if (!deliveries.length) return;
+    const layerColors = [0x3b82f6, 0x22c55e, 0xf59e0b, 0xa855f7];
     const geo = new THREE.CylinderGeometry(0.05, 0.05, 1, 8);
-    for (let i = 1; i < path.length; i++) {
-      const a = new THREE.Vector3(this.wx(path[i - 1][0]), 0.11, this.wz(path[i - 1][1]));
-      const b = new THREE.Vector3(this.wx(path[i][0]), 0.11, this.wz(path[i][1]));
-      const dir = b.clone().sub(a);
-      const len = dir.length();
-      const seg = new THREE.Mesh(geo, mat);
-      seg.scale.set(1, len, 1);
-      seg.position.copy(a.clone().add(b).multiplyScalar(0.5));
-      seg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
-      this.scene.add(seg);
+    for (const d of deliveries) {
+      const mat = new THREE.MeshLambertMaterial({ color: layerColors[d.layer - 1] || 0x7c5cff });
+      for (let i = 1; i < d.path.length; i++) {
+        const a = new THREE.Vector3(this.wx(d.path[i - 1][0]), 0.11, this.wz(d.path[i - 1][1]));
+        const b = new THREE.Vector3(this.wx(d.path[i][0]), 0.11, this.wz(d.path[i][1]));
+        const dir = b.clone().sub(a);
+        const len = dir.length();
+        if (len < 1e-6) continue;
+        const seg = new THREE.Mesh(geo, mat);
+        seg.scale.set(1, len, 1);
+        seg.position.copy(a.clone().add(b).multiplyScalar(0.5));
+        seg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+        this.scene.add(seg);
+      }
     }
   }
 
@@ -376,6 +443,18 @@ class CampusScene3D {
     this.agv.add(this.lidar);
     this.lidar.visible = false;
 
+    // 分层投递举升机构（高度维调度抽象，随 lift_z_m 升降包裹到对应货架层）
+    this.liftGroup = new THREE.Group();
+    this.liftShaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.05, 0.05, 1, 10), silver);
+    this.liftGroup.add(this.liftShaft);
+    this.parcel = new THREE.Mesh(
+      new THREE.BoxGeometry(0.38, 0.28, 0.38),
+      new THREE.MeshLambertMaterial({ color: 0xe8a969 }));
+    this.liftGroup.add(this.parcel);
+    this.liftGroup.visible = false;
+    this.agv.add(this.liftGroup);
+
     this.scene.add(this.agv);
   }
 
@@ -404,13 +483,23 @@ class CampusScene3D {
     this._trailCount = k;
   }
 
-  /* 更新 AGV 位姿（米 + 弧度）；left/right 为左右轮速用于轮子转动 */
-  setPose(x_m, y_m, theta, left_mps = 0, right_mps = 0, dt = 0) {
+  /* 更新 AGV 位姿（米 + 弧度）；left/right 为左右轮速，lift_z_m 为举升高度(m) */
+  setPose(x_m, y_m, theta, left_mps = 0, right_mps = 0, dt = 0, lift_z_m = 0) {
     this.agv.position.set(x_m / this.res, 0, -y_m / this.res);
     this.agv.rotation.y = theta;
     // 2 个 Ø60 驱动轮（半径 0.30 世界单位 = 0.03 m），左右轮速分别驱动
     this.wheels[0].rotation.z -= (left_mps * dt) / 0.30;
     this.wheels[1].rotation.z -= (right_mps * dt) / 0.30;
+    if (lift_z_m > 0.01) {
+      this.liftGroup.visible = true;
+      const wy = lift_z_m / this.res;
+      const h = Math.max(0.05, wy - 1.0);
+      this.liftShaft.scale.y = h;
+      this.liftShaft.position.y = 1.0 + h / 2;
+      this.parcel.position.y = wy + 0.14;
+    } else {
+      this.liftGroup.visible = false;
+    }
     if (this.follow) this._applyCamera();
   }
 
@@ -426,12 +515,12 @@ class CampusScene3D {
     const cx = this.follow ? this.agv.position.x : this.n / 2;
     const cz = this.follow ? this.agv.position.z : -this.n / 2;
     if (this.camMode === 'top') {
-      this.cam.position.set(cx, 38, cz + 0.01);
+      this.cam.position.set(cx, 30, cz + 0.01);
     } else {
-      // 斜俯视：从南侧向校园内部看
-      this.cam.position.set(cx + 4, 24, cz + 20);
+      // 斜俯视：从南侧向四层货架室内看
+      this.cam.position.set(cx + 4, 22, cz + 18);
     }
-    this.cam.lookAt(cx, 0, cz);
+    this.cam.lookAt(cx, 1.5, cz);
   }
 
   resize() {

@@ -1,12 +1,12 @@
-"""把成员A的最终校园地图 + A*路径 + 真实仿真轨迹导出为前端可用的 js/campus-data.js。
+"""把成员A的菜鸟驿站室内三维分层地图 + 8个多投递点巡回轨迹导出为前端 js/campus-data.js。
 
-数据来源（均为仓库 origin/main 的真实成果）：
-- D:/zuoye/agv_-project/config/campus_map.json
-- D:/zuoye/agv_-project/parameters.json
-- modules/campus_map.py 的 build_surface / load_map / inflate_map
-- outputs/path.csv、outputs/track.csv、outputs/mission.json
+数据来源（均为仓库真实成果）：
+- config/station_map.json / config/station_3d.json / parameters.json
+- modules/station_map.py / modules/station_3d.py
+- outputs/path.csv、outputs/track.csv、outputs/mission.json（单终点基线）
+- outputs/delivery_mission.json、outputs/delivery_track.csv、outputs/delivery_waypoints.csv（多点分层巡回）
 
-运行：python gen_campus_data.py
+运行：python web/gen_campus_data.py
 """
 import csv
 import json
@@ -16,7 +16,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]   # 仓库根目录，任意机器clone后可直接运行
 sys.path.insert(0, str(REPO))
 
-from modules import campus_map as cm  # noqa: E402
+from modules import station_map as cm  # noqa: E402
+from modules import station_3d as s3d  # noqa: E402
 
 OUT = Path(__file__).resolve().parent / "js" / "campus-data.js"
 
@@ -35,12 +36,30 @@ def main():
     path_rows = read_csv(REPO / "outputs" / "path.csv")
     track_rows = read_csv(REPO / "outputs" / "track.csv")
     mission = json.loads((REPO / "outputs" / "mission.json").read_text(encoding="utf-8-sig"))
+    delivery_mission = json.loads((REPO / "outputs" / "delivery_mission.json").read_text(encoding="utf-8-sig"))
+    delivery_track_rows = read_csv(REPO / "outputs" / "delivery_track.csv")
+    delivery_log_rows = read_csv(REPO / "outputs" / "delivery_state_log.csv")
 
     path = [[int(r["x"]), int(r["y"])] for r in path_rows]
     track = [[float(r["time_s"]), float(r["x_m"]), float(r["y_m"]),
               float(r["theta_rad"]), float(r["v_mps"]), float(r["omega_radps"]),
               float(r["left_mps"]), float(r["right_mps"]),
               r["collision"].lower() == "true"] for r in track_rows]
+    # 多点巡回帧：[time, x_m, y_m, theta, v, omega, left, right, segment, delivery_id, lift_z_m, phase]
+    dtrack = [[float(r["time_s"]), float(r["x_m"]), float(r["y_m"]),
+               float(r["theta_rad"]), float(r["v_mps"]), float(r["omega_radps"]),
+               float(r["left_mps"]), float(r["right_mps"]), int(r["segment"]),
+               r["delivery_id"], float(r["lift_z_m"]), r["phase"]]
+              for r in delivery_track_rows]
+    vertical = s3d.vertical_info()
+    deliveries = []
+    for d in delivery_mission["deliveries"]:
+        deliveries.append({
+            "id": d["id"], "shelf": d["shelf"], "layer": d["layer"], "z_m": d["z_m"],
+            "dock_cell": d["dock_cell"], "shelf_cell": d["shelf_cell"],
+            "qr": d["qr"], "path": d["path"], "pos_err_m": d["pos_err_m"],
+            "heading_err_deg": d["heading_err_deg"], "drop_ok": d["drop_ok"],
+        })
 
     data = {
         "cfg": {
@@ -55,12 +74,12 @@ def main():
             "goal": cfg["goal"],
             "start_label": cfg["start_label"],
             "goal_label": cfg["goal_label"],
-            "campus_rect": cfg["campus_rect"],
-            "resident_rects": cfg["resident_rects"],
+            "scene": cfg["scene"],
+            "room_rect": cfg["room_rect"],
             "features": cfg["features"],
-            "ellipses": cfg["ellipses"],
+            "ellipses": cfg.get("ellipses", []),
             "gates": cfg["gates"],
-            "campus_meta": cfg.get("campus_meta", {}),
+            "station_meta": cfg.get("station_meta", {}),
         },
         "surface": surf,
         "raw": raw,
@@ -69,14 +88,19 @@ def main():
         "track": track,
         "mission_state": mission["state"],
         "logs": mission["logs"],
+        "vertical": vertical,
+        "deliveries": deliveries,
+        "delivery_track": dtrack,
+        "delivery_logs": delivery_log_rows,
+        "delivery_summary": delivery_mission["summary"],
     }
 
-    text = ("/* 自动导出自 D:/zuoye/agv_-project（成员A最终校园地图与真实仿真轨迹）\n"
-            " * 由 gen_campus_data.py 生成，勿手改。30x30, R=1, A* 18点, 轨迹 "
-            + str(len(track)) + " 帧 */\n"
+    text = ("/* 自动导出自 D:/zuoye/agv_-project（成员A菜鸟驿站室内三维分层多点巡回投递）\n"
+            " * 由 gen_campus_data.py 生成，勿手改。20x20 室内, 4层货架, 8个分层投递点, R=1, 轨迹 "
+            + str(len(dtrack)) + " 帧 */\n"
             "window.CAMPUS_DATA = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
     OUT.write_text(text, encoding="utf-8")
-    print(f"已生成 {OUT}：{len(track)} 帧轨迹，{len(path)} 个A*路径点，{len(text)} 字节")
+    print(f"已生成 {OUT}：{len(dtrack)} 帧多点巡回轨迹，{len(deliveries)} 个分层投递点，{len(text)} 字节")
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>西邮雁塔校区 · AGV 三维动态数字孪生</title>
+<title>菜鸟驿站室内 · AGV 三维动态数字孪生</title>
 <style>
   * { box-sizing:border-box; margin:0; padding:0; }
   body { font-family:"Microsoft YaHei","PingFang SC",sans-serif; background:#eef2f7; color:#1f2430; }
@@ -47,8 +47,8 @@
 <body>
 <div id="app">
   <div class="header">
-    <h1>西邮雁塔校区 · AGV 三维动态数字孪生</h1>
-    <span>校园快递驿站末端配送 · A* 正式安全路线</span>
+    <h1>菜鸟驿站室内 · 三维分层多点投递数字孪生</h1>
+    <span>四层货架 · 8 个分层投递点 · 逐层举升投递</span>
     <span class="badge">Vue MVVM · THREE.js · 真实仿真轨迹</span>
   </div>
 
@@ -73,7 +73,7 @@
         <button :class="{on: follow}" @click="follow=!follow;view.setFollow(follow);view.render()">跟随小车</button>
         <button :class="{on: lidar}" @click="lidar=!lidar;view.setLidarVisible(lidar);view.render()">虚拟激光扇面</button>
       </div>
-      <div class="hint">操作：拖动时间轴查看任意时刻；小车按 Python 仿真输出的 273 帧真实轨迹运动，轮子随左右轮速转动，青色线为已行驶轨迹。</div>
+      <div class="hint">操作：拖动时间轴查看任意时刻；小车按 Python 多点巡回仿真输出的真实轨迹运动，轮子随左右轮速转动，到点后包裹随举升机构升至对应货架层，青色线为已行驶轨迹。</div>
     </div>
 
     <div class="panel">
@@ -81,28 +81,39 @@
         <h2>实时状态（数字孪生）</h2>
         <span class="chip" :style="{background:chipColor}">{{ chipText }}</span>
         <div class="metrics">
+          <div class="metric"><div class="k">当前投递点</div><div class="v">{{ pose.deliveryId || '—' }}</div></div>
+          <div class="metric"><div class="k">举升高度 (m)</div><div class="v">{{ pose.lift.toFixed(2) }}</div></div>
           <div class="metric"><div class="k">X (m)</div><div class="v">{{ pose.x.toFixed(2) }}</div></div>
           <div class="metric"><div class="k">Y (m)</div><div class="v">{{ pose.y.toFixed(2) }}</div></div>
           <div class="metric"><div class="k">航向 (°)</div><div class="v">{{ headingDeg.toFixed(1) }}</div></div>
           <div class="metric"><div class="k">线速度 (m/s)</div><div class="v">{{ pose.v.toFixed(2) }}</div></div>
-          <div class="metric"><div class="k">左轮速 (m/s)</div><div class="v">{{ pose.left.toFixed(2) }}</div></div>
-          <div class="metric"><div class="k">右轮速 (m/s)</div><div class="v">{{ pose.right.toFixed(2) }}</div></div>
+        </div>
+      </div>
+
+      <div class="card block">
+        <h2>分层投递点（4 层 × 2 点）</h2>
+        <div class="log" style="max-height:215px">
+          <div v-for="d in deliveries" :key="d.id"
+               :style="{borderLeft:'3px solid ' + layerColor(d.layer), paddingLeft:'8px',
+                        background: pose.deliveryId===d.id ? '#f1f5ff' : 'transparent'}">
+            <b :style="{color:layerColor(d.layer)}">{{ d.id }} · L{{ d.layer }} ({{ d.z_m.toFixed(2) }}m)</b>
+            {{ d.shelf }}<br>
+            <span style="color:#94a3b8">停靠{{ d.dock_cell }} → 格口{{ d.shelf_cell }} · 误差{{ d.pos_err_m.toFixed(4) }}m</span>
+          </div>
         </div>
       </div>
 
       <div class="card block">
         <h2>任务与模型参数</h2>
         <div class="legend">
-          <div>栅格：<b>30×30</b>，分辨率 <b>0.10 m/格</b>（3.0 m×3.0 m 简化仿真场景）</div>
-          <div>起点：<b>南门 {{ cfg.start }}</b> ｜ 终点：<b>4号公寓快递站 {{ cfg.goal }}</b></div>
-          <div>膨胀半径 <b>R={{ cfg.inflation_radius_cells }}</b> ｜ 轴距 <b>{{ cfg.wheel_base_m }} m</b></div>
-          <div>最大线速 <b>{{ cfg.max_linear_speed_mps }} m/s</b> ｜ 控制周期 <b>{{ cfg.dt_s }} s</b></div>
-          <div>A* 路径 <b>{{ pathCount }}</b> 点（贴带 0、压建筑 0）｜ 仿真轨迹 <b>{{ frameCount }}</b> 帧</div>
-          <div style="margin-top:6px"><i style="background:#7c5cff"></i>A* 规划路径</div>
-          <div><i style="background:#06b6d4"></i>已行驶轨迹</div>
-          <div><i style="background:#f07a8a"></i>膨胀安全带（AGV 禁入）</div>
+          <div>平面：<b>20×20</b> 栅格，<b>0.10 m/格</b>；高度维：<b>{{ vertical.layers }} 层货架</b>，层高 <b>{{ vertical.layer_height_m }} m</b></div>
+          <div>层高：<b>L1 0.25 / L2 0.50 / L3 0.75 / L4 1.00 m</b>；举升行程 <b>{{ vertical.lift_stroke_m }} m</b></div>
+          <div>起点：<b>{{ cfg.start_label }} {{ cfg.start }}</b> ｜ 分层投递点 <b>{{ deliveries.length }}</b> 个</div>
+          <div>膨胀半径 <b>R={{ cfg.inflation_radius_cells }}</b> ｜ 轴距 <b>{{ cfg.wheel_base_m }} m</b> ｜ 最大线速 <b>{{ cfg.max_linear_speed_mps }} m/s</b></div>
+          <div>成功投递 <b>{{ summary.success_count }}/{{ summary.delivery_count }}</b> ｜ 碰撞 <b>{{ summary.total_collision }}</b> ｜ 轨迹 <b>{{ frameCount }}</b> 帧</div>
+          <div style="margin-top:6px"><i style="background:#3b82f6"></i>L1 0.25m <i style="background:#22c55e"></i>L2 0.50m <i style="background:#f59e0b"></i>L3 0.75m <i style="background:#a855f7"></i>L4 1.00m</div>
+          <div><i style="background:#06b6d4"></i>已行驶轨迹 ｜ <i style="background:#f07a8a"></i>膨胀安全带（AGV 禁入）</div>
           <div><i style="background:#e8a969"></i>AGV 组合车体（爱给网 4848948 + 参数化轮组）</div>
-          <div><i style="background:#3b82f6"></i>南门起点 ｜ <i style="background:#22c55e"></i>快递站终点</div>
         </div>
       </div>
 
@@ -126,7 +137,12 @@ createApp({
     /* ============ Model：来自 Python 仿真的真实数据 ============ */
     const D = window.CAMPUS_DATA;
     const cfg = D.cfg;
-    const track = D.track;
+    const track = D.delivery_track || D.track;
+    const deliveries = D.deliveries || [];
+    const vertical = D.vertical || { layers: 4, layer_height_m: 0.25, lift_stroke_m: 1.0 };
+    const summary = D.delivery_summary || { success_count: 0, delivery_count: 0, total_collision: 0 };
+    const layerHex = ['#3b82f6', '#22c55e', '#f59e0b', '#a855f7'];
+    const layerColor = (layer) => layerHex[layer - 1] || '#64748b';
     const totalTime = track[track.length - 1][0];
     const elapsed = ref(0);
     const playing = ref(false);
@@ -134,23 +150,26 @@ createApp({
     const camMode = ref('oblique');
     const follow = ref(false);
     const lidar = ref(false);
-    const pose = ref({ x: track[0][1], y: track[0][2], theta: track[0][3], v: 0, left: 0, right: 0 });
+    const pose = ref({ x: track[0][1], y: track[0][2], theta: track[0][3],
+                       v: 0, left: 0, right: 0, lift: 0, deliveryId: '', phase: '' });
     let view = null, rafId = null, lastTs = 0, lastFrame = 0;
 
     /* ============ ViewModel：按真实时间轴插值并驱动 View ============ */
     const headingDeg = computed(() => pose.value.theta * 180 / Math.PI);
-    const pathCount = computed(() => D.path.length);
+    const pathCount = computed(() => summary.total_path_steps || D.path.length);
     const frameCount = computed(() => track.length);
     const chipText = computed(() => {
       if (elapsed.value <= 0 && !playing.value) return '待机 READY';
-      if (elapsed.value >= totalTime - 1e-6) return '任务完成 DONE（碰撞 0）';
-      return playing.value ? '行驶中 MOVE' : '已暂停';
+      if (elapsed.value >= totalTime - 1e-6) return '8/8 分层投递完成 DONE（碰撞 0）';
+      if (pose.value.phase === 'LIFT' || pose.value.phase === 'DROP' || pose.value.phase === 'RETRACT')
+        return `${pose.value.deliveryId} · 举升投放 ${pose.value.phase}`;
+      return `${pose.value.deliveryId} · 行驶中 MOVE`;
     });
     const chipColor = computed(() => elapsed.value >= totalTime - 1e-6 ? '#16a34a'
       : (playing.value ? '#2563eb' : '#64748b'));
     const visibleLogs = computed(() => {
-      const rows = (D.logs || []).filter(l => Number(l.time_s) <= elapsed.value + 0.05);
-      return rows.slice(-8).map(l => `${Number(l.time_s).toFixed(2)}s  ${l.state}  →  ${l.next}`);
+      const rows = (D.delivery_logs || D.logs || []).filter(l => Number(l.time_s) <= elapsed.value + 0.05);
+      return rows.slice(-8).map(l => `${Number(l.time_s).toFixed(2)}s  [${l.delivery_id || '-'}] ${l.state} → ${l.next}`);
     });
 
     function sample(t) {
@@ -168,13 +187,16 @@ createApp({
         theta: a[3] + dth * k,
         v: a[4] + (b[4] - a[4]) * k,
         left: a[6] + (b[6] - a[6]) * k,
-        right: a[7] + (b[7] - a[7]) * k
+        right: a[7] + (b[7] - a[7]) * k,
+        deliveryId: a[9] || '',
+        lift: (a[10] || 0) + ((b[10] || 0) - (a[10] || 0)) * k,
+        phase: a[11] || ''
       };
       lastFrame = Math.min(i + 1, track.length);
       if (view) {
         view.setTrail(lastFrame);
         view.setPose(pose.value.x, pose.value.y, pose.value.theta,
-                     pose.value.left, pose.value.right, cfg.dt_s);
+                     pose.value.left, pose.value.right, cfg.dt_s, pose.value.lift);
         view.render();
       }
     }
@@ -217,7 +239,8 @@ createApp({
       sample(0);
     });
 
-    return { cfg, elapsed, totalTime, playing, speed, camMode, follow, lidar, pose,
+    return { cfg, vertical, deliveries, summary, layerColor, elapsed, totalTime,
+             playing, speed, camMode, follow, lidar, pose,
              headingDeg, pathCount, frameCount, chipText, chipColor, visibleLogs,
              togglePlay, reset, seek, setCam };
   }
