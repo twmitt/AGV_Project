@@ -1,0 +1,188 @@
+{
+  "generator": "tools/generate_b_100frames.py",
+  "seed": 42,
+  "standard_image": "modules.vision_evaluation.standard_image",
+  "disturbance_impl": "modules.image_disturbance.disturb_image",
+  "gradients": {
+    "P1": [
+      0.55,
+      0.75,
+      1.0,
+      1.15,
+      1.35
+    ],
+    "P2": [
+      -35,
+      -25,
+      -15,
+      0,
+      15,
+      25,
+      35
+    ],
+    "P5_gaussian": [
+      1,
+      3,
+      5
+    ],
+    "D2_center_occlusion": [
+      0,
+      8,
+      16
+    ]
+  },
+  "quota": {
+    "P1": 30,
+    "P2": 35,
+    "P5_gaussian": 20,
+    "D2_center_occlusion": 15
+  },
+  "count": 100,
+  "overall_success_rate": 0.97,
+  "by_type": {
+    "P1": {
+      "count": 30,
+      "success_rate": 0.9666666666666667
+    },
+    "P2": {
+      "count": 35,
+      "success_rate": 0.9714285714285714
+    },
+    "P5_gaussian": {
+      "count": 20,
+      "success_rate": 1.0
+    },
+    "D2_center_occlusion": {
+      "count": 15,
+      "success_rate": 0.9333333333333333
+    }
+  },
+  "by_gradient": [
+    {
+      "type": "D2_center_occlusion",
+      "value": 0,
+      "count": 5,
+      "correct": 5,
+      "success_rate": 1.0
+    },
+    {
+      "type": "D2_center_occlusion",
+      "value": 8,
+      "count": 5,
+      "correct": 5,
+      "success_rate": 1.0
+    },
+    {
+      "type": "D2_center_occlusion",
+      "value": 16,
+      "count": 5,
+      "correct": 4,
+      "success_rate": 0.8
+    },
+    {
+      "type": "P1",
+      "value": 0.55,
+      "count": 6,
+      "correct": 6,
+      "success_rate": 1.0
+    },
+    {
+      "type": "P1",
+      "value": 0.75,
+      "count": 6,
+      "correct": 6,
+      "success_rate": 1.0
+    },
+    {
+      "type": "P1",
+      "value": 1.0,
+      "count": 6,
+      "correct": 5,
+      "success_rate": 0.8333333333333334
+    },
+    {
+      "type": "P1",
+      "value": 1.15,
+      "count": 6,
+      "correct": 6,
+      "success_rate": 1.0
+    },
+    {
+      "type": "P1",
+      "value": 1.35,
+      "count": 6,
+      "correct": 6,
+      "success_rate": 1.0
+    },
+    {
+      "type": "P2",
+      "value": -35,
+      "count": 5,
+      "correct": 5,
+      "success_rate": 1.0
+    },
+    {
+      "type": "P2",
+      "value": -25,
+      "count": 5,
+      "correct": 5,
+      "success_rate": 1.0
+    },
+    {
+      "type": "P2",
+      "value": -15,
+      "count": 5,
+      "correct": 5,
+      "success_rate": 1.0
+    },
+    {
+      "type": "P2",
+      "value": 0,
+      "count": 5,
+      "correct": 4,
+      "success_rate": 0.8
+    },
+    {
+      "type": "P2",
+      "value": 15,
+      "count": 5,
+      "correct": 5,
+      "success_rate": 1.0
+    },
+    {
+      "type": "P2",
+      "value": 25,
+      "count": 5,
+      "correct": 5,
+      "success_rate": 1.0
+    },
+    {
+      "type": "P2",
+      "value": 35,
+      "count": 5,
+      "correct": 5,
+      "success_rate": 1.0
+    },
+    {
+      "type": "P5_gaussian",
+      "value": 1,
+      "count": 7,
+      "correct": 7,
+      "success_rate": 1.0
+    },
+    {
+      "type": "P5_gaussian",
+      "value": 3,
+      "count": 7,
+      "correct": 7,
+      "success_rate": 1.0
+    },
+    {
+      "type": "P5_gaussian",
+      "value": 5,
+      "count": 6,
+      "correct": 6,
+      "success_rate": 1.0
+    }
+  ]
+}
