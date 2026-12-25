@@ -136,6 +136,14 @@ if __name__ == "__main__":
     print(f"位置误差={pos_err:.4f}m(≤0.10) 航向误差={heading_err:.3f}°(≤5)")
     print(f"证据已写出：{out / 'mission.json'}、{out / 'track.csv'}、{out / 'state_log.csv'}")
 
+    # 控制结果可视化：与 run_mission 使用同一膨胀地图，自动输出中文仪表盘
+    from modules.controller_visualization import render_dashboard
+    dash = render_dashboard(result, out / "controller_result_dashboard.png",
+                            grid=grid,
+                            inflated=map_inflate(grid, params["inflation_radius_cells"]),
+                            params=params, start=start, goal=goal)
+    print(f"可视化已写出：{dash['image']}（对接精度={'PASS' if dash['pass'] else 'FAIL'}）")
+
     # 异常分支自检：空白二维码重试达上限后进入 SAFE_STOP
     blank = run_mission(grid, start, goal,
                         np.zeros((300, 300, 3), dtype=np.uint8), params)
