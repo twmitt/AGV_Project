@@ -1,4 +1,4 @@
-"""验证校园地图、A*、控制和二维码识别的完整任务。"""
+"""验证室内地图、A*、控制和二维码识别的完整任务。"""
 import argparse
 import json
 import math
@@ -11,7 +11,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from modules import campus_map
+from modules import station_map
 from modules.astar import astar_plan
 from modules.contracts import cell_to_pose
 from modules.simulation import run_mission
@@ -51,8 +51,8 @@ def main():
     if args.samples < 1:
         parser.error("样本数必须为正")
     params = json.loads((ROOT / "parameters.json").read_text(encoding="utf-8-sig"))
-    grid, inflated = campus_map.load_map(), campus_map.inflate_map(params["inflation_radius_cells"])
-    start, goal = campus_map.start_goal()
+    grid, inflated = station_map.load_map(), station_map.inflate_map(params["inflation_radius_cells"])
+    start, goal = station_map.start_goal()
     image, _ = standard_image("AGV-BIN-001")
     formal = evaluate(grid, inflated, start, goal, image, params)
     points = [(x, y) for y, row in enumerate(inflated) for x, value in enumerate(row)

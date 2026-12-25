@@ -109,8 +109,8 @@ git pull --ff-only origin main
 
 运行彩色路径演示使用 `python demo_astar.py`。视觉评测默认调用 B 的扰动函数，使用 D2 范围。可用 `python evaluate_vision.py --source reference` 运行保留的历史参考实现。详见 [D 模块与 B 方案对齐说明](D模块与B方案对齐说明.md)。
 
-## 校园地图规划
+## 室内地图规划
 
-运行 `python main.py --map campus`。输出位于 `outputs/astar_path.png` 和 `outputs/path.csv`。图片沿用校园地表配色，蓝线为 A* 规划路线，浅红区域为障碍膨胀区。默认 `python main.py` 会优先选择校园地图，尚未合入时使用基线地图。可用 `python main.py --map baseline` 显式运行基线。
+运行 `python main.py --map station`。输出位于 `outputs/astar_path.png` 和 `outputs/path.csv`。图片沿用菜鸟驿站室内地表配色（蓝灰=四层存储货架、青绿=取件格口交付柜、橙=入库分拣打包台），橙线为 A* 规划路线，浅红区域为障碍膨胀区。默认 `python main.py` 使用室内地图，可用 `python main.py --map baseline` 显式运行基线示例。
 
-A 的手绘路线保存在 `config/hand_path.json`，用于人工对照。完整任务还需要 C 完成轨迹跟踪接口后联调验收。
+室内布局与四层投递点分别由 `config/station_map.json`、`config/station_3d.json` 定义；主入口为南侧正中 3 格门洞。多点巡回投递运行 `PYTHONPATH=_deps python tools/run_delivery_mission.py`。

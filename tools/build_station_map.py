@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from modules import station_map as sm       # noqa: E402  成员A室内地图模块
 from modules.astar import astar_plan        # noqa: E402
-from build_campus_map import Canvas         # noqa: E402  复用纯标准库 PNG 画布
+from png_canvas import Canvas               # noqa: E402  纯标准库 PNG 画布
 
 COLORS = {
     sm.FLOOR:   (236, 242, 248),

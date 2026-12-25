@@ -1,6 +1,6 @@
 """成员 A（结构与机构）室内正式地图模块：菜鸟驿站室内场景。
 
-对外接口与 campus_map.py 保持一致（D4 冻结契约不变）：
+对外接口沿用 D4 冻结契约（旧校园地图已删除，现由本模块承载）：
 - load_map()                -> 原始栅格 grid[y][x]，0 可通行 / 1 障碍
 - inflate_map(R=None)       -> 障碍膨胀后的栅格（复用全组冻结 map_inflate）
 - get_passable_mask(R=None) -> 通行掩码 bool[y][x]，True 可通行

@@ -24,7 +24,7 @@ laser_fov,FOV,120,deg,成员B-D1,扇形视场-60~+60度
 laser_rays,Nray,9,条,成员B-D1,射线数量（间隔15度）
 laser_safe,dsafe,0.20,m,成员B-D1,安全阈值（小于此值减速/停车）
 door_width,doorw,3,格,课程假设,驿站门洞宽度（膨胀前），最窄通道校核用
-start_x,sx,2,格,课程假设,仅旧20x20单场景示例；正式校园起点(10,28)南门以campus_map.json为准
-start_y,sy,2,格,课程假设,仅旧20x20单场景示例；正式校园起点(10,28)南门以campus_map.json为准
-goal_x,gx,16,格,课程假设,仅旧20x20单场景示例；正式校园终点(17,18)4号公寓快递站以campus_map.json为准
-goal_y,gy,17,格,课程假设,仅旧20x20单场景示例；正式校园终点(17,18)4号公寓快递站以campus_map.json为准
+start_x,sx,2,格,课程假设,仅早期20x20单场景示例；正式室内起点(10,17)以config/station_map.json为准
+start_y,sy,2,格,课程假设,仅早期20x20单场景示例；正式室内起点(10,17)以config/station_map.json为准
+goal_x,gx,16,格,课程假设,仅早期20x20单场景示例；正式室内终点(12,5)以config/station_map.json为准
+goal_y,gy,17,格,课程假设,仅早期20x20单场景示例；正式室内终点(12,5)以config/station_map.json为准

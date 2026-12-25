@@ -105,7 +105,7 @@ def _speed(dist: float, alpha: float, max_v: float) -> float:
 if __name__ == "__main__":
     """在 PyCharm 中直接运行本文件时的最小自检：用 A 地图 + A* 路径验证跟踪。"""
     import json
-    from modules import campus_map
+    from modules import station_map
     from modules.astar import astar_plan
     from modules.actuator import limit_velocity
 
@@ -114,8 +114,8 @@ if __name__ == "__main__":
     res, dt = params["resolution_m"], params["dt_s"]
     max_v = params["max_linear_speed_mps"]
     max_omega = params["max_angular_speed_radps"]
-    inflated = campus_map.inflate_map()
-    start, goal = campus_map.start_goal()
+    inflated = station_map.inflate_map()
+    start, goal = station_map.start_goal()
     path = astar_plan(inflated, start, goal)
     pose = cell_to_pose(start, res)
     idx, elapsed, collisions = 0, 0.0, 0

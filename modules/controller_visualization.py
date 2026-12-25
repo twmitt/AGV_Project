@@ -20,7 +20,7 @@ except ImportError as exc:  # pragma: no cover - 项目 .venv 已安装 Pillow
     raise RuntimeError("可视化需要 Pillow，请使用项目 .venv 解释器运行") from exc
 
 try:
-    from . import campus_map
+    from . import station_map
     from .astar import astar_plan
     from .actuator import limit_velocity, velocity_to_wheels
     from .contracts import Pose, Velocity, cell_to_pose
@@ -28,7 +28,7 @@ try:
     from .simulation import run_mission
 except ImportError:  # 在 PyCharm 中直接右键运行本文件时无父包，回退为绝对导入
     sys.path.insert(0, str(_FsPath(__file__).resolve().parent.parent))
-    from modules import campus_map
+    from modules import station_map
     from modules.astar import astar_plan
     from modules.actuator import limit_velocity, velocity_to_wheels
     from modules.contracts import Pose, Velocity, cell_to_pose
@@ -98,8 +98,8 @@ def _panel(draw, box, title, subtitle=""):
 
 
 def _draw_map(draw, box, result, grid, inflated, params, start, goal):
-    """面板：校园地图 + 膨胀带 + A* 路径 + 实际轨迹 + 起终点 + 航向箭头。"""
-    x, y, w, h = _panel(draw, box, "① 校园地图与轨迹跟踪", "橙=A*规划路径  蓝=实际轨迹")
+    """面板：室内地图 + 膨胀带 + A* 路径 + 实际轨迹 + 起终点 + 航向箭头。"""
+    x, y, w, h = _panel(draw, box, "① 室内地图与轨迹跟踪", "橙=A*规划路径  蓝=实际轨迹")
     H, W = len(grid), len(grid[0])
     res = params["resolution_m"]
     cell = max(8, min((w - 16) // W, (h - 28) // H))
@@ -258,11 +258,11 @@ def render_dashboard(result, out_png, grid=None, inflated=None, params=None,
     if params is None:
         params = json.loads((root / "parameters.json").read_text(encoding="utf-8-sig"))
     if grid is None:
-        grid = campus_map.load_map()
+        grid = station_map.load_map()
     if inflated is None:
-        inflated = campus_map.inflate_map(params["inflation_radius_cells"])
+        inflated = station_map.inflate_map(params["inflation_radius_cells"])
     if start is None or goal is None:
-        start, goal = campus_map.start_goal()
+        start, goal = station_map.start_goal()
 
     res = params["resolution_m"]
     track = result.get("track") or []
@@ -360,9 +360,9 @@ def render_random_targets(out_png, count=4, seed=20261225, params=None):
     dt = params["dt_s"]
     max_v = params["max_linear_speed_mps"]
     max_omega = params["max_angular_speed_radps"]
-    grid = campus_map.load_map()
-    inflated = campus_map.inflate_map(params["inflation_radius_cells"])
-    start, _ = campus_map.start_goal()
+    grid = station_map.load_map()
+    inflated = station_map.inflate_map(params["inflation_radius_cells"])
+    start, _ = station_map.start_goal()
     H, W = len(inflated), len(inflated[0])
     rng = random.Random(seed)
     candidates = [(x, y) for y in range(H) for x in range(W)
@@ -470,8 +470,8 @@ if __name__ == "__main__":
         source = "outputs/mission.json（最新端到端结果）"
     else:
         params = json.loads((root / "parameters.json").read_text(encoding="utf-8-sig"))
-        grid = campus_map.load_map()
-        start, goal = campus_map.start_goal()
+        grid = station_map.load_map()
+        start, goal = station_map.start_goal()
         result = run_mission(grid, start, goal,
                              str(root / "data" / "qr_dataset" / "base.png"), params)
         source = "现场运行 run_mission()"

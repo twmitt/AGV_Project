@@ -8,7 +8,7 @@ from pathlib import Path as _FsPath
 
 try:
     from modules.astar import astar_plan
-    from modules.campus_map import inflate_map, load_parameters, start_goal
+    from modules.station_map import inflate_map, load_parameters, start_goal
     from modules.contracts import Pose, Velocity, cell_to_pose
     from modules.controller import track_step
     from modules.kinematics import integrate_pose
@@ -17,7 +17,7 @@ try:
 except ImportError:  # 在 PyCharm 中直接右键运行本文件时无项目根，回退为绝对导入
     sys.path.insert(0, str(_FsPath(__file__).resolve().parents[1]))
     from modules.astar import astar_plan
-    from modules.campus_map import inflate_map, load_parameters, start_goal
+    from modules.station_map import inflate_map, load_parameters, start_goal
     from modules.contracts import Pose, Velocity, cell_to_pose
     from modules.controller import track_step
     from modules.kinematics import integrate_pose
@@ -158,11 +158,11 @@ class ControllerTrackingTests(unittest.TestCase):
                                   inflated=inflated)
                 self._assert_arrival(stats, path[-1], theta)
 
-    def test_campus_map_multiple_targets(self):
-        """T2： campus 地图 5 个可达目标，各导航 2 次（>=10 次）。"""
+    def test_station_map_multiple_targets(self):
+        """T2：菜鸟驿站室内地图 5 个可达目标，各导航 2 次（>=10 次）。"""
         inflated = inflate_map()
         start, _ = start_goal()
-        goals = [(17, 26), (12, 26), (10, 28), (10, 20), (16, 10)]
+        goals = [(5, 6), (7, 6), (5, 11), (7, 11), (12, 3)]
         for goal in goals:
             path = astar_plan(inflated, start, goal)
             self.assertTrue(path, f"目标 {goal} 应可达")
@@ -172,7 +172,7 @@ class ControllerTrackingTests(unittest.TestCase):
                                       self.max_omega, inflated=inflated)
                     self._assert_arrival(stats, goal)
 
-    def test_full_campus_mission_path(self):
+    def test_full_station_mission_path(self):
         """正式起终点端到端跟踪：零碰撞、位置与航向达标。"""
         inflated = inflate_map()
         start, goal = start_goal()
@@ -216,7 +216,7 @@ class D4FrozenInterfaceTests(unittest.TestCase):
 
     def test_end_to_end_state_machine_baseline(self):
         """正式地图 + B 冻结参数 + D 标准二维码：跑通完整状态流并满足精度。"""
-        from modules.campus_map import load_map
+        from modules.station_map import load_map
 
         grid = load_map()
         start, goal = start_goal()
@@ -246,11 +246,11 @@ class D4FrozenInterfaceTests(unittest.TestCase):
 
     def test_unreachable_goal_safe_stop(self):
         """不可达目标在 PLAN 阶段直接 SAFE_STOP，不产生轨迹。"""
-        from modules.campus_map import load_map
+        from modules.station_map import load_map
 
         grid = load_map()
         start, _ = start_goal()
-        result = run_mission(grid, start, (1, 1), self.qr_base, self.params)
+        result = run_mission(grid, start, (0, 0), self.qr_base, self.params)
         self.assertEqual(result["state"], "SAFE_STOP")
         self.assertEqual(result["track"], [])
         self.assertEqual(result["logs"][-1]["state"], "PLAN")
@@ -259,7 +259,7 @@ class D4FrozenInterfaceTests(unittest.TestCase):
     def test_blank_qr_safe_stop(self):
         """连续识别失败达 qr_max_retries 后进入 SAFE_STOP。"""
         import numpy as np
-        from modules.campus_map import load_map
+        from modules.station_map import load_map
 
         grid = load_map()
         start, goal = start_goal()

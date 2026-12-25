@@ -99,16 +99,16 @@ def _write_evidence(result, out_dir):
 
 
 if __name__ == "__main__":
-    """PyCharm 直接运行：用 A 的校园地图、B 的冻结参数、D 的标准二维码跑通端到端基线。"""
+    """PyCharm 直接运行：用 A 的室内地图、B 的冻结参数、D 的标准二维码跑通端到端基线。"""
     import numpy as np
-    from modules import campus_map
+    from modules import station_map
     from modules.vision_evaluation import standard_image
 
     root = _FsPath(__file__).resolve().parent.parent
     params = json.loads((root / "parameters.json").read_text(encoding="utf-8-sig"))
     out = root / "outputs"
-    grid = campus_map.load_map()
-    start, goal = campus_map.start_goal()
+    grid = station_map.load_map()
+    start, goal = station_map.start_goal()
     qr = root / "data" / "qr_dataset" / "base.png"
     if not qr.is_file():
         out.mkdir(exist_ok=True)
