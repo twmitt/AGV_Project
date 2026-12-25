@@ -25,6 +25,11 @@ SURF_COLORS = {
     sm.WALL: (78, 88, 100),
     sm.BLD: (108, 132, 168),
     sm.SPORT: (232, 158, 96),
+    "storage_shelf": (108, 132, 168),
+    "pickup_locker": (79, 140, 130),
+    "workbench": (232, 158, 96),
+    "wall": (78, 88, 100),
+    "entrance": (54, 110, 226),
     sm.START: (54, 110, 226),
     sm.GOAL: (46, 178, 74),
     "inflate": (248, 198, 198),
@@ -85,6 +90,22 @@ def draw_plan():
             c = SURF_COLORS["inflate"] if (inf[y][x] == 1 and raw[y][x] == 0) else SURF_COLORS.get(surf[y][x], (250, 250, 250))
             d.rectangle([x0, y0, x0 + CELL, y0 + CELL], fill=c, outline=(214, 220, 228), width=1)
 
+    # 按设施类型着色，突出合并工位与取件交付柜
+    for f in cfg["features"]:
+        ft = f.get("facility_type")
+        if ft in SURF_COLORS:
+            for y in range(f["y0"], f["y1"] + 1):
+                for x in range(f["x0"], f["x1"] + 1):
+                    x0, y0 = px(x, y)
+                    d.rectangle([x0, y0, x0 + CELL, y0 + CELL],
+                                fill=SURF_COLORS[ft], outline=(214, 220, 228), width=1)
+    for g in cfg["gates"]:
+        for y in range(g["y0"], g["y1"] + 1):
+            for x in range(g["x0"], g["x1"] + 1):
+                x0, y0 = px(x, y)
+                d.rectangle([x0, y0, x0 + CELL, y0 + CELL],
+                            fill=(191, 219, 254), outline=(214, 220, 228), width=1)
+
     # 各段 A* 路径（按层色区分）
     for item in mission["deliveries"]:
         col = LAYER_COLORS[int(item["layer"])]
@@ -100,6 +121,11 @@ def draw_plan():
     d.rectangle([x0 + 2, y0 + 2, x0 + CELL - 2, y0 + CELL - 2],
                 fill=SURF_COLORS[sm.START], outline=(255, 255, 255), width=2)
     d.text((x0 + 3, y0 + CELL + 2), "起点", fill=SURF_COLORS[sm.START], font=f_tag)
+
+    # 南侧入口标注
+    g0 = cfg["gates"][0]
+    gx0, gy0 = px((g0["x0"] + g0["x1"]) // 2, g0["y0"])
+    d.text((gx0 - 10, gy0 - 16), "入口", fill=(30, 64, 175), font=f_tag)
 
     # 投递点：dock 圆点 + shelf 格口方块 + 层连线 + 标签
     for wp in wps:
@@ -118,7 +144,7 @@ def draw_plan():
 
     # 标题与右侧说明栏
     d.text((PAD, 12), "菜鸟驿站室内三维分层 · 多点巡回投递路线图", fill=(30, 41, 59), font=f_title)
-    d.text((PAD, H - 30), "浅蓝灰=室内地面  深灰=外墙  蓝灰=四层货架  橙=打包台  浅红=膨胀安全带  R=1格(0.10m)",
+    d.text((PAD, H - 30), "浅蓝灰=室内地面  深灰=外墙  蓝灰=四层存储货架  青绿=取件格口(交付柜)  橙=入库分拣打包台  浅红=膨胀安全带",
            fill=(100, 116, 139), font=f_sub)
     rx = PAD * 2 + CELL * n + SIDE
     d.text((rx, 54), "分层投递点（4层 × 2点）", fill=(30, 41, 59), font=font(15, True))
@@ -199,7 +225,7 @@ def draw_iso(wide=False):
 
     # 外墙（薄立体，高 1.2 格单位 = 0.12m? 视觉上取 2.0 格单位以示边界）
     wall_h = 2.0
-    for wx0, wx1, wy0, wy1 in [(0, 20, 0, 0), (0, 20, 19, 20), (0, 1, 0, 20), (19, 20, 0, 20)]:
+    for wx0, wx1, wy0, wy1 in [(0, 20, 0, 0), (0, 8, 19, 20), (11, 20, 19, 20), (0, 1, 0, 20), (19, 20, 0, 20)]:
         if wx0 == 0 and wx1 == 0:
             continue
         p0 = proj(wx0, wy0, 0); p1 = proj(wx1, wy0, 0)
@@ -237,7 +263,20 @@ def draw_iso(wide=False):
                 shade(base, 1.0), shade(base, 0.78), shade(base, 0.62))
         # 货架顶部名称（加白色底衬提升可读性）
         tx, ty = proj((x0 + x1) / 2, (y0 + y1) / 2, n_layers * h_layer + 0.9)
-        name = f"{sh['name']} · 4层"
+        tag = "交付柜" if sh.get("facility_type") == "pickup_locker" else "存储货架"
+        name = f"{sh['name']}({tag}) · 4层"
+        bb = d.textbbox((0, 0), name, font=f_lab)
+        d.rectangle([tx - 38, ty - 6, tx - 38 + (bb[2] - bb[0]) + 8, ty + (bb[3] - bb[1]) + 6],
+                    fill=(255, 255, 255))
+        d.text((tx - 34, ty - 4), name, fill=(30, 41, 59), font=f_lab)
+
+    # 入库分拣打包台（合并工位，紧邻南侧入口东侧）
+    wb = next((f for f in cfg["features"] if f.get("facility_type") == "workbench"), None)
+    if wb:
+        x0, x1, y0, y1 = wb["x0"], wb["x1"] + 1, wb["y0"], wb["y1"] + 1
+        box(x0, y0, x1, y1, 0, 1.4, (238, 174, 106), (218, 148, 78), (190, 124, 60))
+        tx, ty = proj((x0 + x1) / 2, (y0 + y1) / 2, 2.2)
+        name = "入库分拣打包台"
         bb = d.textbbox((0, 0), name, font=f_lab)
         d.rectangle([tx - 38, ty - 6, tx - 38 + (bb[2] - bb[0]) + 8, ty + (bb[3] - bb[1]) + 6],
                     fill=(255, 255, 255))
@@ -314,6 +353,8 @@ def write_report():
         "菜鸟驿站室内三维分层货架 · 多点巡回投递量化报告",
         "=" * 64,
         f"场景：{mission['scene']}",
+        f"入口：{sm.load_config()['gates'][0]['name']} (x=8..10, y=19)；起点：{sm.load_config()['start_label']} {tuple(sm.load_config()['start'])}",
+        "设施分工：货架A/B/C=库内四层存储上架(6点)；取件格口=末端交付柜(2点)；入库分拣打包台=分拣+打包合并工位",
         f"平面：20x20 栅格，0.10m/格；高度维：{v['layers']} 层货架，层高 {v['layer_height_m']:.2f}m",
         f"层高序列：{v['layer_z_m']} m；AGV车高 {v['agv_height_m']:.2f}m；举升行程 {v['lift_stroke_m']:.2f}m",
         f"三维体素占用：voxel[x][y][k] 形状 {check['voxel_shape']}（k=0地面通道，k=1..4货架各层）",

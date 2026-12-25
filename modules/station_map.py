@@ -7,8 +7,11 @@
 - start_goal()              -> (起点, 终点)
 
 场景约定（全组统一室内口径）：
-- 起点 = 入库分拣口 (2, 9)（蓝块）
-- 终点 = 取件格口投递点 (12, 16)（绿块）
+- 入口 = 南侧正中 3 格主门洞 (x=8..10, y=19)，膨胀后中心通道 x=9
+- 起点 = 入库分拣打包台取货位 (10, 17)（蓝块）
+- 终点 = 取件格口投递点 (12, 5)（绿块）
+- 设施分工：storage_shelf(货架A/B/C, 上架暂存) / pickup_locker(取件格口, 末端交付)
+           / workbench(入库分拣打包台, 合并原分拣台与打包工作台)
 - 地图布局：config/station_map.json；参数：parameters.json
 """
 import json
@@ -23,8 +26,8 @@ PARAMS_PATH = ROOT / "parameters.json"
 FLOOR = "floor"       # 室内地面，可通行
 OUT = "outside"       # 站外
 WALL = "wall"         # 外墙，障碍
-BLD = "building"      # 货架 / 分拣台 / 取件格口，障碍
-SPORT = "sport"       # 打包工作台，障碍
+BLD = "building"      # 货架 / 入库分拣打包台 / 取件格口，障碍
+SPORT = "sport"       # 兼容保留地表类型（当前合并后无此设施）
 START = "start"
 GOAL = "goal"
 

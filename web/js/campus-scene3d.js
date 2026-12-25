@@ -131,8 +131,10 @@ class CampusScene3D {
 
   _buildBuildings() {
     const palette = {
-      '北侧外墙': 0x4e5864, '南侧外墙': 0x4e5864, '西侧外墙': 0x4e5864, '东侧外墙': 0x4e5864,
-      '入库分拣台': 0x4f9d8b, '打包工作台': 0xe89e60
+      wall: 0x4e5864,
+      storage_shelf: 0x6c84a8,
+      pickup_locker: 0x4f8c82,
+      workbench: 0xe89e60
     };
     const v = this.data.vertical || { layers: 4, layer_height_m: 0.25 };
     const layerColors = [0x3b82f6, 0x22c55e, 0xf59e0b, 0xa855f7];
@@ -143,12 +145,19 @@ class CampusScene3D {
       const cx = (f.x0 + f.x1) / 2 + 0.5;
       const cz = -((f.y0 + f.y1) / 2 + 0.5);
       if (f.type === 'wall') {
-        const m = new THREE.Mesh(
-          new THREE.BoxGeometry(w - 0.06, 2.0, d - 0.06),
-          new THREE.MeshLambertMaterial({ color: palette[f.name] || 0x4e5864 })
-        );
-        m.position.set(cx, 1.03, cz);
-        this.scene.add(m);
+        // 与门洞同排的外墙分段建模，留出南侧 3 格主入口
+        const gate = (this.cfg.gates || []).find(g =>
+          Math.min(g.y0, g.y1) <= f.y0 && Math.max(g.y0, g.y1) >= f.y1);
+        const spans = gate ? [[f.x0, gate.x0 - 1], [gate.x1 + 1, f.x1]] : [[f.x0, f.x1]];
+        for (const [a, b] of spans) {
+          if (b < a) continue;
+          const m = new THREE.Mesh(
+            new THREE.BoxGeometry(b - a + 1 - 0.06, 2.0, d - 0.06),
+            new THREE.MeshLambertMaterial({ color: palette[f.facility_type] || 0x4e5864 })
+          );
+          m.position.set((a + b) / 2 + 0.5, 1.03, cz);
+          this.scene.add(m);
+        }
         continue;
       }
       if (shelfNames.has(f.name)) {
@@ -181,12 +190,13 @@ class CampusScene3D {
           trim.position.set(cx, y0 + th + 0.03, cz + (d - 0.14) / 2);
           this.scene.add(trim);
         }
-        this._label(f.name + ' · ' + v.layers + '层', cx, totalH + 1.15, cz,
+        const kind = f.facility_type === 'pickup_locker' ? '交付柜' : '存储货架';
+        this._label(f.name + '(' + kind + ') · ' + v.layers + '层', cx, totalH + 1.15, cz,
                     '#1e293b', Math.min(3.6, 1.4 + w * 0.28));
       } else if (f.type === 'building') {
         const m = new THREE.Mesh(
           new THREE.BoxGeometry(w - 0.06, 1.0, d - 0.06),
-          new THREE.MeshLambertMaterial({ color: palette[f.name] || 0x8d99aa })
+          new THREE.MeshLambertMaterial({ color: palette[f.facility_type] || 0x8d99aa })
         );
         m.position.set(cx, 0.53, cz);
         this.scene.add(m);
@@ -268,6 +278,19 @@ class CampusScene3D {
     s.position.set(this.wx(sx), 0.45, this.wz(sy));
     this.scene.add(s);
     this._label('起 · ' + this.cfg.start_label, this.wx(sx), 1.7, this.wz(sy), '#1d4ed8', 3.4);
+    // 南侧 3 格主入口地面标识（膨胀后中心通道 x=9）
+    const gate = (this.cfg.gates || [])[0];
+    if (gate) {
+      const gcx = (gate.x0 + gate.x1) / 2 + 0.5;
+      const gcy = (gate.y0 + gate.y1) / 2 + 0.5;
+      const pad = new THREE.Mesh(
+        new THREE.BoxGeometry(gate.x1 - gate.x0 + 0.8, 0.06, 0.6),
+        new THREE.MeshLambertMaterial({ color: 0x60a5fa })
+      );
+      pad.position.set(gcx, 0.06, this.wz(gcy));
+      this.scene.add(pad);
+      this._label('入口(3格)', gcx, 1.2, this.wz(gcy) + 0.6, '#1d4ed8', 3.2);
+    }
   }
 
   _buildPath() {

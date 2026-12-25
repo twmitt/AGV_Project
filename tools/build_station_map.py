@@ -20,6 +20,10 @@ COLORS = {
     sm.WALL:    (78, 88, 100),
     sm.BLD:     (108, 132, 168),
     sm.SPORT:   (232, 158, 96),
+    "storage_shelf": (108, 132, 168),   # 库内四层存储货架
+    "pickup_locker": (79, 140, 130),    # 取件格口（末端交付柜）
+    "workbench":     (232, 158, 96),    # 入库分拣打包台（合并工位）
+    "wall":          (78, 88, 100),
     "inflate":  (248, 198, 198),
     "path":     (238, 116, 32),
     sm.START:   (54, 110, 226),
@@ -45,6 +49,15 @@ def draw(can, surf, cfg, infl_grid=None, path=None):
                 and surf[y][x] in (sm.FLOOR, sm.START, sm.GOAL)) else COLORS.get(surf[y][x], COLORS[sm.OUT])
             can.rect(x0, y0, x0 + CELL, y0 + CELL, c)
             can.frame(x0, y0, x0 + CELL, y0 + CELL, COLORS["grid"])
+    # 按设施类型着色，明确区分存储货架 / 取件交付柜 / 合并工位
+    for f in cfg["features"]:
+        ft = f.get("facility_type")
+        if ft in COLORS:
+            for y in range(f["y0"], f["y1"] + 1):
+                for x in range(f["x0"], f["x1"] + 1):
+                    x0, y0 = px(x, y)
+                    can.rect(x0, y0, x0 + CELL, y0 + CELL, COLORS[ft])
+                    can.frame(x0, y0, x0 + CELL, y0 + CELL, COLORS["grid"])
     if path:
         for (x, y) in path:
             cx, cy = px(x, y)
@@ -101,7 +114,8 @@ def main():
         f"正式路线贴膨胀带格数：{sum(1 for x, y in path_inf if inf[y][x] != 0)}",
         f"膨胀后可达性：{'PASS 起点终点仍连通' if path_inf else 'FAIL 膨胀后被阻断'}",
         "",
-        "颜色：浅蓝灰=室内地面 深灰=外墙 蓝灰=货架/分拣台/取件格 橙=打包台",
+        f"入口：{cfg['gates'][0]['name']} (x=8..10, y=19)，膨胀后中心通道 x=9",
+        "颜色：浅蓝灰=室内地面 深灰=外墙 蓝灰=四层存储货架 青绿=取件格口(交付柜) 橙=入库分拣打包台",
         "      浅红=膨胀安全带 橙点=A* 正式路线 蓝块=起点 绿块=终点",
     ]
     txt = "\n".join(lines)

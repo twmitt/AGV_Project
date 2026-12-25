@@ -1,5 +1,5 @@
 {
-  "_note": "菜鸟驿站室内三维分层货架与多投递点配置（成员A）。在20x20平面栅格基础上增加高度维z：4层货架(L1~L4, 层高0.25m)，8个分层投递点，每点有独立AGV停靠格dock_cell、货架格口shelf_cell与投递高度z_m。任务书要求纯软件仿真、不安排实体机械臂，举升/伸缩投递作为高度维调度抽象。",
+  "_note": "菜鸟驿站室内三维分层货架与多投递点配置（成员A）。在20x20平面栅格基础上增加高度维z：4层货架(L1~L4, 层高0.25m)，8个分层投递点（6个存储货架上架点 + 2个取件格口交付点），每点有独立AGV停靠格dock_cell、目标格口shelf_cell与投递高度z_m。任务书要求纯软件仿真、不安排实体机械臂，举升/伸缩投递作为高度维调度抽象。",
   "vertical": {
     "layers": 4,
     "layer_height_m": 0.25,
@@ -14,26 +14,27 @@
     "basis": "课程假设：层高0.25m×4层=1.00m举升行程，顶层含0.10m围板总高1.10m；AGV车高0.12m来自agv_params.csv；举升速度0.20m/s与最大线速度同量级，均为纯仿真假设值"
   },
   "shelves": [
-    {"name": "货架A", "x0": 4, "x1": 9, "y0": 4, "y1": 5, "layers": 4},
-    {"name": "货架B", "x0": 4, "x1": 9, "y0": 9, "y1": 10, "layers": 4},
-    {"name": "货架C", "x0": 4, "x1": 9, "y0": 14, "y1": 15, "layers": 4},
-    {"name": "取件格口", "x0": 14, "x1": 18, "y0": 14, "y1": 18, "layers": 4}
+    {"name": "货架A", "facility_type": "storage_shelf", "x0": 3, "x1": 8, "y0": 3, "y1": 4, "layers": 4},
+    {"name": "货架B", "facility_type": "storage_shelf", "x0": 3, "x1": 8, "y0": 8, "y1": 9, "layers": 4},
+    {"name": "货架C", "facility_type": "storage_shelf", "x0": 3, "x1": 8, "y0": 13, "y1": 14, "layers": 4},
+    {"name": "取件格口", "facility_type": "pickup_locker", "x0": 14, "x1": 18, "y0": 2, "y1": 6, "layers": 4}
   ],
   "delivery_points": [
-    {"id": "D01", "shelf": "货架A", "layer": 1, "face": "south", "dock_cell": [6, 7],  "shelf_cell": [6, 5],  "qr": "STN-A-L1-01", "parcel": "包裹-A1-01"},
-    {"id": "D02", "shelf": "货架A", "layer": 3, "face": "south", "dock_cell": [8, 7],  "shelf_cell": [8, 5],  "qr": "STN-A-L3-02", "parcel": "包裹-A3-02"},
-    {"id": "D03", "shelf": "货架B", "layer": 2, "face": "south", "dock_cell": [6, 12], "shelf_cell": [6, 10], "qr": "STN-B-L2-03", "parcel": "包裹-B2-03"},
-    {"id": "D04", "shelf": "货架B", "layer": 4, "face": "south", "dock_cell": [8, 12], "shelf_cell": [8, 10], "qr": "STN-B-L4-04", "parcel": "包裹-B4-04"},
-    {"id": "D05", "shelf": "货架C", "layer": 1, "face": "south", "dock_cell": [6, 17], "shelf_cell": [6, 15], "qr": "STN-C-L1-05", "parcel": "包裹-C1-05"},
-    {"id": "D06", "shelf": "货架C", "layer": 4, "face": "south", "dock_cell": [8, 17], "shelf_cell": [8, 15], "qr": "STN-C-L4-06", "parcel": "包裹-C4-06"},
-    {"id": "D07", "shelf": "取件格口", "layer": 2, "face": "west", "dock_cell": [12, 15], "shelf_cell": [14, 15], "qr": "STN-G-L2-07", "parcel": "包裹-G2-07"},
-    {"id": "D08", "shelf": "取件格口", "layer": 3, "face": "west", "dock_cell": [12, 16], "shelf_cell": [14, 16], "qr": "STN-G-L3-08", "parcel": "包裹-G3-08"}
+    {"id": "D01", "shelf": "货架A", "facility_type": "storage_shelf", "layer": 1, "face": "south", "dock_cell": [5, 6],  "shelf_cell": [5, 4],  "qr": "STN-A-L1-01", "parcel": "包裹-A1-01"},
+    {"id": "D02", "shelf": "货架A", "facility_type": "storage_shelf", "layer": 3, "face": "south", "dock_cell": [7, 6],  "shelf_cell": [7, 4],  "qr": "STN-A-L3-02", "parcel": "包裹-A3-02"},
+    {"id": "D03", "shelf": "货架B", "facility_type": "storage_shelf", "layer": 2, "face": "south", "dock_cell": [5, 11], "shelf_cell": [5, 9],  "qr": "STN-B-L2-03", "parcel": "包裹-B2-03"},
+    {"id": "D04", "shelf": "货架B", "facility_type": "storage_shelf", "layer": 4, "face": "south", "dock_cell": [7, 11], "shelf_cell": [7, 9],  "qr": "STN-B-L4-04", "parcel": "包裹-B4-04"},
+    {"id": "D05", "shelf": "货架C", "facility_type": "storage_shelf", "layer": 1, "face": "south", "dock_cell": [5, 16], "shelf_cell": [5, 14], "qr": "STN-C-L1-05", "parcel": "包裹-C1-05"},
+    {"id": "D06", "shelf": "货架C", "facility_type": "storage_shelf", "layer": 4, "face": "south", "dock_cell": [7, 16], "shelf_cell": [7, 14], "qr": "STN-C-L4-06", "parcel": "包裹-C4-06"},
+    {"id": "D07", "shelf": "取件格口", "facility_type": "pickup_locker", "layer": 2, "face": "west", "dock_cell": [12, 3], "shelf_cell": [14, 3], "qr": "STN-G-L2-07", "parcel": "包裹-G2-07"},
+    {"id": "D08", "shelf": "取件格口", "facility_type": "pickup_locker", "layer": 3, "face": "west", "dock_cell": [12, 5], "shelf_cell": [14, 5], "qr": "STN-G-L3-08", "parcel": "包裹-G3-08"}
   ],
   "meta": {
     "scene_type": "室内静态多层货架分拣与逐层投递（纯软件仿真）",
     "source": "任务书2.2多点测试≥5个可达目标、T2 5点×2次、T5≥5次端到端投递；分层货架为场景细化",
     "coordinate": "x=列, y=行, z=高度(m)；平面分辨率0.10m/格，与parameters.json一致",
+    "facility_distinction": "storage_shelf=库内四层存储货架（AGV上架暂存，6个投递点）；pickup_locker=四层取件格口/交付柜（投递后由人凭码取走，2个投递点）；workbench=入库分拣打包台（合并工位，不作为投递目标）",
     "constraint": "平面冻结接口map_inflate/astar_plan/track_step/decode_qr不变；膨胀仅在z=0地面层执行，高度维用于投递点分层与举升高度调度",
-    "note": "dock_cell为AGV安全停靠格（膨胀R=1后仍可通行），shelf_cell为货架格口（障碍格），二者由举升/伸缩机构跨接"
+    "note": "dock_cell为AGV安全停靠格（膨胀R=1后仍可通行），shelf_cell为对应层格口（障碍格），二者由举升/伸缩机构跨接"
   }
 }

@@ -108,7 +108,9 @@
         <div class="legend">
           <div>平面：<b>20×20</b> 栅格，<b>0.10 m/格</b>；高度维：<b>{{ vertical.layers }} 层货架</b>，层高 <b>{{ vertical.layer_height_m }} m</b></div>
           <div>层高：<b>L1 0.25 / L2 0.50 / L3 0.75 / L4 1.00 m</b>；举升行程 <b>{{ vertical.lift_stroke_m }} m</b></div>
+          <div>主入口：<b>南侧正中 3 格门洞</b>(x=8..10, y=19)，膨胀后中心通道 x=9</div>
           <div>起点：<b>{{ cfg.start_label }} {{ cfg.start }}</b> ｜ 分层投递点 <b>{{ deliveries.length }}</b> 个</div>
+          <div>设施：<b>货架A/B/C</b>=四层存储上架(6点) ｜ <b>取件格口</b>=末端交付柜(2点) ｜ <b>入库分拣打包台</b>=合并工位</div>
           <div>膨胀半径 <b>R={{ cfg.inflation_radius_cells }}</b> ｜ 轴距 <b>{{ cfg.wheel_base_m }} m</b> ｜ 最大线速 <b>{{ cfg.max_linear_speed_mps }} m/s</b></div>
           <div>成功投递 <b>{{ summary.success_count }}/{{ summary.delivery_count }}</b> ｜ 碰撞 <b>{{ summary.total_collision }}</b> ｜ 轨迹 <b>{{ frameCount }}</b> 帧</div>
           <div style="margin-top:6px"><i style="background:#3b82f6"></i>L1 0.25m <i style="background:#22c55e"></i>L2 0.50m <i style="background:#f59e0b"></i>L3 0.75m <i style="background:#a855f7"></i>L4 1.00m</div>
