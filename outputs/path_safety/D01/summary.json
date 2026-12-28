@@ -1,0 +1,16 @@
+{
+  "path_source": "D:\\AGV_Project\\outputs\\delivery_mission.json",
+  "track_source": "D:\\AGV_Project\\outputs\\delivery_mission.json",
+  "resolution_m": 0.1,
+  "inflation_radius_cells": 1,
+  "path": {
+    "points": 17,
+    "failed": 0,
+    "passed": true
+  },
+  "track": {
+    "points": 261,
+    "failed": 0,
+    "passed": true
+  }
+}

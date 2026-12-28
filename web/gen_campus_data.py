@@ -33,14 +33,14 @@ def main():
     surf = cm.build_surface(cfg)
     raw = cm.load_map()
     inf = cm.inflate_map()
-    path_rows = read_csv(REPO / "outputs" / "path.csv")
-    track_rows = read_csv(REPO / "outputs" / "track.csv")
-    mission = json.loads((REPO / "outputs" / "mission.json").read_text(encoding="utf-8-sig"))
     delivery_mission = json.loads((REPO / "outputs" / "delivery_mission.json").read_text(encoding="utf-8-sig"))
     delivery_track_rows = read_csv(REPO / "outputs" / "delivery_track.csv")
     delivery_log_rows = read_csv(REPO / "outputs" / "delivery_state_log.csv")
-
-    path = [[int(r["x"]), int(r["y"])] for r in path_rows]
+    # 单段兼容视图由巡回首段派生，项目无需额外生成旧版根目录文件。
+    path = delivery_mission["deliveries"][0]["path"]
+    track_rows = [r for r in delivery_track_rows if int(r["segment"]) == 1 and r["phase"] == "DRIVE"]
+    mission = {"state": delivery_mission["state"],
+               "logs": [r for r in delivery_log_rows if int(r["segment"]) == 1]}
     track = [[float(r["time_s"]), float(r["x_m"]), float(r["y_m"]),
               float(r["theta_rad"]), float(r["v_mps"]), float(r["omega_radps"]),
               float(r["left_mps"]), float(r["right_mps"]),

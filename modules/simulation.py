@@ -36,7 +36,7 @@ except ImportError:  # 在 PyCharm 中直接右键运行本文件时无父包，
 
 
 def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
-                pedestrians=None, avoidance_config=None):
+                pedestrians=None, avoidance_config=None, expected_payload=None, start_pose=None):
     """返回状态日志和轨迹。时间为仿真秒数，异常由调用者记录。
 
     pedestrians 可选：传入 Pedestrian 列表后启用移动行人动态避障（安全停等 +
@@ -46,7 +46,7 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
     dt = params["dt_s"]
     if res <= 0 or dt <= 0:
         raise ValueError("分辨率与时间步长必须为正")
-    pose = cell_to_pose(start, res)
+    pose = start_pose if start_pose is not None else cell_to_pose(start, res)
     state = State.START
     path = []
     index = retries = 0
@@ -122,9 +122,10 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
             elapsed += dt
         elif state == State.IDENTIFY:
             qr = decode_qr(image)
-            if not qr["success"]:
+            qr_ok = qr["success"] and (expected_payload is None or qr["content"] == expected_payload)
+            if not qr_ok:
                 retries += 1
-            events.update(qr_success=qr["success"], retries=retries,
+            events.update(qr_success=qr_ok, retries=retries,
                           max_retries=params["qr_max_retries"])
         nxt = next_state(state, **events)
         logs.append({"time_s": elapsed, "state": state.value, "next": nxt.value})

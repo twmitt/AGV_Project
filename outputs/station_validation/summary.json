@@ -1,0 +1,202 @@
+{
+  "delivery_count": 8,
+  "passed": 8,
+  "wrong_qr_safe_stop": true,
+  "path_mask_points": 76,
+  "track_mask_samples": 1366,
+  "deliveries": [
+    {
+      "id": "D01",
+      "qr": "STN-A-L1-01",
+      "layer": 1,
+      "z_m": 0.25,
+      "start": [
+        10,
+        17
+      ],
+      "dock_cell": [
+        5,
+        6
+      ],
+      "state": "DONE",
+      "qr_ok": true,
+      "path_points": 17,
+      "track_samples": 261,
+      "mask_ok": true,
+      "adjacent": true,
+      "position_error_m": 0.04602809289552187,
+      "heading_error_deg": 2.6943363016743707,
+      "drive_time_s": 13.00000000000005,
+      "passed": true
+    },
+    {
+      "id": "D02",
+      "qr": "STN-A-L3-02",
+      "layer": 3,
+      "z_m": 0.75,
+      "start": [
+        5,
+        6
+      ],
+      "dock_cell": [
+        7,
+        6
+      ],
+      "state": "DONE",
+      "qr_ok": true,
+      "path_points": 3,
+      "track_samples": 76,
+      "mask_ok": true,
+      "adjacent": true,
+      "position_error_m": 0.04929010330778404,
+      "heading_error_deg": 2.781690028655979,
+      "drive_time_s": 3.7499999999999947,
+      "passed": true
+    },
+    {
+      "id": "D03",
+      "qr": "STN-B-L2-03",
+      "layer": 2,
+      "z_m": 0.5,
+      "start": [
+        7,
+        6
+      ],
+      "dock_cell": [
+        5,
+        11
+      ],
+      "state": "DONE",
+      "qr_ok": true,
+      "path_points": 14,
+      "track_samples": 243,
+      "mask_ok": true,
+      "adjacent": true,
+      "position_error_m": 0.04602963521642925,
+      "heading_error_deg": 2.611375169826055,
+      "drive_time_s": 12.100000000000037,
+      "passed": true
+    },
+    {
+      "id": "D04",
+      "qr": "STN-B-L4-04",
+      "layer": 4,
+      "z_m": 1.0,
+      "start": [
+        5,
+        11
+      ],
+      "dock_cell": [
+        7,
+        11
+      ],
+      "state": "DONE",
+      "qr_ok": true,
+      "path_points": 3,
+      "track_samples": 76,
+      "mask_ok": true,
+      "adjacent": true,
+      "position_error_m": 0.04921272985203004,
+      "heading_error_deg": 2.7296306562460315,
+      "drive_time_s": 3.7499999999999947,
+      "passed": true
+    },
+    {
+      "id": "D05",
+      "qr": "STN-C-L1-05",
+      "layer": 1,
+      "z_m": 0.25,
+      "start": [
+        7,
+        11
+      ],
+      "dock_cell": [
+        5,
+        16
+      ],
+      "state": "DONE",
+      "qr_ok": true,
+      "path_points": 14,
+      "track_samples": 243,
+      "mask_ok": true,
+      "adjacent": true,
+      "position_error_m": 0.04602963802590798,
+      "heading_error_deg": 2.6113749082508773,
+      "drive_time_s": 12.100000000000037,
+      "passed": true
+    },
+    {
+      "id": "D06",
+      "qr": "STN-C-L4-06",
+      "layer": 4,
+      "z_m": 1.0,
+      "start": [
+        5,
+        16
+      ],
+      "dock_cell": [
+        7,
+        16
+      ],
+      "state": "DONE",
+      "qr_ok": true,
+      "path_points": 3,
+      "track_samples": 76,
+      "mask_ok": true,
+      "adjacent": true,
+      "position_error_m": 0.04921272831832631,
+      "heading_error_deg": 2.7296305689766487,
+      "drive_time_s": 3.7499999999999947,
+      "passed": true
+    },
+    {
+      "id": "D07",
+      "qr": "STN-G-L2-07",
+      "layer": 2,
+      "z_m": 0.5,
+      "start": [
+        7,
+        16
+      ],
+      "dock_cell": [
+        12,
+        3
+      ],
+      "state": "DONE",
+      "qr_ok": true,
+      "path_points": 19,
+      "track_samples": 315,
+      "mask_ok": true,
+      "adjacent": true,
+      "position_error_m": 0.0458499575955058,
+      "heading_error_deg": 2.652904290341127,
+      "drive_time_s": 15.700000000000088,
+      "passed": true
+    },
+    {
+      "id": "D08",
+      "qr": "STN-G-L3-08",
+      "layer": 3,
+      "z_m": 0.75,
+      "start": [
+        12,
+        3
+      ],
+      "dock_cell": [
+        12,
+        5
+      ],
+      "state": "DONE",
+      "qr_ok": true,
+      "path_points": 3,
+      "track_samples": 76,
+      "mask_ok": true,
+      "adjacent": true,
+      "position_error_m": 0.04933731267400894,
+      "heading_error_deg": 2.7541054208096276,
+      "drive_time_s": 3.7499999999999947,
+      "passed": true
+    }
+  ],
+  "scope": "逐段导航与二维码编号核对；高度使用配置校验，未模拟机械机构或视觉位姿闭环。"
+}

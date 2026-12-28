@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT / "_deps"))
 from modules import station_map as sm       # noqa: E402  2D 室内地图（冻结接口）
 from modules import station_3d as s3d       # noqa: E402  三维分层与投递点
 from modules.simulation import run_mission  # noqa: E402  C 的端到端状态机
-from modules.contracts import cell_to_pose  # noqa: E402
+from modules.contracts import cell_to_pose, Pose  # noqa: E402
 from modules.vision_evaluation import standard_image  # noqa: E402  B 的标准二维码
 from modules.vision import decode_qr        # noqa: E402  冻结识别接口
 
@@ -93,6 +93,7 @@ def main():
     points = s3d.delivery_points()
     start = tuple(cfg["start"])
     cur = start
+    cur_pose = None
     offset_t = 0.0
     all_track, all_logs, waypoints, deliveries = [], [], [], []
     total_collision = 0
@@ -105,7 +106,8 @@ def main():
         qr_check = decode_qr(str(qr_path))
 
         result = run_mission(grid, cur, p["dock_cell"], str(qr_path), params,
-                             goal_theta_rad=p["goal_theta_rad"])
+                             goal_theta_rad=p["goal_theta_rad"], expected_payload=p["qr"],
+                             start_pose=cur_pose)
         seg_track = result["track"]
         seg_logs = result["logs"]
         collisions = sum(bool(r["collision"]) for r in seg_track)
@@ -163,6 +165,7 @@ def main():
             "lift_time_s": lift_time,
         })
         cur = p["dock_cell"]
+        cur_pose = Pose(last["x_m"], last["y_m"], last["theta_rad"])
         print(f"{p['id']} {p['shelf']} L{p['layer']} z={p['z_m']:.2f}m "
               f"停靠{p['dock_cell']} 格口{p['shelf_cell']} A*{len(pth)-1}步 "
               f"误差{pos_err:.4f}m/{heading_err:.2f}° 碰撞{collisions}")

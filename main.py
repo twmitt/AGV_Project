@@ -15,6 +15,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mission", action="store_true", help="运行完整任务")
     parser.add_argument("--image", help="任务二维码图片路径")
+    parser.add_argument("--delivery", help="分层投递点编号，例如 D03")
     parser.add_argument("--map", choices=("auto", "station", "baseline"), default="auto",
                         help="auto/station 使用菜鸟驿站室内地图；baseline 使用基线示例地图")
     args = parser.parse_args()
@@ -33,7 +34,17 @@ def main():
         grid = station_map.load_map()
         start, goal = station_map.start_goal()
         planning_grid = station_map.inflate_map(params["inflation_radius_cells"])
+        delivery = None
+        if args.delivery:
+            from modules.station_3d import delivery_points
+            delivery = next((p for p in delivery_points() if p['id'] == args.delivery), None)
+            if delivery is None:
+                parser.error('未知投递点编号')
+            goal = delivery['dock_cell']
     else:
+        if args.delivery:
+            parser.error('--delivery 需要驿站地图')
+        delivery = None
         grid = planning_grid = example_grid()
         start, goal = START, GOAL
     if not args.mission:
@@ -45,10 +56,16 @@ def main():
                             resolution_m=params["resolution_m"])
         print(f"规划基线完成，路径点 {len(path)}，输出 {out / 'path.csv'}")
         return
-    if not args.image:
+    if not args.image and not delivery:
         parser.error("--mission 需要 --image 图片路径")
+    image = args.image
+    if not image and delivery:
+        from modules.vision_evaluation import standard_image
+        image, _ = standard_image(delivery['qr'])
     try:
-        result = run_mission(grid, start, goal, args.image, params)
+        result = run_mission(grid, start, goal, image, params,
+                             goal_theta_rad=delivery['goal_theta_rad'] if delivery else 0.0,
+                             expected_payload=delivery['qr'] if delivery else None)
     except NotImplementedError as exc:
         parser.exit(2, f"模块尚未完成：{exc}\n")
     (out / "mission.json").write_text(json.dumps(result, ensure_ascii=False, indent=2),
