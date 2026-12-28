@@ -4,7 +4,9 @@
   "duration_s": 4.0,
   "fps": 10.0,
   "frame_count": 41,
-  "solve_wall_time_s": 53.13,
+  "solve_count": 1,
+  "repeatability_note": "只记录一次Motion求解；保存并重开后仍能读到2个线性马达，但未做第二次独立复算，不能据此宣称可重复求解。",
+  "solve_wall_time_s": 60.45,
   "calculate_return": "True",
   "motors": [
     {
@@ -232,8 +234,8 @@
       2098.0,
       -147.0
     ],
-    "top_camera_to_qr_example_mm": 402.12,
     "lower_camera_axis_to_qr_example_deg_down": 1.7,
+    "top_camera_to_qr_example_mm": 402.12,
     "top_camera_axis_to_qr_example_deg_down": 47.82,
     "top_camera_reads_1p8_target": false
   },
@@ -247,9 +249,7 @@
     "team_spec_distance_m": [
       0.15,
       0.5
-    ],
-    "applies_to": "lower_camera_only; geometric distance, not a recognition result",
-    "top_camera_axis_limit": true
+    ]
   },
   "stowed_overall_box_mm": {
     "min_x": -320.0,
@@ -310,7 +310,5 @@
       ]
     }
   },
-  "note": "2个真实AEMLinearMotor同步驱动；升降1322mm与货叉300mm同时开始，仅证明两直线自由度运动学。实际作业必须由C/D先完成托台升到扫码位→相机识别QR成功→货叉前伸的顺序逻辑；本Motion不含识别算法、载荷、动力学、防坠制动或真实结构强度。相机集成在LiftCarriage内，随托台运动；除下层前视相机外，托台顶部新增一台外露双目扫码相机。",
-  "solve_count": 1,
-  "repeatability_note": "只记录一次Motion求解；保存并重开后仍能读到2个线性马达，但未做第二次独立复算，不能据此宣称可重复求解。"
+  "note": "2个真实AEMLinearMotor同步驱动；升降1322mm与货叉300mm同时开始，仅证明两直线自由度运动学。实际作业必须由C/D先完成托台升到扫码位→相机识别QR成功→货叉前伸的顺序逻辑；本Motion不含识别算法、载荷、动力学、防坠制动或真实结构强度。相机集成在LiftCarriage内，随托台运动；除下层前视相机外，托台顶部新增一台外露双目扫码相机。"
 }

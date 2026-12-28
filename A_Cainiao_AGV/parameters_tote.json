@@ -129,7 +129,8 @@
       "mates": 4,
       "motion_motors": 2,
       "motion_frames": 41,
-      "lift_carriage_bodies": 30,
+      "tote_frame_bodies": 34,
+      "lift_carriage_bodies": 31,
       "rebuilt_parts": 5,
       "reused_from_A03_parts": 4
     },
@@ -145,6 +146,8 @@
     "qr_wrong_code_handling": "错码/未检测/不在扫码位均按失败计数，重试上限沿用团队qr_max_retries=3，超限SAFE_STOP；内容校验必须在允许伸叉前，不能只做事后qr_ok统计。",
     "baseline_alignment": "A04沿用A包50×40格、0.20m/格、R=2、六层货架最高1.80m；团队主工程当前是0.10m/格、R=1、四层L1–L4最高1.00m，config/station_3d.json二维码也仅L1–L4。A04示例L6/1.8m属于A包场景，不把团队L4码或R=1与A04数值混用；A04暂不直接并入当前主工程。",
     "motion_evidence_note": "报告为一次Motion求解+保存重开后读取两个AEMLinearMotor；没有做第二次独立复算。",
-    "qr_target_definition": "目标层/格口身份码（非AGV自身ID、非地面惯导二维码），贴在目标层口朝AGV的前立面；示例L6/1.8m为A包基线。"
+    "qr_target_definition": "目标层/格口身份码（非AGV自身ID、非地面惯导二维码），贴在目标层口朝AGV的前立面；示例L6/1.8m为A包基线。",
+    "support_connections_fixed": "已补实体支承：ToteFrame新增EquipmentMountingDeck(y=235..260)承托计算机/LiDAR/急停，侧梁外扩到z=±205使Accent侧条嵌入；LiftCarriage新增CameraMountArm(x=180..207,y=455..466,z=-165..-125)把相机立柱接到托台。该修正只保证几何接触，不是承载/FEA校核。",
+    "figure_note": "A04_qr_workflow.png左侧是流程示意而非CAD侧视，省略了连接件；不能用它判断零件是否接触，接触关系以SolidWorks总装为准。"
   }
 }

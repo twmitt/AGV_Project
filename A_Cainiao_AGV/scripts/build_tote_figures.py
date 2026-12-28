@@ -91,7 +91,7 @@ def qr_workflow():
     d.text((180, 716), "示例目标 (480,1800,-147) mm：镜头前距离270 mm，轴线偏约1.7°；只是几何对轴。", font=f.font(17), fill="#5D6C7D")
     d.text((180, 596), "顶部外露双目相机升到 y=2098 mm，无俯仰/FOV；对1.8 m目标需下压47.8°，", font=f.font(17), fill="#5D6C7D")
     d.text((180, 622), "只作更高靶点的辅助预留，不计入当前1.8 m层口识别。", font=f.font(17), fill="#5D6C7D")
-    d.text((180, 936), "示意，非加工图；QR安装高度/俯仰/FOV需C/D联调标定", font=f.font(16), fill=MUTED)
+    d.text((180, 936), "左图仅流程示意、非CAD侧视，省略连接件，不能用于判断接触；QR安装高度/俯仰/FOV需C/D联调标定", font=f.font(16, True), fill="#B43E33")
 
     f.rounded_card(im, (1150, 195, 2340, 945), radius=28, fill="#FFFFFF", outline="#D8E0EA")
     d.text((1182, 218), "建议作业时序（A04 高料箱版，仅前伸定位）", font=f.font(28, True), fill=INK)

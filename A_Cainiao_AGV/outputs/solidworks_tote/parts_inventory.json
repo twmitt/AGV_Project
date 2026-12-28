@@ -490,7 +490,7 @@
       792.0,
       186.0
     ],
-    "body_count": 30,
+    "body_count": 31,
     "color": {
       "ok": true,
       "expected": [
@@ -507,23 +507,45 @@
     },
     "body_palette": [
       {
+        "body": "CarriageBack",
+        "color": {
+          "expected": [
+            0.118,
+            0.31,
+            0.612
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "TopVisionCameraPost",
+        "color": {
+          "expected": [
+            0.106,
+            0.149,
+            0.192
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "CarriageArm_L",
+        "color": {
+          "expected": [
+            0.082,
+            0.235,
+            0.463
+          ],
+          "ok": true
+        }
+      },
+      {
         "body": "TopVisionCameraLensGlass_R",
         "color": {
           "expected": [
             0.071,
             0.196,
             0.302
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "VisionCameraGlass",
-        "color": {
-          "expected": [
-            0.031,
-            0.051,
-            0.075
           ],
           "ok": true
         }
@@ -540,7 +562,95 @@
         }
       },
       {
-        "body": "VisionCameraTopTrim",
+        "body": "VisionCameraHousing",
+        "color": {
+          "expected": [
+            0.133,
+            0.173,
+            0.212
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "TopVisionCameraStatusLED",
+        "color": {
+          "expected": [
+            0.184,
+            0.839,
+            0.62
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "TopVisionCameraLensRing_L",
+        "color": {
+          "expected": [
+            0.604,
+            0.651,
+            0.702
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "TopVisionCameraGlass",
+        "color": {
+          "expected": [
+            0.031,
+            0.051,
+            0.075
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "VisionCameraLensGlass_L",
+        "color": {
+          "expected": [
+            0.071,
+            0.196,
+            0.302
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "TopVisionCameraLensRing_R",
+        "color": {
+          "expected": [
+            0.604,
+            0.651,
+            0.702
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "CameraMountArm",
+        "color": {
+          "expected": [
+            0.2,
+            0.255,
+            0.306
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "VisionCameraIRLens",
+        "color": {
+          "expected": [
+            0.141,
+            0.322,
+            0.478
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "TopVisionCameraTopTrim",
         "color": {
           "expected": [
             0.949,
@@ -562,45 +672,23 @@
         }
       },
       {
-        "body": "TopVisionCameraStatusLED",
+        "body": "TopVisionCameraIRLens",
         "color": {
           "expected": [
-            0.184,
-            0.839,
-            0.62
+            0.141,
+            0.322,
+            0.478
           ],
           "ok": true
         }
       },
       {
-        "body": "TopVisionCameraIRRing",
+        "body": "TopVisionCameraLensGlass_L",
         "color": {
           "expected": [
-            0.349,
-            0.404,
-            0.455
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "TopVisionCameraLensRing_R",
-        "color": {
-          "expected": [
-            0.604,
-            0.651,
-            0.702
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "TopVisionCameraHousing",
-        "color": {
-          "expected": [
-            0.133,
-            0.173,
-            0.212
+            0.071,
+            0.196,
+            0.302
           ],
           "ok": true
         }
@@ -628,12 +716,23 @@
         }
       },
       {
-        "body": "VisionCameraIRLens",
+        "body": "VisionCameraIRRing",
         "color": {
           "expected": [
-            0.141,
-            0.322,
-            0.478
+            0.349,
+            0.404,
+            0.455
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "VisionCameraGlass",
+        "color": {
+          "expected": [
+            0.031,
+            0.051,
+            0.075
           ],
           "ok": true
         }
@@ -661,45 +760,12 @@
         }
       },
       {
-        "body": "VisionCameraLensRing_L",
+        "body": "TopVisionCameraHousing",
         "color": {
           "expected": [
-            0.604,
-            0.651,
-            0.702
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "TopVisionCameraIRLens",
-        "color": {
-          "expected": [
-            0.141,
-            0.322,
-            0.478
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "TopVisionCameraTopTrim",
-        "color": {
-          "expected": [
-            0.949,
-            0.478,
-            0.102
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "TopVisionCameraGlass",
-        "color": {
-          "expected": [
-            0.031,
-            0.051,
-            0.075
+            0.133,
+            0.173,
+            0.212
           ],
           "ok": true
         }
@@ -727,56 +793,12 @@
         }
       },
       {
-        "body": "VisionCameraLensGlass_L",
+        "body": "TopVisionCameraIRRing",
         "color": {
           "expected": [
-            0.071,
-            0.196,
-            0.302
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "VisionCameraHousing",
-        "color": {
-          "expected": [
-            0.133,
-            0.173,
-            0.212
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "CarriageDeck",
-        "color": {
-          "expected": [
-            0.118,
-            0.31,
-            0.612
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "TopVisionCameraPost",
-        "color": {
-          "expected": [
-            0.106,
-            0.149,
-            0.192
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "CarriageBack",
-        "color": {
-          "expected": [
-            0.118,
-            0.31,
-            0.612
+            0.349,
+            0.404,
+            0.455
           ],
           "ok": true
         }
@@ -793,7 +815,18 @@
         }
       },
       {
-        "body": "TopVisionCameraLensRing_L",
+        "body": "CarriageDeck",
+        "color": {
+          "expected": [
+            0.118,
+            0.31,
+            0.612
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "VisionCameraLensRing_L",
         "color": {
           "expected": [
             0.604,
@@ -804,34 +837,12 @@
         }
       },
       {
-        "body": "CarriageArm_L",
+        "body": "VisionCameraTopTrim",
         "color": {
           "expected": [
-            0.082,
-            0.235,
-            0.463
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "TopVisionCameraLensGlass_L",
-        "color": {
-          "expected": [
-            0.071,
-            0.196,
-            0.302
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "VisionCameraIRRing",
-        "color": {
-          "expected": [
-            0.349,
-            0.404,
-            0.455
+            0.949,
+            0.478,
+            0.102
           ],
           "ok": true
         }
@@ -840,7 +851,7 @@
     "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks_tote\\parts\\LiftCarriage.SLDPRT",
     "save_return_code": 0,
     "saved": true,
-    "bytes": 331346
+    "bytes": 337533
   },
   {
     "name": "MastFrame",
@@ -1120,12 +1131,12 @@
     "bbox_mm_xyz": [
       -318.0,
       31.17,
-      -202.0,
+      -205.0,
       318.0,
       263.0,
-      202.0
+      205.0
     ],
-    "body_count": 33,
+    "body_count": 34,
     "color": {
       "ok": true,
       "expected": [
@@ -1142,56 +1153,34 @@
     },
     "body_palette": [
       {
-        "body": "FrontBumperStay_R",
-        "color": {
-          "expected": [
-            0.118,
-            0.31,
-            0.612
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "HubMotorPod_R1",
-        "color": {
-          "expected": [
-            0.392,
-            0.459,
-            0.525
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "FrontCarrierBeam",
-        "color": {
-          "expected": [
-            0.082,
-            0.235,
-            0.463
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "RearBumper",
-        "color": {
-          "expected": [
-            0.118,
-            0.31,
-            0.612
-          ],
-          "ok": true
-        }
-      },
-      {
         "body": "DeckBolt_02",
         "color": {
           "expected": [
             0.722,
             0.769,
             0.816
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "FrontBumperStay_L",
+        "color": {
+          "expected": [
+            0.118,
+            0.31,
+            0.612
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "FrontBumperStay_R",
+        "color": {
+          "expected": [
+            0.118,
+            0.31,
+            0.612
           ],
           "ok": true
         }
@@ -1208,7 +1197,7 @@
         }
       },
       {
-        "body": "DeckBolt_10",
+        "body": "DeckBolt_04",
         "color": {
           "expected": [
             0.722,
@@ -1219,133 +1208,12 @@
         }
       },
       {
-        "body": "DeckBolt_09",
-        "color": {
-          "expected": [
-            0.722,
-            0.769,
-            0.816
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "HubMotorPod_L4",
-        "color": {
-          "expected": [
-            0.392,
-            0.459,
-            0.525
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "DeckBolt_06",
-        "color": {
-          "expected": [
-            0.722,
-            0.769,
-            0.816
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "RearBumperStay_L",
+        "body": "FrontBumper",
         "color": {
           "expected": [
             0.118,
             0.31,
             0.612
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "RearBumperStay_R",
-        "color": {
-          "expected": [
-            0.118,
-            0.31,
-            0.612
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "SideRail_L",
-        "color": {
-          "expected": [
-            0.082,
-            0.235,
-            0.463
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "WheelUpright_R3",
-        "color": {
-          "expected": [
-            0.082,
-            0.235,
-            0.463
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "WheelArmPivot_L4",
-        "color": {
-          "expected": [
-            0.106,
-            0.149,
-            0.192
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "DeckBolt_08",
-        "color": {
-          "expected": [
-            0.722,
-            0.769,
-            0.816
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "SideRail_R",
-        "color": {
-          "expected": [
-            0.082,
-            0.235,
-            0.463
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "WheelUpright_L4",
-        "color": {
-          "expected": [
-            0.082,
-            0.235,
-            0.463
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "HubMotorPod_L2",
-        "color": {
-          "expected": [
-            0.392,
-            0.459,
-            0.525
           ],
           "ok": true
         }
@@ -1373,12 +1241,67 @@
         }
       },
       {
-        "body": "WheelArmPivot_L2",
+        "body": "WheelUpright_R1",
         "color": {
           "expected": [
-            0.106,
-            0.149,
-            0.192
+            0.082,
+            0.235,
+            0.463
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_09",
+        "color": {
+          "expected": [
+            0.722,
+            0.769,
+            0.816
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_08",
+        "color": {
+          "expected": [
+            0.722,
+            0.769,
+            0.816
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "SideRail_R",
+        "color": {
+          "expected": [
+            0.082,
+            0.235,
+            0.463
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_05",
+        "color": {
+          "expected": [
+            0.722,
+            0.769,
+            0.816
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "SideRail_L",
+        "color": {
+          "expected": [
+            0.082,
+            0.235,
+            0.463
           ],
           "ok": true
         }
@@ -1395,7 +1318,7 @@
         }
       },
       {
-        "body": "FrontBumperStay_L",
+        "body": "RearBumperStay_R",
         "color": {
           "expected": [
             0.118,
@@ -1406,12 +1329,34 @@
         }
       },
       {
-        "body": "RearCarrierBeam",
+        "body": "HubMotorPod_L4",
+        "color": {
+          "expected": [
+            0.392,
+            0.459,
+            0.525
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "WheelUpright_L4",
         "color": {
           "expected": [
             0.082,
             0.235,
             0.463
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_10",
+        "color": {
+          "expected": [
+            0.722,
+            0.769,
+            0.816
           ],
           "ok": true
         }
@@ -1428,6 +1373,72 @@
         }
       },
       {
+        "body": "RearCarrierBeam",
+        "color": {
+          "expected": [
+            0.082,
+            0.235,
+            0.463
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "RearBumper",
+        "color": {
+          "expected": [
+            0.118,
+            0.31,
+            0.612
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "HubMotorPod_L2",
+        "color": {
+          "expected": [
+            0.392,
+            0.459,
+            0.525
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "HubMotorPod_R1",
+        "color": {
+          "expected": [
+            0.392,
+            0.459,
+            0.525
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "FrontCarrierBeam",
+        "color": {
+          "expected": [
+            0.082,
+            0.235,
+            0.463
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "WheelArmPivot_L4",
+        "color": {
+          "expected": [
+            0.106,
+            0.149,
+            0.192
+          ],
+          "ok": true
+        }
+      },
+      {
         "body": "WheelUpright_L2",
         "color": {
           "expected": [
@@ -1439,7 +1450,7 @@
         }
       },
       {
-        "body": "FrontBumper",
+        "body": "RearBumperStay_L",
         "color": {
           "expected": [
             0.118,
@@ -1461,7 +1472,7 @@
         }
       },
       {
-        "body": "WheelUpright_R1",
+        "body": "WheelUpright_R3",
         "color": {
           "expected": [
             0.082,
@@ -1472,12 +1483,34 @@
         }
       },
       {
-        "body": "DeckBolt_04",
+        "body": "DeckBolt_06",
         "color": {
           "expected": [
             0.722,
             0.769,
             0.816
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "EquipmentMountingDeck",
+        "color": {
+          "expected": [
+            0.082,
+            0.235,
+            0.463
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "WheelArmPivot_L2",
+        "color": {
+          "expected": [
+            0.106,
+            0.149,
+            0.192
           ],
           "ok": true
         }
@@ -1492,23 +1525,12 @@
           ],
           "ok": true
         }
-      },
-      {
-        "body": "DeckBolt_05",
-        "color": {
-          "expected": [
-            0.722,
-            0.769,
-            0.816
-          ],
-          "ok": true
-        }
       }
     ],
     "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks_tote\\parts\\ToteFrame.SLDPRT",
     "save_return_code": 0,
     "saved": true,
-    "bytes": 424386
+    "bytes": 441222
   },
   {
     "name": "ToteWheel",

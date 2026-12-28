@@ -62,8 +62,11 @@ def build_tote_frame(sw, infos):
     print("Building ToteFrame (blue low chassis)...", flush=True)
     d = b.new_part(sw); pl = b.find_planes(d)
     b.rounded_prism_y(d, pl, -300, 270, -200, 200, 45, 45, 235, "MainDeck")
+    # 顶置设备安装台：把A03的计算机/LiDAR/急停从y=260的底标高接到甲板(y=235)。
+    # 顶部y=260与这些零件底面同面接触，底部与MainDeck顶面相接。
+    b.rounded_prism_y(d, pl, -265, 265, -160, 160, 22, 235, 260, "EquipmentMountingDeck")
     for sign, tag in ((1, "R"), (-1, "L")):
-        z0, z1 = sorted((sign * 165, sign * 202))
+        z0, z1 = sorted((sign * 165, sign * 205))  # 外扩3mm，让Accent侧条(z=±202.2..204.2)嵌入侧梁
         b.box(d, pl, -240, 240, 190, 235, z0, z1, "SideRail_" + tag)
     b.rounded_prism_y(d, pl, 267, 318, -180, 180, 24, 125, 238, "FrontBumper")
     b.rounded_prism_y(d, pl, -318, -267, -180, 180, 24, 125, 238, "RearBumper")
@@ -87,7 +90,7 @@ def build_tote_frame(sw, infos):
         fz0, fz1 = sorted((zsign * 113, zsign * 147))
         b.cyl_z(d, pl, wx, 220, 20, fz0, fz1, "WheelArmPivot_%s%d" % ("R" if zsign > 0 else "L", idx))
     return b.save_and_close(sw, d, "ToteFrame", infos, body_colors={
-        "MainDeck": BLUE, "SideRail": BLUE_DARK, "FrontBumper": BLUE, "RearBumper": BLUE,
+        "MainDeck": BLUE, "EquipmentMountingDeck": BLUE_DARK, "SideRail": BLUE_DARK, "FrontBumper": BLUE, "RearBumper": BLUE,
         "FrontCarrierBeam": BLUE_DARK, "RearCarrierBeam": BLUE_DARK,
         "FrontBumperStay": SILVER, "RearBumperStay": SILVER, "DeckBolt": SILVER,
         "WheelUpright": BLUE_DARK, "HubMotorPod": STEEL, "WheelArmPivot": DARK})
@@ -146,6 +149,8 @@ def build_lift_carriage(sw, infos):
     b.cyl_x(d, pl, 473, 85, 9, -150, 220, "ForkRail_R")
     # 相机支架与相机（集成于托台，随托台升降）
     # 相机装在蓝色托台前部靠左（z=-147）：既避开蓝色料箱(z±92)，也从常用等轴测视角可见。
+    # 立柱在z=-157..-133、托台只到z=-130；加横向安装臂把两者实体接通，消除3mm悬空。
+    b.box(d, pl, 180, 207, 455, 466, -165, -125, "CameraMountArm")
     b.box(d, pl, 185, 202, 462, 473, -157, -133, "VisionCameraBracket")
     housing_yz = [(486.0 + v, -147.0 + u) for u, v in b.rounded_rect_local(70, 28, 9)]
     b.poly_prism_x(d, pl, housing_yz, 176, 206, "VisionCameraHousing")
@@ -180,7 +185,7 @@ def build_lift_carriage(sw, infos):
         "VisionCameraGlass": GLASS, "VisionCameraTopTrim": ORANGE,
         "VisionCameraLensRing": "#9AA6B3", "VisionCameraLensGlass": "#12324D",
         "VisionCameraIRRing": "#596774", "VisionCameraIRLens": "#24527A",
-        "VisionCameraStatusLED": GREEN, "TopVisionCameraPost": DARK,
+        "VisionCameraStatusLED": GREEN, "CameraMountArm": "#33414E", "TopVisionCameraPost": DARK,
         "TopVisionCameraHousing": "#222C36", "TopVisionCameraGlass": GLASS,
         "TopVisionCameraTopTrim": ORANGE, "TopVisionCameraLensRing": "#9AA6B3",
         "TopVisionCameraLensGlass": "#12324D", "TopVisionCameraIRRing": "#596774",
