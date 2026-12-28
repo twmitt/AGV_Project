@@ -21,6 +21,7 @@ try:
     from .actuator import velocity_to_wheels
     from .state_machine import State, next_state
     from .vision import decode_qr
+    from .pedestrian_avoidance import PedestrianFleet, DynamicAvoidance, AvoidanceConfig
 except ImportError:  # 在 PyCharm 中直接右键运行本文件时无父包，回退为绝对导入
     sys.path.insert(0, str(_FsPath(__file__).resolve().parent.parent))
     from modules.contracts import cell_to_pose, Velocity
@@ -31,10 +32,16 @@ except ImportError:  # 在 PyCharm 中直接右键运行本文件时无父包，
     from modules.actuator import velocity_to_wheels
     from modules.state_machine import State, next_state
     from modules.vision import decode_qr
+    from modules.pedestrian_avoidance import PedestrianFleet, DynamicAvoidance, AvoidanceConfig
 
 
-def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0):
-    """返回状态日志和轨迹。时间为仿真秒数，异常由调用者记录。"""
+def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
+                pedestrians=None, avoidance_config=None):
+    """返回状态日志和轨迹。时间为仿真秒数，异常由调用者记录。
+
+    pedestrians 可选：传入 Pedestrian 列表后启用移动行人动态避障（安全停等 +
+    局部重规划），并在返回结果中附加 avoidance 字段；不传时与 D4 冻结口径完全一致。
+    """
     res = params["resolution_m"]
     dt = params["dt_s"]
     if res <= 0 or dt <= 0:
@@ -45,13 +52,34 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0):
     index = retries = 0
     elapsed = 0.0
     logs, track = [], []
+    dynamic = None
+    ped_history = []
+    avoidance_steps = []
+    min_ped_dist = float("inf")
+    ped_collisions = 0
+    wait_steps = 0
+    if pedestrians:
+        cfg = avoidance_config or AvoidanceConfig()
+        fleet = PedestrianFleet(pedestrians, res, dt, cfg)
+        ped_history = [[] for _ in pedestrians]
     while state not in (State.DONE, State.SAFE_STOP):
         events = {}
         if state == State.PLAN:
             inflated = map_inflate(grid, params["inflation_radius_cells"])
             path = astar_plan(inflated, start, goal)
             events["path_found"] = bool(path)
+            if pedestrians and path:
+                dynamic = DynamicAvoidance(fleet, inflated, goal, cfg)
         elif state == State.DRIVE:
+            # 移动行人先按弧长推进（遇静止 AGV 礼让），再记录位置与碰撞
+            if dynamic is not None:
+                ped_poses = fleet.step(pose)
+                for i, (ped, p) in enumerate(zip(fleet.pedestrians, ped_poses)):
+                    ped_history[i].append({"time_s": elapsed, "pid": ped.pid,
+                                           "x_m": p.x_m, "y_m": p.y_m})
+                    min_ped_dist = min(min_ped_dist, fleet.distance(pose, p))
+                    if fleet.distance(pose, p) <= fleet.collision_distance(ped, pose):
+                        ped_collisions += 1
             result = track_step(pose, path, index, res, dt,
                                 params["max_linear_speed_mps"],
                                 params["max_angular_speed_radps"], goal_theta_rad)
@@ -61,16 +89,36 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0):
                                  params["max_angular_speed_radps"])
             if result.arrived:
                 cmd = Velocity()
+            avoid_action, avoid_reason = "DRIVE", ""
+            if dynamic is not None and not result.arrived:
+                decision, safe_stop = dynamic.decide(pose, cmd, elapsed, path, index)
+                cmd = limit_velocity(decision.velocity, params["max_linear_speed_mps"],
+                                     params["max_angular_speed_radps"])
+                avoid_action, avoid_reason = decision.action, decision.reason
+                if decision.replanned_path:
+                    path = list(decision.replanned_path)
+                    index = 0
+                if decision.action == "WAIT":
+                    wait_steps += 1
+                if safe_stop:
+                    events["timeout"] = True
             left, right = velocity_to_wheels(cmd, params["wheel_base_m"])
             pose = integrate_pose(pose, cmd.v_mps, cmd.omega_radps, dt)
             x, y = int(pose.x_m // res), int(pose.y_m // res)
             collision = (x < 0 or y < 0 or y >= len(inflated)
-                         or x >= len(inflated[0]) or inflated[y][x] != 0)
-            events["timeout"] = collision or elapsed >= 180
+                         or x >= len(inflated[0]) or inflated[y][x] != 0 or ped_collisions > 0)
+            events["timeout"] = collision or events.get("timeout", False) or elapsed >= 180
             track.append({"time_s": elapsed, "x_m": pose.x_m, "y_m": pose.y_m,
                           "theta_rad": pose.theta_rad, "v_mps": cmd.v_mps,
                           "omega_radps": cmd.omega_radps, "left_mps": left,
                           "right_mps": right, "collision": collision})
+            if dynamic is not None:
+                avoidance_steps.append({
+                    "time_s": round(elapsed, 3), "action": avoid_action,
+                    "min_ped_distance_m": round(min_ped_dist, 4) if math.isfinite(min_ped_dist) else "",
+                    "wait_s": round(dynamic.wait_s, 3),
+                    "replan_count": dynamic.replan_count, "reason": avoid_reason,
+                })
             elapsed += dt
         elif state == State.IDENTIFY:
             qr = decode_qr(image)
@@ -81,7 +129,29 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0):
         nxt = next_state(state, **events)
         logs.append({"time_s": elapsed, "state": state.value, "next": nxt.value})
         state = nxt
-    return {"state": state.value, "logs": logs, "track": track, "path": path}
+    out = {"state": state.value, "logs": logs, "track": track, "path": path}
+    if dynamic is not None:
+        out["avoidance"] = {
+            "pedestrians": [{"pid": p.pid, "waypoints": list(p.waypoints),
+                             "speed_mps": p.speed_mps, "radius_m": p.radius_m,
+                             "mode": p.mode} for p in fleet.pedestrians],
+            "pedestrian_tracks": ped_history,
+            "events": dynamic.events,
+            "replanned_paths": dynamic.replanned_paths,
+            "steps": avoidance_steps,
+            "stats": {
+                "wait_steps": wait_steps,
+                "wait_time_s": round(wait_steps * dt, 3),
+                "replan_count": dynamic.replan_count,
+                "min_pedestrian_distance_m": (round(min_ped_dist, 4)
+                                              if math.isfinite(min_ped_dist) else None),
+                "pedestrian_collisions": ped_collisions,
+                "static_collisions": sum(1 for row in track if row["collision"]) - ped_collisions,
+                "total_collisions": sum(1 for row in track if row["collision"]),
+                "total_time_s": round(elapsed, 3),
+            },
+        }
+    return out
 
 
 def _write_evidence(result, out_dir):

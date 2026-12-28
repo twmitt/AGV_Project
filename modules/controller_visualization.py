@@ -351,6 +351,210 @@ def render_dashboard(result, out_png, grid=None, inflated=None, params=None,
             "image": str(out)}
 
 
+_PED_COLORS = [(220, 38, 38), (234, 124, 45), (124, 58, 237), (5, 150, 105)]
+_ACTION_COLORS = {
+    "DRIVE": (37, 99, 235), "WAIT": (234, 179, 8),
+    "REPLAN": (124, 58, 237), "RESUME": (5, 150, 105), "SAFE_STOP": (220, 38, 38),
+}
+
+
+def _draw_dynamic_map(draw, box, result, grid, inflated, params, start, goal, cfg):
+    """动态避障地图：静态障碍/膨胀 + 规划路径 + 行人轨迹 + AGV 轨迹 + 停等点。"""
+    from .pedestrian_avoidance import AvoidanceConfig
+
+    cfg = cfg or AvoidanceConfig()
+    x, y, w, h = _panel(draw, box, "① 室内地图 · 移动行人与动态避障",
+                        "橙=规划路径  蓝=AGV轨迹  红/橙=行人轨迹  黄点=停等")
+    H, W = len(grid), len(grid[0])
+    res = params["resolution_m"]
+    cell = max(8, min((w - 16) // W, (h - 38) // H))
+    ox = x + (w - cell * W) // 2
+    oy = y + (h - cell * H) // 2
+
+    def px_cell(gx, gy):
+        return ox + (gx + 0.5) * cell, oy + (H - 1 - gy + 0.5) * cell
+
+    def px_meter(x_m, y_m):
+        return ox + (x_m / res) * cell, oy + (H - y_m / res) * cell
+
+    for gy in range(H):
+        for gx in range(W):
+            x0, y0 = ox + gx * cell, oy + (H - 1 - gy) * cell
+            color = _OBSTACLE if grid[gy][gx] else (_INFLATE if inflated[gy][gx] else _FREE)
+            draw.rectangle([x0, y0, x0 + cell - 1, y0 + cell - 1], fill=color)
+
+    avoidance = result.get("avoidance") or {}
+    path = result.get("path") or []
+    track = result.get("track") or []
+    if len(path) >= 2:
+        draw.line([px_cell(*c) for c in path], fill=_PATH, width=max(2, cell // 5), joint="curve")
+    for rp in avoidance.get("replanned_paths", []):
+        if len(rp.get("path", [])) >= 2:
+            draw.line([px_cell(*c) for c in rp["path"]],
+                      fill=_ACTION_COLORS["REPLAN"], width=max(2, cell // 6), joint="curve")
+    if len(track) >= 2:
+        draw.line([px_meter(r["x_m"], r["y_m"]) for r in track],
+                  fill=_TRACK, width=max(2, cell // 5), joint="curve")
+    # 行人轨迹：按轨迹点连线并标出当前终点
+    for i, p_hist in enumerate(avoidance.get("pedestrian_tracks", [])):
+        color = _PED_COLORS[i % len(_PED_COLORS)]
+        pts = [px_meter(p["x_m"], p["y_m"]) for p in p_hist]
+        if len(pts) >= 2:
+            draw.line(pts, fill=color, width=max(2, cell // 6), joint="curve")
+        if pts:
+            ex, ey = pts[-1]
+            draw.ellipse([ex - 5, ey - 5, ex + 5, ey + 5], fill=color, outline=_CARD, width=1)
+            _text(draw, (ex, ey - 14), p_hist[-1].get("pid", f"P{i+1}"), 10, color, True, anchor="mm")
+    # 停等位置标记
+    steps = avoidance.get("steps", [])
+    for i, st in enumerate(steps):
+        if st["action"] == "WAIT" and (i == 0 or steps[i - 1]["action"] != "WAIT"):
+            k = min(i, len(track) - 1) if track else 0
+            if track:
+                cx, cy = px_meter(track[k]["x_m"], track[k]["y_m"])
+                draw.ellipse([cx - 5, cy - 5, cx + 5, cy + 5],
+                             fill=_ACTION_COLORS["WAIT"], outline=_INK, width=1)
+    # 起终点
+    for cell_xy, color, label in ((start, (22, 163, 74), "起点"), (goal, (220, 38, 38), "终点")):
+        cx, cy = px_cell(*cell_xy)
+        r = max(4, cell // 3)
+        draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=color, outline=_CARD, width=2)
+        _text(draw, (cx, cy - r - 15), label, 11, color, True, anchor="mm")
+    for r in track:
+        if r.get("collision"):
+            cx, cy = px_meter(r["x_m"], r["y_m"])
+            draw.ellipse([cx - 6, cy - 6, cx + 6, cy + 6], fill=(220, 38, 38))
+    _text(draw, (ox, oy + cell * H + 6),
+          f"栅格 {W}×{H}  格宽 {res:.2f} m  安全距离≈{cfg.robot_radius_m + 0.12 + cfg.safety_margin_m:.3f} m  "
+          f"行人 {len(avoidance.get('pedestrian_tracks', []))} 名",
+          11, _SUB)
+
+
+def _draw_action_timeline(draw, box, steps, events, t_max):
+    """避障动作时间轴：按 DRIVE / WAIT / REPLAN 分色，下方列出关键事件。"""
+    x, y, w, h = _panel(draw, box, "④ 避障动作时间轴", "黄=停等  紫=局部重规划  绿=恢复")
+    if not steps:
+        return
+    bx, by, bw, bh = x + 18, y + 52, w - 36, 34
+    draw.rectangle([bx, by, bx + bw, by + bh], fill=_GRID)
+    for st in steps:
+        t0 = min(1.0, max(0.0, st["time_s"] / max(t_max, 1e-6)))
+        t1 = min(1.0, max(t0, (st["time_s"] + 0.05) / max(t_max, 1e-6)))
+        cx0, cx1 = bx + t0 * bw, bx + max(t1 - t0, 0.002) * bw
+        cx1 = min(bx + bw, max(cx0 + 1, cx1))
+        draw.rectangle([cx0, by, cx1, by + bh], fill=_ACTION_COLORS.get(st["action"], _GRID))
+    for k, label in enumerate(("DRIVE", "WAIT", "REPLAN", "RESUME", "SAFE_STOP")):
+        lx = bx + k * (bw / 5)
+        draw.rectangle([lx, by + bh + 12, lx + 12, by + bh + 24],
+                       fill=_ACTION_COLORS[label])
+        _text(draw, (lx + 18, by + bh + 18), label, 11, _SUB, anchor="lm")
+    # 优先展示每种动作首次发生的事件，再补最后两条，避免只看到尾段重复等待
+    seen, shown = set(), []
+    for ev in events:
+        if ev["action"] not in seen:
+            seen.add(ev["action"])
+            shown.append(ev)
+    for ev in events[-2:]:
+        if ev not in shown:
+            shown.append(ev)
+    shown = shown[:7]
+    ty = by + bh + 48
+    for ev in shown:
+        line = f"t={ev['time_s']:.2f}s  {ev['action']:9s}  {ev.get('reason', '')}"
+        _text(draw, (bx, ty), line[:72], 11, _INK)
+        ty += 22
+
+
+def render_dynamic_avoidance(result, out_png, grid=None, inflated=None, params=None,
+                             start=None, goal=None, config=None):
+    """把带移动行人的 run_mission 结果渲染为动态避障综合图，返回指标字典。"""
+    from .pedestrian_avoidance import AvoidanceConfig
+
+    root = _FsPath(__file__).resolve().parent.parent
+    if params is None:
+        params = json.loads((root / "parameters.json").read_text(encoding="utf-8-sig"))
+    if grid is None:
+        grid = station_map.load_map()
+    if inflated is None:
+        inflated = station_map.inflate_map(params["inflation_radius_cells"])
+    if start is None or goal is None:
+        start, goal = station_map.start_goal()
+    cfg = config or AvoidanceConfig()
+    avoidance = result.get("avoidance") or {}
+    stats = avoidance.get("stats", {})
+    track = result.get("track") or []
+    steps = avoidance.get("steps", [])
+    events = avoidance.get("events", [])
+    state = result.get("state", "UNKNOWN")
+    collisions = stats.get("total_collisions", sum(bool(r["collision"]) for r in track))
+    min_d = stats.get("min_pedestrian_distance_m")
+    safe_d = cfg.robot_radius_m + 0.12 + cfg.safety_margin_m
+    hit_d = cfg.robot_radius_m + 0.12
+    goal_pose = cell_to_pose(goal, params["resolution_m"])
+    p_err = math.hypot(track[-1]["x_m"] - goal_pose.x_m, track[-1]["y_m"] - goal_pose.y_m) if track else 0.0
+    ok = state == "DONE" and collisions == 0 and p_err <= 0.10 and (min_d is None or min_d >= hit_d)
+
+    W, H = 1800, 1260
+    img = Image.new("RGB", (W, H), _BG)
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([0, 0, W, 66], fill=(30, 41, 59))
+    _text(draw, (28, 16), "AGV 控制模块 · 移动行人动态避障可视化", 24, _CARD, True)
+    _text(draw, (W - 28, 24), "C 陈席熠 | 安全停等 + 局部重规划 | 数据源：outputs/dynamic_mission.json",
+          13, (203, 213, 225), anchor="ra")
+
+    cards = [
+        ("任务终态", state, (22, 163, 74) if ok else (220, 38, 38)),
+        ("总耗时", f"{stats.get('total_time_s', 0.0):.2f} s", _INK),
+        ("动态碰撞", f"{collisions}", (22, 163, 74) if collisions == 0 else (220, 38, 38)),
+        ("最小行人距", f"{min_d:.4f} m" if min_d is not None else "—",
+         _TOL if (min_d is not None and min_d >= hit_d) else _ERR_POS),
+        ("停等时长", f"{stats.get('wait_time_s', 0.0):.2f} s", _ACTION_COLORS["WAIT"]),
+        ("局部重规划", f"{stats.get('replan_count', 0)} 次", _ACTION_COLORS["REPLAN"]),
+        ("位置误差", f"{p_err:.4f} m", _TOL if p_err <= 0.10 else _ERR_POS),
+        ("避障判定", "PASS" if ok else "FAIL", (22, 163, 74) if ok else (220, 38, 38)),
+    ]
+    cw = (W - 56 - 7 * 12) / 8
+    for i, (label, val, color) in enumerate(cards):
+        cx = 28 + i * (cw + 12)
+        draw.rounded_rectangle([cx, 82, cx + cw, 152], radius=8, fill=_CARD,
+                               outline=_BORDER, width=1)
+        _text(draw, (cx + 14, 92), label, 12, _SUB)
+        _text(draw, (cx + 14, 112), val, 20 if len(str(val)) <= 8 else 16, color, True)
+
+    t_max = max([r["time_s"] for r in track] or [1.0])
+    _draw_dynamic_map(draw, (28, 168, 860, 560), result, grid, inflated, params, start, goal, cfg)
+    dist_ts = [s["time_s"] for s in steps]
+    dist_vals = [s["min_ped_distance_m"] for s in steps
+                 if isinstance(s.get("min_ped_distance_m"), (int, float))]
+    dist_ts = [s["time_s"] for s in steps if isinstance(s.get("min_ped_distance_m"), (int, float))]
+    _draw_series_panel(draw, (904, 168, 868, 268), "② AGV—行人最小距离",
+                       f"安全 {safe_d:.3f} m / 接触 {hit_d:.3f} m",
+                       dist_ts, [("最小距离", _ERR_POS, dist_vals)],
+                       0.0, max(0.8, safe_d * 2.5), tol=safe_d,
+                       y_fmt="{:.2f}", unit=" m", tol_label="安全线")
+    _draw_series_panel(draw, (904, 460, 868, 268), "③ 线速度（停等区间）",
+                       "v=0 表示安全停等",
+                       [r["time_s"] for r in track],
+                       [("v", _VEL, [r["v_mps"] for r in track])],
+                       0.0, params["max_linear_speed_mps"] * 1.25,
+                       tol=params["max_linear_speed_mps"], y_fmt="{:.2f}", unit=" m/s",
+                       tol_label="限幅 v_max")
+    _draw_action_timeline(draw, (28, 744, 1744, 488), steps, events, t_max)
+
+    _text(draw, (28, H - 24),
+          f"判定标准：DONE、动态碰撞 0、位置误差 ≤0.10 m、最小行人距 ≥接触阈值 {hit_d:.3f} m  |  "
+          f"安全余量 {cfg.safety_margin_m:.3f} m  |  行人礼让 + AGV 停等 + 动态障碍层 A* 局部重规划",
+          11, _SUB)
+    out = _FsPath(out_png)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    img.save(str(out))
+    return {"state": state, "collisions": collisions, "ok": ok,
+            "wait_time_s": stats.get("wait_time_s", 0.0),
+            "replan_count": stats.get("replan_count", 0),
+            "min_pedestrian_distance_m": min_d,
+            "position_error_m": p_err, "image": str(out)}
+
+
 def render_random_targets(out_png, count=4, seed=20261225, params=None):
     """固定种子随机目标跟踪可视化：2×2 小地图 + 误差汇总，验证 T2 多目标精度。"""
     root = _FsPath(__file__).resolve().parent.parent
@@ -489,3 +693,13 @@ if __name__ == "__main__":
     assert dash["pass"], "正式任务对接精度未达标"
     assert all(s[1] and s[2] == 0 and s[3] <= 0.10 and s[4] <= 5.0 for s in summaries), \
         "随机目标跟踪未全部达标"
+
+    # 移动行人动态避障图：直接运行带行人的端到端任务，输出第三张可视化
+    from modules.controller_dynamic_mission import run_dynamic_mission
+    dyn_res, dyn = run_dynamic_mission()
+    dstats = dyn_res["avoidance"]["stats"]
+    print(f"动态避障图：{dyn['image']}")
+    print(f"状态={dyn['state']} 碰撞={dyn['collisions']} 最小行人距={dstats['min_pedestrian_distance_m']} m "
+          f"停等={dstats['wait_time_s']:.2f}s 重规划={dstats['replan_count']} 次 "
+          f"判定={'PASS' if dyn['ok'] else 'FAIL'}")
+    assert dyn["ok"], "移动行人动态避障未达标"
