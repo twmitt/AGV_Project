@@ -22,6 +22,7 @@ try:
     from .state_machine import State, next_state
     from .vision import decode_qr
     from .pedestrian_avoidance import PedestrianFleet, DynamicAvoidance, AvoidanceConfig
+    from .controller_a03 import limit_acceleration, check_deploy_safety
 except ImportError:  # 在 PyCharm 中直接右键运行本文件时无父包，回退为绝对导入
     sys.path.insert(0, str(_FsPath(__file__).resolve().parent.parent))
     from modules.contracts import cell_to_pose, Velocity
@@ -33,14 +34,23 @@ except ImportError:  # 在 PyCharm 中直接右键运行本文件时无父包，
     from modules.state_machine import State, next_state
     from modules.vision import decode_qr
     from modules.pedestrian_avoidance import PedestrianFleet, DynamicAvoidance, AvoidanceConfig
+    from modules.controller_a03 import limit_acceleration, check_deploy_safety
 
 
 def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
-                pedestrians=None, avoidance_config=None, expected_payload=None, start_pose=None):
+                pedestrians=None, avoidance_config=None, expected_payload=None,
+                start_pose=None, arm_enabled=False, deploy_checker=None,
+                accel_limit_mps2=None):
     """返回状态日志和轨迹。时间为仿真秒数，异常由调用者记录。
 
     pedestrians 可选：传入 Pedestrian 列表后启用移动行人动态避障（安全停等 +
     局部重规划），并在返回结果中附加 avoidance 字段；不传时与 D4 冻结口径完全一致。
+    expected_payload / start_pose 可选：按 D6 三类二维码编码规范校验货物编号，以及
+    指定初始位姿（默认取起点格中心），不传时保持既有行为。
+    arm_enabled / deploy_checker / accel_limit_mps2 为 AGV-A03 可选扩展：
+    - accel_limit_mps2 限幅加速度（A03 满载 33 kg 设计 0.30 m/s²）；
+    - arm_enabled=True 时增加 ARM_DEPLOY 展开作业安全门控，并在结果中附加 deploy_check；
+    三者均默认关闭，不改变 D4 冻结流与既有测试结果。
     """
     res = params["resolution_m"]
     dt = params["dt_s"]
@@ -58,6 +68,10 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
     min_ped_dist = float("inf")
     ped_collisions = 0
     wait_steps = 0
+    prev_v = 0.0
+    last_cmd = Velocity()
+    braking = False
+    deploy_check = None
     if pedestrians:
         cfg = avoidance_config or AvoidanceConfig()
         fleet = PedestrianFleet(pedestrians, res, dt, cfg)
@@ -80,17 +94,35 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
                     min_ped_dist = min(min_ped_dist, fleet.distance(pose, p))
                     if fleet.distance(pose, p) <= fleet.collision_distance(ped, pose):
                         ped_collisions += 1
-            result = track_step(pose, path, index, res, dt,
-                                params["max_linear_speed_mps"],
-                                params["max_angular_speed_radps"], goal_theta_rad)
-            index = result.waypoint_index
-            events["arrived"] = result.arrived
-            cmd = limit_velocity(result.velocity, params["max_linear_speed_mps"],
-                                 params["max_angular_speed_radps"])
-            if result.arrived:
-                cmd = Velocity()
             avoid_action, avoid_reason = "DRIVE", ""
-            if dynamic is not None and not result.arrived:
+            if braking:
+                # A03 加速度限幅下：到位后先按 0.30 m/s² 制动至速度归零，再进入识别/展开门控
+                cmd = Velocity()
+                stopped = abs(prev_v) <= 1e-9
+                goal_pose = cell_to_pose(goal, res)
+                pos_ok = math.hypot(pose.x_m - goal_pose.x_m,
+                                    pose.y_m - goal_pose.y_m) <= 0.10
+                head_err = abs((pose.theta_rad - goal_theta_rad + math.pi) % (2 * math.pi) - math.pi)
+                if stopped and pos_ok and head_err <= math.radians(5.0):
+                    braking = False
+                    events["arrived"] = True
+                elif stopped:
+                    braking = False  # 制动滑行偏离终点，重新跟踪
+                avoid_action, avoid_reason = "BRAKE", "到位后减速停稳"
+            else:
+                result = track_step(pose, path, index, res, dt,
+                                    params["max_linear_speed_mps"],
+                                    params["max_angular_speed_radps"], goal_theta_rad)
+                index = result.waypoint_index
+                events["arrived"] = result.arrived
+                cmd = limit_velocity(result.velocity, params["max_linear_speed_mps"],
+                                     params["max_angular_speed_radps"])
+                if result.arrived:
+                    cmd = Velocity()
+                    if accel_limit_mps2 is not None and abs(prev_v) > 1e-9:
+                        braking = True
+                        events["arrived"] = False
+            if dynamic is not None and not events.get("arrived") and not braking:
                 decision, safe_stop = dynamic.decide(pose, cmd, elapsed, path, index)
                 cmd = limit_velocity(decision.velocity, params["max_linear_speed_mps"],
                                      params["max_angular_speed_radps"])
@@ -102,6 +134,11 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
                     wait_steps += 1
                 if safe_stop:
                     events["timeout"] = True
+            if accel_limit_mps2 is not None:
+                limited_v = limit_acceleration(prev_v, cmd.v_mps, dt, accel_limit_mps2)
+                cmd = Velocity(limited_v, cmd.omega_radps)
+            prev_v = cmd.v_mps
+            last_cmd = cmd
             left, right = velocity_to_wheels(cmd, params["wheel_base_m"])
             pose = integrate_pose(pose, cmd.v_mps, cmd.omega_radps, dt)
             x, y = int(pose.x_m // res), int(pose.y_m // res)
@@ -127,10 +164,23 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
                 retries += 1
             events.update(qr_success=qr_ok, retries=retries,
                           max_retries=params["qr_max_retries"])
+            if arm_enabled:
+                events["arm_enabled"] = True
+        elif state == State.ARM_DEPLOY:
+            ped_poses = fleet.poses if dynamic is not None else []
+            checker = deploy_checker or check_deploy_safety
+            safe, reason, dist = checker(pose, last_cmd, ped_poses)
+            deploy_check = {"safe": bool(safe), "reason": reason,
+                            "min_pedestrian_distance_m": (round(dist, 4)
+                                                          if math.isfinite(dist) else None)}
+            events["arm_enabled"] = True
+            events["deploy_safe"] = bool(safe)
         nxt = next_state(state, **events)
         logs.append({"time_s": elapsed, "state": state.value, "next": nxt.value})
         state = nxt
     out = {"state": state.value, "logs": logs, "track": track, "path": path}
+    if arm_enabled:
+        out["deploy_check"] = deploy_check
     if dynamic is not None:
         out["avoidance"] = {
             "pedestrians": [{"pid": p.pid, "waypoints": list(p.waypoints),
