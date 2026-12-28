@@ -1,0 +1,1874 @@
+[
+  {
+    "name": "Accent",
+    "bbox_mm_xyz": [
+      -320.0,
+      140.0,
+      -204.2,
+      320.0,
+      274.0,
+      204.2
+    ],
+    "body_count": 18,
+    "color": {
+      "ok": true,
+      "expected": [
+        1.0,
+        0.478,
+        0.102
+      ],
+      "actual": [
+        1.0,
+        0.478,
+        0.102
+      ],
+      "error": ""
+    },
+    "body_palette": [
+      {
+        "body": "BoardLED_03",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "RearStatusLight_R",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "EStopYellowRing_L",
+        "color": {
+          "expected": [
+            0.949,
+            0.784,
+            0.294
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "BoardLED_01",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "LidarStatusRing",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "FrontStatusLight_R",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "EStopYellowRing_R",
+        "color": {
+          "expected": [
+            0.949,
+            0.784,
+            0.294
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "EStopBlack_L",
+        "color": {
+          "expected": [
+            0.106,
+            0.133,
+            0.165
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "EStopBlack_R",
+        "color": {
+          "expected": [
+            0.106,
+            0.133,
+            0.165
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "BoardLED_02",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "EStopRed_L",
+        "color": {
+          "expected": [
+            0.886,
+            0.231,
+            0.18
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "EStopRed_R",
+        "color": {
+          "expected": [
+            0.886,
+            0.231,
+            0.18
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "RearStatusLight_L",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "FrontStatusLight_L",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      }
+    ],
+    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks_tote\\parts\\Accent.SLDPRT",
+    "save_return_code": 0,
+    "saved": true,
+    "bytes": 158104
+  },
+  {
+    "name": "ComputeBoard",
+    "bbox_mm_xyz": [
+      -250.0,
+      260.0,
+      -135.0,
+      -85.0,
+      288.0,
+      135.0
+    ],
+    "body_count": 24,
+    "color": {
+      "ok": true,
+      "expected": [
+        0.067,
+        0.231,
+        0.196
+      ],
+      "actual": [
+        0.067,
+        0.231,
+        0.196
+      ],
+      "error": ""
+    },
+    "body_palette": [
+      {
+        "body": "USBPort_A",
+        "color": {
+          "expected": [
+            0.114,
+            0.518,
+            0.788
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Fin_08",
+        "color": {
+          "expected": [
+            0.651,
+            0.698,
+            0.745
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Fin_03",
+        "color": {
+          "expected": [
+            0.651,
+            0.698,
+            0.745
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ConnectorData",
+        "color": {
+          "expected": [
+            0.769,
+            0.808,
+            0.847
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "MCU",
+        "color": {
+          "expected": [
+            0.071,
+            0.09,
+            0.11
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ConnectorEthernet",
+        "color": {
+          "expected": [
+            0.769,
+            0.808,
+            0.847
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ConnectorPower",
+        "color": {
+          "expected": [
+            0.769,
+            0.808,
+            0.847
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Fin_01",
+        "color": {
+          "expected": [
+            0.651,
+            0.698,
+            0.745
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "USBPort_B",
+        "color": {
+          "expected": [
+            0.114,
+            0.518,
+            0.788
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "GPIOHeader",
+        "color": {
+          "expected": [
+            0.847,
+            0.698,
+            0.361
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Fin_06",
+        "color": {
+          "expected": [
+            0.651,
+            0.698,
+            0.745
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Fin_05",
+        "color": {
+          "expected": [
+            0.651,
+            0.698,
+            0.745
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Fin_09",
+        "color": {
+          "expected": [
+            0.651,
+            0.698,
+            0.745
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Fin_02",
+        "color": {
+          "expected": [
+            0.651,
+            0.698,
+            0.745
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "HeatsinkBase",
+        "color": {
+          "expected": [
+            0.298,
+            0.353,
+            0.404
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Fin_07",
+        "color": {
+          "expected": [
+            0.651,
+            0.698,
+            0.745
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Fin_04",
+        "color": {
+          "expected": [
+            0.651,
+            0.698,
+            0.745
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Standoff",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      }
+    ],
+    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks_tote\\parts\\ComputeBoard.SLDPRT",
+    "save_return_code": 0,
+    "saved": true,
+    "bytes": 243240
+  },
+  {
+    "name": "LiDAR",
+    "bbox_mm_xyz": [
+      189.0,
+      260.0,
+      -36.0,
+      261.0,
+      305.0,
+      36.0
+    ],
+    "body_count": 3,
+    "color": {
+      "ok": true,
+      "expected": [
+        0.106,
+        0.137,
+        0.173
+      ],
+      "actual": [
+        0.106,
+        0.137,
+        0.173
+      ],
+      "error": ""
+    },
+    "body_palette": [
+      {
+        "body": "LidarBase",
+        "color": {
+          "expected": [
+            0.169,
+            0.216,
+            0.263
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "LidarWindow",
+        "color": {
+          "expected": [
+            0.031,
+            0.051,
+            0.075
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "LidarBody",
+        "color": {
+          "expected": [
+            0.133,
+            0.173,
+            0.212
+          ],
+          "ok": true
+        }
+      }
+    ],
+    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks_tote\\parts\\LiDAR.SLDPRT",
+    "save_return_code": 0,
+    "saved": true,
+    "bytes": 83901
+  },
+  {
+    "name": "LiftCarriage",
+    "bbox_mm_xyz": [
+      -170.0,
+      436.0,
+      -202.0,
+      220.0,
+      792.0,
+      186.0
+    ],
+    "body_count": 30,
+    "color": {
+      "ok": true,
+      "expected": [
+        0.118,
+        0.31,
+        0.612
+      ],
+      "actual": [
+        0.118,
+        0.31,
+        0.612
+      ],
+      "error": ""
+    },
+    "body_palette": [
+      {
+        "body": "TopVisionCameraLensGlass_R",
+        "color": {
+          "expected": [
+            0.071,
+            0.196,
+            0.302
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "VisionCameraGlass",
+        "color": {
+          "expected": [
+            0.031,
+            0.051,
+            0.075
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "VisionCameraStatusLED",
+        "color": {
+          "expected": [
+            0.184,
+            0.839,
+            0.62
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "VisionCameraTopTrim",
+        "color": {
+          "expected": [
+            0.949,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "VisionCameraBracket",
+        "color": {
+          "expected": [
+            0.106,
+            0.149,
+            0.192
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "TopVisionCameraStatusLED",
+        "color": {
+          "expected": [
+            0.184,
+            0.839,
+            0.62
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "TopVisionCameraIRRing",
+        "color": {
+          "expected": [
+            0.349,
+            0.404,
+            0.455
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "TopVisionCameraLensRing_R",
+        "color": {
+          "expected": [
+            0.604,
+            0.651,
+            0.702
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "TopVisionCameraHousing",
+        "color": {
+          "expected": [
+            0.133,
+            0.173,
+            0.212
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ForkRail_R",
+        "color": {
+          "expected": [
+            0.722,
+            0.769,
+            0.816
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "CarriageSleeve_R",
+        "color": {
+          "expected": [
+            0.392,
+            0.459,
+            0.525
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "VisionCameraIRLens",
+        "color": {
+          "expected": [
+            0.141,
+            0.322,
+            0.478
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "CarriageArm_R",
+        "color": {
+          "expected": [
+            0.082,
+            0.235,
+            0.463
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "CarriageSleeve_L",
+        "color": {
+          "expected": [
+            0.392,
+            0.459,
+            0.525
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "VisionCameraLensRing_L",
+        "color": {
+          "expected": [
+            0.604,
+            0.651,
+            0.702
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "TopVisionCameraIRLens",
+        "color": {
+          "expected": [
+            0.141,
+            0.322,
+            0.478
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "TopVisionCameraTopTrim",
+        "color": {
+          "expected": [
+            0.949,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "TopVisionCameraGlass",
+        "color": {
+          "expected": [
+            0.031,
+            0.051,
+            0.075
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "VisionCameraLensGlass_R",
+        "color": {
+          "expected": [
+            0.071,
+            0.196,
+            0.302
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ForkRail_L",
+        "color": {
+          "expected": [
+            0.722,
+            0.769,
+            0.816
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "VisionCameraLensGlass_L",
+        "color": {
+          "expected": [
+            0.071,
+            0.196,
+            0.302
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "VisionCameraHousing",
+        "color": {
+          "expected": [
+            0.133,
+            0.173,
+            0.212
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "CarriageDeck",
+        "color": {
+          "expected": [
+            0.118,
+            0.31,
+            0.612
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "TopVisionCameraPost",
+        "color": {
+          "expected": [
+            0.106,
+            0.149,
+            0.192
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "CarriageBack",
+        "color": {
+          "expected": [
+            0.118,
+            0.31,
+            0.612
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "VisionCameraLensRing_R",
+        "color": {
+          "expected": [
+            0.604,
+            0.651,
+            0.702
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "TopVisionCameraLensRing_L",
+        "color": {
+          "expected": [
+            0.604,
+            0.651,
+            0.702
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "CarriageArm_L",
+        "color": {
+          "expected": [
+            0.082,
+            0.235,
+            0.463
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "TopVisionCameraLensGlass_L",
+        "color": {
+          "expected": [
+            0.071,
+            0.196,
+            0.302
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "VisionCameraIRRing",
+        "color": {
+          "expected": [
+            0.349,
+            0.404,
+            0.455
+          ],
+          "ok": true
+        }
+      }
+    ],
+    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks_tote\\parts\\LiftCarriage.SLDPRT",
+    "save_return_code": 0,
+    "saved": true,
+    "bytes": 331346
+  },
+  {
+    "name": "MastFrame",
+    "bbox_mm_xyz": [
+      -245.0,
+      235.0,
+      -170.0,
+      -65.0,
+      2136.0,
+      170.0
+    ],
+    "body_count": 7,
+    "color": {
+      "ok": true,
+      "expected": [
+        0.62,
+        0.678,
+        0.745
+      ],
+      "actual": [
+        0.62,
+        0.678,
+        0.745
+      ],
+      "error": ""
+    },
+    "body_palette": [
+      {
+        "body": "MastIdLabel",
+        "color": {
+          "expected": [
+            0.945,
+            0.957,
+            0.969
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "MastGuideRod_L",
+        "color": {
+          "expected": [
+            0.851,
+            0.882,
+            0.918
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "MastGuideRod_R",
+        "color": {
+          "expected": [
+            0.851,
+            0.882,
+            0.918
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "MastTopHead",
+        "color": {
+          "expected": [
+            0.118,
+            0.31,
+            0.612
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "MastSpine",
+        "color": {
+          "expected": [
+            0.722,
+            0.769,
+            0.816
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "MastBaseFlange",
+        "color": {
+          "expected": [
+            0.082,
+            0.235,
+            0.463
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "MastSafetyLabel",
+        "color": {
+          "expected": [
+            0.949,
+            0.784,
+            0.294
+          ],
+          "ok": true
+        }
+      }
+    ],
+    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks_tote\\parts\\MastFrame.SLDPRT",
+    "save_return_code": 0,
+    "saved": true,
+    "bytes": 138414
+  },
+  {
+    "name": "PowerPack",
+    "bbox_mm_xyz": [
+      -115.0,
+      92.0,
+      -134.0,
+      115.0,
+      226.0,
+      134.0
+    ],
+    "body_count": 14,
+    "color": {
+      "ok": true,
+      "expected": [
+        0.141,
+        0.18,
+        0.224
+      ],
+      "actual": [
+        0.141,
+        0.18,
+        0.224
+      ],
+      "error": ""
+    },
+    "body_palette": [
+      {
+        "body": "PackMountBolt_2",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "PackMountBolt_7",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "PackMountBolt_5",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "PowerLabel_L",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "PackMountBolt_1",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "PackMountBolt_6",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ChargeBar_L",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "PackMountBolt_3",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "PowerLabel_R",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "PackMountBolt_8",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "PackMountBolt_4",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ChargeBar_R",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      }
+    ],
+    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks_tote\\parts\\PowerPack.SLDPRT",
+    "save_return_code": 0,
+    "saved": true,
+    "bytes": 166533
+  },
+  {
+    "name": "ToteFrame",
+    "bbox_mm_xyz": [
+      -318.0,
+      31.17,
+      -202.0,
+      318.0,
+      263.0,
+      202.0
+    ],
+    "body_count": 33,
+    "color": {
+      "ok": true,
+      "expected": [
+        0.118,
+        0.31,
+        0.612
+      ],
+      "actual": [
+        0.118,
+        0.31,
+        0.612
+      ],
+      "error": ""
+    },
+    "body_palette": [
+      {
+        "body": "FrontBumperStay_R",
+        "color": {
+          "expected": [
+            0.118,
+            0.31,
+            0.612
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "HubMotorPod_R1",
+        "color": {
+          "expected": [
+            0.392,
+            0.459,
+            0.525
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "FrontCarrierBeam",
+        "color": {
+          "expected": [
+            0.082,
+            0.235,
+            0.463
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "RearBumper",
+        "color": {
+          "expected": [
+            0.118,
+            0.31,
+            0.612
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_02",
+        "color": {
+          "expected": [
+            0.722,
+            0.769,
+            0.816
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "WheelArmPivot_R3",
+        "color": {
+          "expected": [
+            0.106,
+            0.149,
+            0.192
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_10",
+        "color": {
+          "expected": [
+            0.722,
+            0.769,
+            0.816
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_09",
+        "color": {
+          "expected": [
+            0.722,
+            0.769,
+            0.816
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "HubMotorPod_L4",
+        "color": {
+          "expected": [
+            0.392,
+            0.459,
+            0.525
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_06",
+        "color": {
+          "expected": [
+            0.722,
+            0.769,
+            0.816
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "RearBumperStay_L",
+        "color": {
+          "expected": [
+            0.118,
+            0.31,
+            0.612
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "RearBumperStay_R",
+        "color": {
+          "expected": [
+            0.118,
+            0.31,
+            0.612
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "SideRail_L",
+        "color": {
+          "expected": [
+            0.082,
+            0.235,
+            0.463
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "WheelUpright_R3",
+        "color": {
+          "expected": [
+            0.082,
+            0.235,
+            0.463
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "WheelArmPivot_L4",
+        "color": {
+          "expected": [
+            0.106,
+            0.149,
+            0.192
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_08",
+        "color": {
+          "expected": [
+            0.722,
+            0.769,
+            0.816
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "SideRail_R",
+        "color": {
+          "expected": [
+            0.082,
+            0.235,
+            0.463
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "WheelUpright_L4",
+        "color": {
+          "expected": [
+            0.082,
+            0.235,
+            0.463
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "HubMotorPod_L2",
+        "color": {
+          "expected": [
+            0.392,
+            0.459,
+            0.525
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_01",
+        "color": {
+          "expected": [
+            0.722,
+            0.769,
+            0.816
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "HubMotorPod_R3",
+        "color": {
+          "expected": [
+            0.392,
+            0.459,
+            0.525
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "WheelArmPivot_L2",
+        "color": {
+          "expected": [
+            0.106,
+            0.149,
+            0.192
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "WheelArmPivot_R1",
+        "color": {
+          "expected": [
+            0.106,
+            0.149,
+            0.192
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "FrontBumperStay_L",
+        "color": {
+          "expected": [
+            0.118,
+            0.31,
+            0.612
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "RearCarrierBeam",
+        "color": {
+          "expected": [
+            0.082,
+            0.235,
+            0.463
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_07",
+        "color": {
+          "expected": [
+            0.722,
+            0.769,
+            0.816
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "WheelUpright_L2",
+        "color": {
+          "expected": [
+            0.082,
+            0.235,
+            0.463
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "FrontBumper",
+        "color": {
+          "expected": [
+            0.118,
+            0.31,
+            0.612
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "MainDeck",
+        "color": {
+          "expected": [
+            0.118,
+            0.31,
+            0.612
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "WheelUpright_R1",
+        "color": {
+          "expected": [
+            0.082,
+            0.235,
+            0.463
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_04",
+        "color": {
+          "expected": [
+            0.722,
+            0.769,
+            0.816
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_03",
+        "color": {
+          "expected": [
+            0.722,
+            0.769,
+            0.816
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_05",
+        "color": {
+          "expected": [
+            0.722,
+            0.769,
+            0.816
+          ],
+          "ok": true
+        }
+      }
+    ],
+    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks_tote\\parts\\ToteFrame.SLDPRT",
+    "save_return_code": 0,
+    "saved": true,
+    "bytes": 424386
+  },
+  {
+    "name": "ToteWheel",
+    "bbox_mm_xyz": [
+      -60.52,
+      -61.17,
+      -34.0,
+      60.52,
+      61.17,
+      34.0
+    ],
+    "body_count": 13,
+    "color": {
+      "ok": true,
+      "expected": [
+        0.067,
+        0.086,
+        0.106
+      ],
+      "actual": [
+        0.067,
+        0.086,
+        0.106
+      ],
+      "error": ""
+    },
+    "body_palette": [
+      {
+        "body": "Roller_07",
+        "color": {
+          "expected": [
+            0.184,
+            0.22,
+            0.259
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Roller_02",
+        "color": {
+          "expected": [
+            0.184,
+            0.22,
+            0.259
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "HubBody",
+        "color": {
+          "expected": [
+            0.596,
+            0.643,
+            0.694
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Roller_10",
+        "color": {
+          "expected": [
+            0.184,
+            0.22,
+            0.259
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Roller_09",
+        "color": {
+          "expected": [
+            0.184,
+            0.22,
+            0.259
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "HubCap",
+        "color": {
+          "expected": [
+            0.192,
+            0.408,
+            0.722
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Roller_05",
+        "color": {
+          "expected": [
+            0.184,
+            0.22,
+            0.259
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Roller_04",
+        "color": {
+          "expected": [
+            0.184,
+            0.22,
+            0.259
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "TireBody",
+        "color": {
+          "expected": [
+            0.067,
+            0.086,
+            0.106
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Roller_08",
+        "color": {
+          "expected": [
+            0.184,
+            0.22,
+            0.259
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Roller_01",
+        "color": {
+          "expected": [
+            0.184,
+            0.22,
+            0.259
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Roller_06",
+        "color": {
+          "expected": [
+            0.184,
+            0.22,
+            0.259
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Roller_03",
+        "color": {
+          "expected": [
+            0.184,
+            0.22,
+            0.259
+          ],
+          "ok": true
+        }
+      }
+    ],
+    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks_tote\\parts\\ToteWheel.SLDPRT",
+    "save_return_code": 0,
+    "saved": true,
+    "bytes": 357883
+  },
+  {
+    "name": "TransferFork",
+    "bbox_mm_xyz": [
+      -145.0,
+      458.0,
+      -100.0,
+      220.0,
+      700.0,
+      100.0
+    ],
+    "body_count": 14,
+    "color": {
+      "ok": true,
+      "expected": [
+        0.722,
+        0.769,
+        0.816
+      ],
+      "actual": [
+        0.722,
+        0.769,
+        0.816
+      ],
+      "error": ""
+    },
+    "body_palette": [
+      {
+        "body": "ForkLip_L",
+        "color": {
+          "expected": [
+            0.722,
+            0.769,
+            0.816
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ForkLip_R",
+        "color": {
+          "expected": [
+            0.722,
+            0.769,
+            0.816
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ForkSleeve_R",
+        "color": {
+          "expected": [
+            0.392,
+            0.459,
+            0.525
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ParcelTape",
+        "color": {
+          "expected": [
+            0.91,
+            0.831,
+            0.659
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ToteSideWall_R",
+        "color": {
+          "expected": [
+            0.118,
+            0.31,
+            0.612
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ToteBottom",
+        "color": {
+          "expected": [
+            0.118,
+            0.31,
+            0.612
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ParcelBody",
+        "color": {
+          "expected": [
+            0.718,
+            0.525,
+            0.365
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ForkTine_L",
+        "color": {
+          "expected": [
+            0.722,
+            0.769,
+            0.816
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ForkSleeve_L",
+        "color": {
+          "expected": [
+            0.392,
+            0.459,
+            0.525
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ToteSideWall_L",
+        "color": {
+          "expected": [
+            0.118,
+            0.31,
+            0.612
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ForkCrossbar",
+        "color": {
+          "expected": [
+            0.392,
+            0.459,
+            0.525
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ToteFrontWall",
+        "color": {
+          "expected": [
+            0.118,
+            0.31,
+            0.612
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ForkTine_R",
+        "color": {
+          "expected": [
+            0.722,
+            0.769,
+            0.816
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ToteRearWall",
+        "color": {
+          "expected": [
+            0.118,
+            0.31,
+            0.612
+          ],
+          "ok": true
+        }
+      }
+    ],
+    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks_tote\\parts\\TransferFork.SLDPRT",
+    "save_return_code": 0,
+    "saved": true,
+    "bytes": 171935
+  }
+]

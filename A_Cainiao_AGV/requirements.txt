@@ -1,0 +1,8 @@
+# 地图主体、机械计算脚本：仅 Python 标准库
+# 标注图/报告编排
+Pillow>=9.0
+numpy>=1.20
+# 仅重建排版版报告时需要（PDF由Word/LibreOffice转换）
+python-docx>=1.1
+# 仅 SolidWorks COM 建模与 Motion 脚本需要（Windows）
+pywin32>=306

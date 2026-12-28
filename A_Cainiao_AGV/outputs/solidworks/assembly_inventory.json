@@ -1,0 +1,254 @@
+[
+  {
+    "key": "MobilityFrame",
+    "component_name": "MobilityFrame-1",
+    "isSuppressed": false,
+    "isFixed": true,
+    "box_mm": [
+      -318.0,
+      31.18,
+      -202.0,
+      318.0,
+      263.0,
+      202.0
+    ]
+  },
+  {
+    "key": "PowerPack",
+    "component_name": "PowerPack-1",
+    "isSuppressed": false,
+    "isFixed": true,
+    "box_mm": [
+      -115.0,
+      92.0,
+      -134.0,
+      115.0,
+      226.0,
+      134.0
+    ]
+  },
+  {
+    "key": "ComputeBoard",
+    "component_name": "ComputeBoard-1",
+    "isSuppressed": false,
+    "isFixed": true,
+    "box_mm": [
+      -250.0,
+      260.0,
+      -135.0,
+      -85.0,
+      288.0,
+      135.0
+    ]
+  },
+  {
+    "key": "LiDAR",
+    "component_name": "LiDAR-1",
+    "isSuppressed": false,
+    "isFixed": true,
+    "box_mm": [
+      189.0,
+      260.0,
+      -36.0,
+      261.0,
+      305.0,
+      36.0
+    ]
+  },
+  {
+    "key": "VisionCamera",
+    "component_name": "VisionCamera-1",
+    "isSuppressed": false,
+    "isFixed": true,
+    "box_mm": [
+      282.0,
+      221.0,
+      -48.0,
+      320.0,
+      347.0,
+      48.0
+    ]
+  },
+  {
+    "key": "LiftColumn",
+    "component_name": "LiftColumn-1",
+    "isSuppressed": false,
+    "isFixed": true,
+    "box_mm": [
+      -41.0,
+      100.0,
+      -76.0,
+      111.0,
+      442.0,
+      76.0
+    ]
+  },
+  {
+    "key": "LiftStage1",
+    "component_name": "LiftStage1-1",
+    "isSuppressed": false,
+    "isFixed": false,
+    "box_mm": [
+      -17.5,
+      96.0,
+      -52.5,
+      93.0,
+      446.0,
+      52.5
+    ]
+  },
+  {
+    "key": "LiftStage2",
+    "component_name": "LiftStage2-1",
+    "isSuppressed": false,
+    "isFixed": false,
+    "box_mm": [
+      -8.5,
+      103.0,
+      -43.5,
+      84.0,
+      453.0,
+      43.5
+    ]
+  },
+  {
+    "key": "LiftStage3",
+    "component_name": "LiftStage3-1",
+    "isSuppressed": false,
+    "isFixed": false,
+    "box_mm": [
+      -21.0,
+      110.0,
+      -56.0,
+      91.0,
+      460.0,
+      56.0
+    ]
+  },
+  {
+    "key": "Accent",
+    "component_name": "Accent-1",
+    "isSuppressed": false,
+    "isFixed": true,
+    "box_mm": [
+      -320.0,
+      140.0,
+      -204.2,
+      320.0,
+      274.0,
+      204.2
+    ]
+  },
+  {
+    "key": "MecanumWheel_1",
+    "component_name": "MecanumWheel-1",
+    "isSuppressed": false,
+    "isFixed": true,
+    "box_mm": [
+      -250.52,
+      0.0,
+      141.0,
+      -129.48,
+      122.34,
+      209.0
+    ]
+  },
+  {
+    "key": "MecanumWheel_2",
+    "component_name": "MecanumWheel-2",
+    "isSuppressed": false,
+    "isFixed": true,
+    "box_mm": [
+      -250.52,
+      0.0,
+      -209.0,
+      -129.48,
+      122.34,
+      -141.0
+    ]
+  },
+  {
+    "key": "MecanumWheel_3",
+    "component_name": "MecanumWheel-3",
+    "isSuppressed": false,
+    "isFixed": true,
+    "box_mm": [
+      119.48,
+      0.0,
+      141.0,
+      240.52,
+      122.34,
+      209.0
+    ]
+  },
+  {
+    "key": "MecanumWheel_4",
+    "component_name": "MecanumWheel-4",
+    "isSuppressed": false,
+    "isFixed": true,
+    "box_mm": [
+      119.48,
+      0.0,
+      -209.0,
+      240.52,
+      122.34,
+      -141.0
+    ]
+  },
+  {
+    "key": "ArmTurret",
+    "component_name": "ArmTurret-1",
+    "isSuppressed": false,
+    "isFixed": false,
+    "box_mm": [
+      -20.0,
+      460.0,
+      -58.0,
+      90.0,
+      540.0,
+      58.0
+    ]
+  },
+  {
+    "key": "UpperArm",
+    "component_name": "UpperArm-1",
+    "isSuppressed": false,
+    "isFixed": false,
+    "box_mm": [
+      -59.49,
+      471.8,
+      -50.0,
+      73.0,
+      829.31,
+      50.0
+    ]
+  },
+  {
+    "key": "Forearm",
+    "component_name": "Forearm-1",
+    "isSuppressed": false,
+    "isFixed": false,
+    "box_mm": [
+      -65.49,
+      566.55,
+      -48.0,
+      156.74,
+      836.01,
+      48.0
+    ]
+  },
+  {
+    "key": "WristGripper",
+    "component_name": "WristGripper-1",
+    "isSuppressed": false,
+    "isFixed": false,
+    "box_mm": [
+      36.89,
+      561.55,
+      -96.0,
+      160.74,
+      736.92,
+      96.0
+    ]
+  }
+]

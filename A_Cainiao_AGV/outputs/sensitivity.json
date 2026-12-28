@@ -1,0 +1,42 @@
+[
+  {
+    "R": 1,
+    "R_m": 0.2,
+    "inf_free": 1232,
+    "inf_blocked": 768,
+    "start_free": true,
+    "goal_free": true,
+    "reachable": true,
+    "bfs_steps": 52
+  },
+  {
+    "R": 2,
+    "R_m": 0.4,
+    "inf_free": 884,
+    "inf_blocked": 1116,
+    "start_free": true,
+    "goal_free": true,
+    "reachable": true,
+    "bfs_steps": 52
+  },
+  {
+    "R": 3,
+    "R_m": 0.6,
+    "inf_free": 544,
+    "inf_blocked": 1456,
+    "start_free": true,
+    "goal_free": true,
+    "reachable": true,
+    "bfs_steps": 52
+  },
+  {
+    "R": 4,
+    "R_m": 0.8,
+    "inf_free": 312,
+    "inf_blocked": 1688,
+    "start_free": false,
+    "goal_free": false,
+    "reachable": false,
+    "bfs_steps": null
+  }
+]

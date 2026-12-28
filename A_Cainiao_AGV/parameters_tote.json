@@ -1,0 +1,150 @@
+{
+  "schema_version": "A-CAINIAO-A04-2026.12.28",
+  "owner": "成员A｜结构与机构",
+  "robot": {
+    "id": "AGV-A04",
+    "name": "高料箱升降与前伸定位移动机器人（缩比教学版）",
+    "prototype_reference": "浙江公路技师学院校园快递驿站智慧物流货到人系统中的蓝色多层料箱AGV（潮新闻2024-01-05报道；校方转载页有全文与照片）",
+    "prototype_reference_urls": [
+      "https://tidenews.com.cn/news.html?id=2680833&source=weixin",
+      "https://www.zjhwtc.com/?news/2877.html"
+    ],
+    "prototype_facts": {
+      "article_height_m": 5.2,
+      "article_width_m": 1.0,
+      "article_length_m": 1.6,
+      "article_max_pick_m": 4.85,
+      "article_min_pick_m": 0.4,
+      "article_payload_kg": 300,
+      "article_nav": "惯性导航加二维码导航",
+      "article_scope": "2台多层料箱AGV + 3台低底盘智能搬运AGV + WMS/WCS，实现快递货到人；不是摄像头识读包裹二维码投递关节臂"
+    },
+    "relation_to_article": "按文章蓝色多层料箱AGV做缩比教学结构；不复现5.2 m、300 kg或商用性能。A04没有机械臂；相机装在升降托台上以读高层二维码。",
+    "overall_stowed_mm": [
+      640.0,
+      2136.0,
+      418.0
+    ],
+    "overall_lifted_mm": [
+      840.0,
+      2136.0,
+      418.0
+    ],
+    "design_envelope_mm": {
+      "length": 0.84,
+      "width": 0.418,
+      "height": 2.136
+    },
+    "drive_type": "四轮麦克纳姆轮独立驱动（从A03继承底盘尺度，概念布置）",
+    "radius_semantics": "地图0.40 m半径仍按折叠/收拢状态的地面投影0.64×0.44 m设计；高度与展开货叉不用于二维膨胀",
+    "radius_m": 0.4,
+    "lift": {
+      "type": "后置银色双导柱固定门架 + 单级蓝色升降托台",
+      "axis": "Y",
+      "stroke_mm": 1322.0,
+      "initial_deck_top_y_mm": 462.0,
+      "final_deck_top_y_mm": 1784.0,
+      "initial_fork_underside_y_mm": 478.0,
+      "final_fork_underside_y_mm": 1800.0,
+      "motion_duration_s": 4.0,
+      "speed_m_s": 0.3305,
+      "motor": "AEMLinearMotor",
+      "mate": "右导柱r14/滑套r24同心 + 立柱面(-150)与后挡板面(-120)平行",
+      "final_motion_component_min_y_mm": 1780.0,
+      "net_clearance_note": "运动组件最低点为右侧叉滑套1780 mm；叉齿下表面为1800 mm；避障净空按1780 mm。"
+    },
+    "fork": {
+      "type": "单级伸缩货叉，随托台升降并相对托台前伸",
+      "axis": "X",
+      "stroke_mm": 300.0,
+      "speed_m_s": 0.075,
+      "motion_duration_s": 4.0,
+      "motor": "AEMLinearMotor",
+      "payload": "蓝色开口料箱（约276×200×184 mm）+ 棕色包裹概念体",
+      "mate": "右导轨r9/滑套r15同心 + 托板顶面y=462与货叉横梁顶面y=494平行",
+      "payload_fixed_to_fork": true,
+      "place_and_pick_implemented": false,
+      "transfer_note": "只建了伸叉到层口的定位动作。收叉会把蓝色料箱一起带回，没有下落/脱开/取箱过程；要真正放箱需伸叉到位→托台下降到货架承托→空叉退回，取箱反之，当前未建模。"
+    },
+    "camera": {
+      "part": "集成在LiftCarriage内（22个VisionCamera*实体：下层前视+顶部外露双目；不是单独顶层零件）",
+      "mount": "两台都固定在升降托台前部左侧(z=-147 mm)，镜头朝+X并随托台升降：下层相机中心y=486 mm，顶部外露双目相机中心y=776 mm",
+      "purpose": "下层相机用于对约1.8 m层口目标做几何对轴（轴线向下约1.7°）；顶部外露双目相机高出料箱，是上层/更高位置二维码的可见辅助与接口预留。顶部相机无俯仰/FOV定义，当前不能声称能读1.8 m目标。",
+      "lens_marker_initial_mm": [
+        210.0,
+        486.0,
+        -147.0
+      ],
+      "lens_marker_final_mm": [
+        210.0,
+        1808.0,
+        -147.0
+      ],
+      "qr_example_target_mm": [
+        480.0,
+        1800.0,
+        -147.0
+      ],
+      "qr_example_distance_m": 0.27,
+      "team_camera_spec": "640×480 BGR；QR版本1–4；最小模块4 px；识别距离0.15–0.5 m（来自团队data/b_sensor_spec.json）",
+      "team_confidence_limit": "团队b_sensor_spec.json给640×480 BGR、QR版本1–4、最小模块4px、静区4模块、识别距离0.15–0.5 m，但未给FOV/景深/俯仰标定；A04未实现识别算法或成功率验证。",
+      "top_camera_lens_initial_mm": [
+        210.0,
+        776.0,
+        -147.0
+      ],
+      "top_camera_lens_final_mm": [
+        210.0,
+        2098.0,
+        -147.0
+      ],
+      "lower_camera_to_qr_example_mm": 270.12,
+      "lower_camera_axis_offset_deg": 1.7,
+      "top_camera_axis_to_1p8_target_deg_down": 47.8,
+      "top_camera_distance_to_1p8_target_mm": 402.12,
+      "top_camera_reads_1p8_target": false,
+      "top_camera_note": "顶部相机镜头轴保持+X，无俯仰/FOV；到(480,1800,-147)mm时水平前距270mm但低于镜头298mm，轴线需下压约47.8°，斜距402mm不构成可识别证据。它仅作更高位置/上层二维码的辅助预留，当前A包(最高1.8m)和团队主工程(最高1.0m)均无该高度靶点。",
+      "target_face": "目标层口朝AGV的前立面/层口牌，码面法向-X；下层相机从+X方向观察，示例中心(480,1800,-147)mm。",
+      "top_camera_reserved_target_mm": [
+        480.0,
+        2098.0,
+        -147.0
+      ],
+      "top_camera_reserved_target_note": "仅为未来更高层/上层码的预留光轴目标示例；当前A包最高1.8m、团队主工程最高1.0m，均无约2.1m靶点，未做识别验证。"
+    },
+    "qr_sequence": [
+      "START",
+      "PLAN",
+      "DRIVE to target station",
+      "RAISE carriage to target-layer scan height",
+      "IDENTIFY target QR with lower carriage camera",
+      "require success AND content==expected_target_qr",
+      "qr_success&content_match -> FORK extend 300mm (positioning only, not place/pick complete)"
+    ],
+    "team_state_machine_gap": "团队主状态机START→PLAN→DRIVE→IDENTIFY→DROP→DONE没有RAISE/FORK枚举；3D脚本tools/run_delivery_mission.py在识码后用_lift_frames追加举升，即已有举升但排在识码后。A04需把举升前移到识码前，并把DROP拆成伸叉定位(未来落箱/交接)，同时增加content==目标QR校验。仅A侧建议，未改B/C/D文件。",
+    "mass_note": "本变体尚未重新做质量/质心/驱动/升降功率选型；A03的质量与功率不得直接沿用。",
+    "model_counts": {
+      "part_types": 9,
+      "top_level_components": 12,
+      "mates": 4,
+      "motion_motors": 2,
+      "motion_frames": 41,
+      "lift_carriage_bodies": 30,
+      "rebuilt_parts": 5,
+      "reused_from_A03_parts": 4
+    },
+    "files": {
+      "assembly": "outputs/solidworks_tote/AGV_Cainiao_Tote.SLDASM",
+      "step": "outputs/solidworks_tote/AGV_Cainiao_Tote.step",
+      "motion_report": "outputs/solidworks_tote/motion_report.json",
+      "overview": "outputs/solidworks_tote/A04_high_tote_overview.png",
+      "qr": "outputs/solidworks_tote/A04_qr_workflow.png"
+    },
+    "verification_scope": "只验证托台高位可达(Y+1322 mm)与货叉前伸(X+300 mm)的运动学；料箱与包裹为TransferFork固定实体，没有放箱、取箱、货架承托、脱叉、抓取或释放动作，不证明完整存取/投递完成。",
+    "qr_match_required": "qr_success && content == expected_target_qr",
+    "qr_wrong_code_handling": "错码/未检测/不在扫码位均按失败计数，重试上限沿用团队qr_max_retries=3，超限SAFE_STOP；内容校验必须在允许伸叉前，不能只做事后qr_ok统计。",
+    "baseline_alignment": "A04沿用A包50×40格、0.20m/格、R=2、六层货架最高1.80m；团队主工程当前是0.10m/格、R=1、四层L1–L4最高1.00m，config/station_3d.json二维码也仅L1–L4。A04示例L6/1.8m属于A包场景，不把团队L4码或R=1与A04数值混用；A04暂不直接并入当前主工程。",
+    "motion_evidence_note": "报告为一次Motion求解+保存重开后读取两个AEMLinearMotor；没有做第二次独立复算。",
+    "qr_target_definition": "目标层/格口身份码（非AGV自身ID、非地面惯导二维码），贴在目标层口朝AGV的前立面；示例L6/1.8m为A包基线。"
+  }
+}

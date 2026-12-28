@@ -1,0 +1,5 @@
+﻿R,R_m,inf_free,inf_blocked,start_free,goal_free,reachable,bfs_steps
+1,0.2,1232,768,True,True,True,52
+2,0.4,884,1116,True,True,True,52
+3,0.6,544,1456,True,True,True,52
+4,0.8,312,1688,False,False,False,

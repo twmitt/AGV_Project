@@ -1,0 +1,642 @@
+{
+  "solidworks_revision": "30.5.0",
+  "motion_study": "01_关节臂展开取放",
+  "study_type": "驱动三个真实旋转关节的SolidWorks Motion算例；J1回转台保留自由度但本算例不驱动",
+  "duration_s": 4.0,
+  "fps": 10.0,
+  "frame_count": 41,
+  "solve_wall_time_s": 61.0,
+  "calculate_return": "True",
+  "finished_at_duration": true,
+  "motors": [
+    {
+      "name": "肩关节_顺时针展开_0点2531rad每秒",
+      "type": "AEMRotationalMotor",
+      "speed_rad_s_input": 0.2530727415391778,
+      "speed_input_unit": "rad/s（SW2022本机实测；不是RPM）",
+      "reverse_input": false,
+      "motor_type_readback": 1,
+      "motion_type_readback": 0,
+      "velocity_readback": 0.2530727415391778,
+      "joint": "J2",
+      "label": "肩关节",
+      "delta_deg": -58.0,
+      "parent": "ArmTurret",
+      "child": "UpperArm"
+    },
+    {
+      "name": "肘关节_逆时针屈曲_0点5672rad每秒",
+      "type": "AEMRotationalMotor",
+      "speed_rad_s_input": 0.5672320068981571,
+      "speed_input_unit": "rad/s（SW2022本机实测；不是RPM）",
+      "reverse_input": true,
+      "motor_type_readback": 1,
+      "motion_type_readback": 0,
+      "velocity_readback": 0.5672320068981571,
+      "joint": "J3",
+      "label": "肘关节",
+      "delta_deg": 130.0,
+      "parent": "UpperArm",
+      "child": "Forearm"
+    },
+    {
+      "name": "腕关节_逆时针调整_0点7112rad每秒",
+      "type": "AEMRotationalMotor",
+      "speed_rad_s_input": 0.7112216701876892,
+      "speed_input_unit": "rad/s（SW2022本机实测；不是RPM）",
+      "reverse_input": true,
+      "motor_type_readback": 1,
+      "motion_type_readback": 0,
+      "velocity_readback": 0.7112216701876892,
+      "joint": "J4",
+      "label": "腕关节",
+      "delta_deg": 163.0,
+      "parent": "Forearm",
+      "child": "WristGripper"
+    }
+  ],
+  "initial_boxes_mm": {
+    "ArmTurret": [
+      -20.0,
+      292.01,
+      -58.0,
+      90.0,
+      480.0,
+      58.0
+    ],
+    "Forearm": [
+      -65.49,
+      506.55,
+      -48.0,
+      156.74,
+      776.02,
+      48.0
+    ],
+    "UpperArm": [
+      -59.49,
+      411.81,
+      -50.0,
+      73.0,
+      769.32,
+      50.0
+    ],
+    "WristGripper": [
+      36.89,
+      501.55,
+      -96.0,
+      160.74,
+      676.92,
+      96.0
+    ]
+  },
+  "final_boxes_mm": {
+    "ArmTurret": [
+      -20.0,
+      292.01,
+      -58.0,
+      90.0,
+      480.0,
+      58.0
+    ],
+    "Forearm": [
+      204.88,
+      557.9,
+      -48.0,
+      529.83,
+      852.52,
+      48.0
+    ],
+    "UpperArm": [
+      -47.47,
+      397.54,
+      -50.0,
+      325.93,
+      699.34,
+      50.0
+    ],
+    "WristGripper": [
+      462.43,
+      647.84,
+      -96.0,
+      677.12,
+      849.88,
+      96.0
+    ]
+  },
+  "results": {
+    "acceptance_method": "SolidWorks Motion Calculate 后读取 IComponent2.Transform2（旋转矩阵/平移）与 GetBox（毫米）",
+    "initial_z_rot_deg": {
+      "ArmTurret": 0.0,
+      "Forearm": 0.0,
+      "UpperArm": 0.0,
+      "WristGripper": 0.0
+    },
+    "final_z_rot_deg": {
+      "ArmTurret": 0.0,
+      "Forearm": 72.0,
+      "UpperArm": -58.0,
+      "WristGripper": -125.0
+    },
+    "joint_angle_checks": {
+      "ArmTurret": {
+        "initial_deg": 0.0,
+        "final_deg": 0.0,
+        "delta_deg": 0.0,
+        "expected_delta_deg": 0.0,
+        "diff_deg": 0.0
+      },
+      "UpperArm": {
+        "initial_deg": 0.0,
+        "final_deg": -58.0,
+        "delta_deg": -58.0,
+        "expected_delta_deg": -58.0,
+        "diff_deg": -0.0
+      },
+      "Forearm": {
+        "initial_deg": 0.0,
+        "final_deg": 72.0,
+        "delta_deg": 72.0,
+        "expected_delta_deg": 72.0,
+        "diff_deg": -0.0
+      },
+      "WristGripper": {
+        "initial_deg": 0.0,
+        "final_deg": -125.0,
+        "delta_deg": -125.0,
+        "expected_delta_deg": -125.0,
+        "diff_deg": -0.0
+      }
+    },
+    "initial_transforms": {
+      "ArmTurret": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        5e-06,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "Forearm": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        5e-06,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "UpperArm": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        -0.0,
+        5e-06,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "WristGripper": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        -0.0,
+        5e-06,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "final_transforms": {
+      "ArmTurret": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        5e-06,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "Forearm": [
+        0.30901699,
+        0.95105652,
+        -0.0,
+        -0.95105652,
+        0.30901699,
+        -0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.96315028,
+        0.46364569,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "UpperArm": [
+        0.52991926,
+        -0.8480481,
+        -0.0,
+        0.8480481,
+        0.52991926,
+        -0.0,
+        0.0,
+        0.0,
+        1.0,
+        -0.36516882,
+        0.24122301,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "WristGripper": [
+        -0.57357644,
+        -0.81915204,
+        -0.0,
+        0.81915204,
+        -0.57357644,
+        0.0,
+        -0.0,
+        0.0,
+        1.0,
+        0.14378062,
+        1.16777488,
+        -0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "tip_marker_initial_model_mm": [
+      53.74,
+      668.11,
+      0.0
+    ],
+    "tip_marker_final_measured_mm": [
+      660.24,
+      740.54,
+      -0.0
+    ],
+    "tip_marker_final_expected_mm": [
+      660.24,
+      740.53,
+      0.0
+    ],
+    "tip_marker_error_mm": 0.005,
+    "stowed_overall_box_mm": {
+      "min_x": -320.0,
+      "min_y": 0.0,
+      "min_z": -209.0,
+      "max_x": 320.0,
+      "max_y": 776.0,
+      "max_z": 209.0
+    },
+    "deployed_overall_box_mm": {
+      "min_x": -320.0,
+      "min_y": 0.0,
+      "min_z": -209.0,
+      "max_x": 677.1,
+      "max_y": 852.5,
+      "max_z": 209.0
+    },
+    "fk_targets_mm": {
+      "shoulder": [
+        35.0,
+        450.0
+      ],
+      "elbow": [
+        247.13,
+        662.13
+      ],
+      "wrist": [
+        500.85,
+        754.48
+      ],
+      "tool": [
+        660.24,
+        740.53
+      ]
+    }
+  },
+  "samples": [
+    {
+      "t_s": 0.0,
+      "boxes": {
+        "ArmTurret": [
+          -20.0,
+          292.01,
+          -58.0,
+          90.0,
+          480.0,
+          58.0
+        ],
+        "Forearm": [
+          -65.49,
+          506.55,
+          -48.0,
+          156.74,
+          776.02,
+          48.0
+        ],
+        "UpperArm": [
+          -59.49,
+          411.81,
+          -50.0,
+          73.0,
+          769.32,
+          50.0
+        ],
+        "WristGripper": [
+          36.89,
+          501.55,
+          -96.0,
+          160.74,
+          676.92,
+          96.0
+        ]
+      },
+      "z_rot_deg": {
+        "ArmTurret": 0.0,
+        "Forearm": 0.0,
+        "UpperArm": 0.0,
+        "WristGripper": 0.0
+      }
+    },
+    {
+      "t_s": 1.0,
+      "boxes": {
+        "ArmTurret": [
+          -20.0,
+          292.01,
+          -58.0,
+          90.0,
+          480.0,
+          58.0
+        ],
+        "Forearm": [
+          1.05,
+          515.48,
+          -48.0,
+          295.67,
+          840.43,
+          48.0
+        ],
+        "UpperArm": [
+          -66.04,
+          403.51,
+          -50.0,
+          151.74,
+          782.8,
+          50.0
+        ],
+        "WristGripper": [
+          90.46,
+          501.59,
+          -96.0,
+          304.64,
+          698.45,
+          96.0
+        ]
+      },
+      "z_rot_deg": {
+        "ArmTurret": 0.0,
+        "Forearm": 18.0,
+        "UpperArm": -14.5,
+        "WristGripper": 58.75
+      }
+    },
+    {
+      "t_s": 2.0,
+      "boxes": {
+        "ArmTurret": [
+          -20.0,
+          292.01,
+          -58.0,
+          90.0,
+          480.0,
+          58.0
+        ],
+        "Forearm": [
+          71.19,
+          528.25,
+          -48.0,
+          409.36,
+          876.87,
+          48.0
+        ],
+        "UpperArm": [
+          -66.16,
+          398.17,
+          -50.0,
+          223.04,
+          775.09,
+          50.0
+        ],
+        "WristGripper": [
+          234.05,
+          510.0,
+          -96.0,
+          446.79,
+          700.84,
+          96.0
+        ]
+      },
+      "z_rot_deg": {
+        "ArmTurret": 0.0,
+        "Forearm": 36.0,
+        "UpperArm": -29.0,
+        "WristGripper": 117.5
+      }
+    },
+    {
+      "t_s": 3.0,
+      "boxes": {
+        "ArmTurret": [
+          -20.0,
+          292.01,
+          -58.0,
+          90.0,
+          480.0,
+          58.0
+        ],
+        "Forearm": [
+          140.6,
+          543.22,
+          -48.0,
+          489.22,
+          881.39,
+          48.0
+        ],
+        "UpperArm": [
+          -59.83,
+          396.14,
+          -50.0,
+          282.36,
+          746.66,
+          50.0
+        ],
+        "WristGripper": [
+          420.52,
+          564.53,
+          -96.0,
+          555.58,
+          747.62,
+          96.0
+        ]
+      },
+      "z_rot_deg": {
+        "ArmTurret": 0.0,
+        "Forearm": 54.0,
+        "UpperArm": -43.5,
+        "WristGripper": 176.25
+      }
+    },
+    {
+      "t_s": 4.0,
+      "boxes": {
+        "ArmTurret": [
+          -20.0,
+          292.01,
+          -58.0,
+          90.0,
+          480.0,
+          58.0
+        ],
+        "Forearm": [
+          204.88,
+          557.9,
+          -48.0,
+          529.83,
+          852.52,
+          48.0
+        ],
+        "UpperArm": [
+          -47.47,
+          397.54,
+          -50.0,
+          325.93,
+          699.34,
+          50.0
+        ],
+        "WristGripper": [
+          462.43,
+          647.84,
+          -96.0,
+          677.12,
+          849.88,
+          96.0
+        ]
+      },
+      "z_rot_deg": {
+        "ArmTurret": 0.0,
+        "Forearm": 72.0,
+        "UpperArm": -58.0,
+        "WristGripper": -125.0
+      }
+    }
+  ],
+  "asserts_passed": true,
+  "saved_rc": 0,
+  "reopen_check": {
+    "reopened": true,
+    "study_names": [
+      "01_关节臂展开取放"
+    ],
+    "feature_types": [
+      "AEMRotationalMotor",
+      "AEMRotationalMotor",
+      "AEMRotationalMotor"
+    ],
+    "feature_names": [
+      "腕关节_逆时针调整_0点7112rad每秒",
+      "肘关节_逆时针屈曲_0点5672rad每秒",
+      "旋转马达2"
+    ],
+    "duration_s": 4.0,
+    "initial_boxes_mm": {
+      "ArmTurret": [
+        -20.0,
+        292.01,
+        -58.0,
+        90.0,
+        480.0,
+        58.0
+      ],
+      "Forearm": [
+        -65.49,
+        506.55,
+        -48.0,
+        156.74,
+        776.02,
+        48.0
+      ],
+      "UpperArm": [
+        -59.49,
+        411.81,
+        -50.0,
+        73.0,
+        769.32,
+        50.0
+      ],
+      "WristGripper": [
+        36.89,
+        501.55,
+        -96.0,
+        160.74,
+        676.92,
+        96.0
+      ]
+    },
+    "gif_bytes": 2396016,
+    "gif_frames": 41
+  },
+  "note": "关节角由IComponent2.Transform2旋转矩阵读取；末端中心由齐次变换计算并与解析FK比对。本算例是运动学驱动，不含位姿控制误差、真实舵机动力学、间隙/柔性、夹爪开合或碰撞检测。"
+}

@@ -1,0 +1,68 @@
+[
+  {
+    "id": "T1",
+    "name": "自提柜中部投递位（主目标）",
+    "cell": [
+      37,
+      6
+    ],
+    "reachable": true,
+    "bfs_steps": 52,
+    "distance_m": 10.4
+  },
+  {
+    "id": "T2",
+    "name": "自提柜西段投递位",
+    "cell": [
+      30,
+      6
+    ],
+    "reachable": true,
+    "bfs_steps": 45,
+    "distance_m": 9.0
+  },
+  {
+    "id": "T3",
+    "name": "自提柜东段投递位",
+    "cell": [
+      44,
+      6
+    ],
+    "reachable": true,
+    "bfs_steps": 59,
+    "distance_m": 11.8
+  },
+  {
+    "id": "T4",
+    "name": "人工服务台前交接位",
+    "cell": [
+      11,
+      6
+    ],
+    "reachable": true,
+    "bfs_steps": 40,
+    "distance_m": 8.0
+  },
+  {
+    "id": "T5",
+    "name": "西主通道中段待命位",
+    "cell": [
+      19,
+      15
+    ],
+    "reachable": true,
+    "bfs_steps": 25,
+    "distance_m": 5.0
+  },
+  {
+    "id": "T6",
+    "name": "东主通道南段待命位",
+    "cell": [
+      37,
+      24
+    ],
+    "reachable": true,
+    "bfs_steps": 34,
+    "distance_m": 6.8
+  }
+]
