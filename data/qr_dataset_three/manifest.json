@@ -1,0 +1,40 @@
+{
+  "generator": "tools/generate_b_three_codes.py",
+  "spec": "docs/D6_三类二维码编码规范.md",
+  "seed": 42,
+  "count": 162,
+  "overall_success_rate": 1.0,
+  "overall_route_rate": 1.0,
+  "by_category": {
+    "cargo": {
+      "count": 54,
+      "success_rate": 1.0
+    },
+    "landmark": {
+      "count": 54,
+      "success_rate": 1.0
+    },
+    "shelf": {
+      "count": 54,
+      "success_rate": 1.0
+    }
+  },
+  "by_type": {
+    "P1": {
+      "count": 45,
+      "success_rate": 1.0
+    },
+    "P2": {
+      "count": 63,
+      "success_rate": 1.0
+    },
+    "P5_gaussian": {
+      "count": 27,
+      "success_rate": 1.0
+    },
+    "D2_center_occlusion": {
+      "count": 27,
+      "success_rate": 1.0
+    }
+  }
+}
