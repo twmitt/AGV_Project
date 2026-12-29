@@ -1,0 +1,235 @@
+{
+  "schema_version": "A03R2-CAMERA-NOMINAL-2026.12.29",
+  "project": "项目B 视觉引导AGV抓取/投递机器人",
+  "variant": "AGV-A03-R2",
+  "owner": "成员A｜结构与机构",
+  "status": "design_nominal_baseline_not_measured",
+  "status_cn": "设计标称基线，不是实测标定；拿到真实模组后需棋盘格标定并更新",
+  "measured": false,
+  "counts": {
+    "camera_modules": 2,
+    "lidar_modules": 1,
+    "lidar_is_camera": false,
+    "counting_rule": "按独立相机模块计数（相机总数=2）；一个相机模块内部可含双目/IR光学件；LiDAR雷达不计入摄像头。"
+  },
+  "conventions": {
+    "world_units": "m（另注明mm的除外）",
+    "robot_frame": {
+      "x": "车头前向",
+      "y": "竖直向上，地面 y=0",
+      "z": "车体横向，z=0为居中对称面"
+    },
+    "image_frame": "u向右、v向下；内参像素单位；相机光轴为相机系+z",
+    "angle": "俯角相对水平面；下视相机另给相对竖直向下的前倾角，避免90°/0°歧义",
+    "lens_reference": "以主成像镜头光学中心为准；腕部双目取 z=+48 mm 侧镜头，中央IR不作为主成像相机",
+    "working_distance_team_range_m": [
+      0.15,
+      0.5
+    ],
+    "intrinsics_method": "按名义分辨率640×480、正方形像素、名义HFOV用理想针孔模型计算；主点取图像中心",
+    "distortion_method": "设计零基线（理想针孔），不是实测畸变；实物标定前不得当作真值"
+  },
+  "cameras": {
+    "wrist_camera": {
+      "id": "WristCameraHead",
+      "display_name": "腕部相机头",
+      "module_count": 1,
+      "role": "随臂读取货物标签 AGV-BIN- 与货架标签 RACK-",
+      "mounting": {
+        "attached_to": "WristCameraHead（腕部相机头）",
+        "follows_arm": true,
+        "world_fixed": false,
+        "reference_pose": "AGV-A03-R2主模型概念姿态（臂整体后移90mm）：腕部工具朝下，夹爪中心x=355mm位于货箱上方",
+        "reference_wrist_axis_world_mm": [
+          305.0,
+          2250.0,
+          0.0
+        ],
+        "primary_lens_offset_from_wrist_axis_tool_down_mm": [
+          157.0,
+          -145.0,
+          48.0
+        ],
+        "reference_primary_lens_world_mm": [
+          462.0,
+          2105.0,
+          48.0
+        ],
+        "reference_primary_lens_height_m": 2.105,
+        "primary_lens_side": "z=+48 mm侧（双目中的一侧）",
+        "height_when_operating": "随肩/肘/腕与回转台变化；2.105 m只是展开高位基准，不是恒定安装高度"
+      },
+      "optical_axis": {
+        "reference_world_vector_xyz": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "reference_pitch_down_from_horizontal_deg": 0.0,
+        "note": "工具朝下基准姿态下名义水平朝前(+X)；腕关节转动时随动，不固定下俯。"
+      },
+      "resolution_px": [
+        640,
+        480
+      ],
+      "aspect_ratio": "4:3",
+      "pixel_format": "BGR8",
+      "fov_deg": {
+        "horizontal": 80.0,
+        "vertical": 64.3664,
+        "diagonal": 92.733
+      },
+      "intrinsics_px": {
+        "model": "ideal_pinhole_square_pixels",
+        "fx": 381.3611,
+        "fy": 381.3611,
+        "cx": 320.0,
+        "cy": 240.0,
+        "skew": 0.0
+      },
+      "distortion": {
+        "model": "opencv_plumb_bob_brown_conrady",
+        "k1": 0.0,
+        "k2": 0.0,
+        "p1": 0.0,
+        "p2": 0.0,
+        "k3": 0.0,
+        "measured": false,
+        "note": "理想针孔零畸变基线，不是实测畸变系数"
+      },
+      "working_distance_m": {
+        "team_assumption": [
+          0.15,
+          0.5
+        ],
+        "note": "沿用团队近距识别口径；本表未验证高位臂位对RACK-/AGV-BIN-的识别距离与清晰度。"
+      }
+    },
+    "front_down_camera": {
+      "id": "FrontDownwardCamera",
+      "display_name": "车头下视相机（原车头前向相机改为下视）",
+      "module_count": 1,
+      "role": "读地面地标标签 LMK-",
+      "mounting": {
+        "position": "车头前缘下方，横向z居中；避开回转台和四轮",
+        "z_m": 0.0,
+        "lens_height_above_ground_m": 0.32,
+        "lens_height_range_above_ground_m": [
+          0.3,
+          0.35
+        ],
+        "x_m": 0.545,
+        "x_status": "R2总装CAD：x=+545 mm，位于前甲板货台前缘下方；z=0；安装参考点y=320 mm。仍非实物外参实测值。",
+        "lens_front_glass_height_above_ground_m": 0.3,
+        "clearance_note": "R2总装CAD复核：z居中，位于前缘下方、前防撞梁上方，避开四轮/回转台/货台两侧支脚；镜头设计高0.32 m（前玻璃面y=0.30 m），允许调节0.30–0.35 m。"
+      },
+      "optical_axis": {
+        "nominal_world_vector_xyz": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "nominal_pitch_down_from_horizontal_deg": 90.0,
+        "nominal_tilt_from_vertical_down_deg": 0.0,
+        "allowed_forward_tilt_from_vertical_down_deg": [
+          0.0,
+          10.0
+        ],
+        "tilt_meaning": "0°=光轴垂直朝下；正前倾=光轴绕横向轴朝车头+X偏转，最多10°；外参需随所选前倾角更新"
+      },
+      "resolution_px": [
+        640,
+        480
+      ],
+      "aspect_ratio": "4:3",
+      "pixel_format": "BGR8",
+      "fov_deg": {
+        "horizontal": 70.0,
+        "vertical": 55.4129,
+        "diagonal": 82.3887
+      },
+      "intrinsics_px": {
+        "model": "ideal_pinhole_square_pixels",
+        "fx": 457.0074,
+        "fy": 457.0074,
+        "cx": 320.0,
+        "cy": 240.0,
+        "skew": 0.0
+      },
+      "distortion": {
+        "model": "opencv_plumb_bob_brown_conrady",
+        "k1": 0.0,
+        "k2": 0.0,
+        "p1": 0.0,
+        "p2": 0.0,
+        "k3": 0.0,
+        "measured": false,
+        "note": "理想针孔零畸变基线，不是实测畸变系数"
+      },
+      "working_distance_m": {
+        "team_assumption": [
+          0.15,
+          0.5
+        ],
+        "nominal_center_distance_m": 0.32,
+        "geometry_at_zero_tilt": [
+          {
+            "lens_height_m": 0.3,
+            "center_working_distance_m": 0.3,
+            "ground_footprint_lateral_z_m": 0.4201,
+            "ground_footprint_forward_x_m": 0.3151,
+            "far_corner_slant_range_m": 0.3987
+          },
+          {
+            "lens_height_m": 0.32,
+            "center_working_distance_m": 0.32,
+            "ground_footprint_lateral_z_m": 0.4481,
+            "ground_footprint_forward_x_m": 0.3361,
+            "far_corner_slant_range_m": 0.4253
+          },
+          {
+            "lens_height_m": 0.35,
+            "center_working_distance_m": 0.35,
+            "ground_footprint_lateral_z_m": 0.4901,
+            "ground_footprint_forward_x_m": 0.3676,
+            "far_corner_slant_range_m": 0.4651
+          }
+        ],
+        "geometry_examples_with_forward_tilt": [
+          {
+            "lens_height_m": 0.32,
+            "forward_tilt_from_vertical_down_deg": 10.0,
+            "ground_center_forward_shift_x_m": 0.0564,
+            "center_slant_range_m": 0.3249,
+            "far_corner_slant_range_m": 0.4759,
+            "worst_corner_angle_from_vertical_down_deg": 47.745
+          },
+          {
+            "lens_height_m": 0.35,
+            "forward_tilt_from_vertical_down_deg": 10.0,
+            "ground_center_forward_shift_x_m": 0.0617,
+            "center_slant_range_m": 0.3554,
+            "far_corner_slant_range_m": 0.5205,
+            "worst_corner_angle_from_vertical_down_deg": 47.745
+          }
+        ],
+        "boundary_note": "0°下视且h≤0.35 m时最远角点斜距<0.50 m；若h=0.35 m同时前倾10°，最远角点约0.521 m，超出0.50 m上限。若必须满足全视场≤0.50 m且前倾10°，请把镜头高度限制在约0.336 m以下（推荐标称0.32 m），或减小前倾角。"
+      }
+    }
+  },
+  "other_sensors": {
+    "lidar": {
+      "id": "LiDAR",
+      "count": 1,
+      "counted_as_camera": false,
+      "decision": "保留；不占用2个相机模块名额",
+      "note": "本文件只给相机标称参数；LiDAR的具体型号、位置与外参不在本次标定范围。"
+    }
+  },
+  "verification_boundary": [
+    "这是设计标称基线，不是实测标定：fx/fy/cx/cy由名义FOV+640×480计算，k1..k3=0是设计零基线。",
+    "需在真实相机模组/镜头选定后做棋盘格内参+畸变标定，并在R2总装完成后测外参（腕部随臂、下视相对车体/地面）。",
+    "R2下视相机的设计安装位置已按总装定为x=+545 mm、z=0、y=320 mm；模型光轴竖直向下（前倾0°），待实物标定后回填最终外参。",
+    "FOV/分辨率/像素格式按团队口径锁定；实际模组若不同，先更新本文件再用于识别/坐标换算。"
+  ]
+}

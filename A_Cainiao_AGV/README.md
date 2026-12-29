@@ -1,4 +1,4 @@
-# 项目B｜成员A（结构与机构）—— AGV-A03 伸缩夹爪抓取式 + A03-R 重载关节臂抓取式 + AGV-A04 高料箱升降与前伸定位变体
+# 项目B｜成员A（结构与机构）—— AGV-A03 伸缩夹爪抓取式 + A03-R 重载关节臂 + A03-R2 概念落地 + AGV-A04 变体
 
 > **范围**：只完成A｜结构与机构：场景抽象、机器人外形/质量/载荷约束、二维栅格地图与安全膨胀、SolidWorks结构、伸缩/夹爪抓取与升降展开Motion。  
 > **不包含**：B的传感/扰动/驱动执行器、C的跟踪控制/状态机、D的A*/视觉识别。  
@@ -43,6 +43,34 @@
 - [收拢闭爪近景](outputs/solidworks_ref/previews/a03r_closeup_mid.png) · [展开高位近景](outputs/solidworks_ref/previews/a03r_closeup_final.png)
 - [A03-R SolidWorks总装](outputs/solidworks_ref/AGV_Cainiao_A03R.SLDASM) · [STEP](outputs/solidworks_ref/AGV_Cainiao_A03R.step) · [Motion GIF](outputs/solidworks_ref/AGV_A03R_Motion_Demo.gif) · [Motion报告](outputs/solidworks_ref/motion_report.json)
 - [A03-R说明文档](docs/AGV-A03R_重载关节臂抓取式说明.md)
+
+## AGV-A03-R2 已按概念图建模并臂后移90 mm（2026-12-29，当前最新概念落地）
+
+按用户确认的概念图完成SolidWorks R2建模：**货箱落机器人自己的前甲板货台**（带低挡边橙色围挡）、**新做掌座+直指平行两指**（圆角指尖+橙色胶垫、保持开启）、**取消前向相机改成车头前缘下方下视相机**。高花纹宽胎四轮、宽低底盘、粗圆筒关节臂、腕部相机头光学件保留。随后按用户追加确认：**转台/两段臂/腕部相机头/两指整体后移90 mm，货台扩大到400×320 mm，现有包裹随夹爪中心后移，前端留出更多包裹空间**。旧A03-R继续保留；R2目录为`outputs/solidworks_r2/`。
+
+- **几何实测**：12类零件/15顶层组件/12配合；臂后移90 mm后腕轴**(305,2250,0) mm**，夹爪中心x=355 mm正对货箱中心；整机最高**2368.08 mm**；货箱底面**y=505 mm**坐在自己货台上，不再吊在爪下；货箱仍260×220×160 mm，bbox x=225..485、y=505..666。
+- **货台与预留空间**：新货台x=210..610、z=±160，平面**400×320 mm**；货箱后移到x=225..485，前端留约115×300 mm空余区（货台围挡内单箱最大约380×300 mm）。因转台后移，原左后开放计算板移到右后侧；LiDAR与车头下视相机位置不变。
+- **夹爪**：新掌座440×52 mm圆角横梁（橙色长槽+绿色状态灯）；两指各255 mm、直指收尖、圆角指尖、内侧橙色胶垫，开口保持380 mm。
+- **相机**：锁死2个相机模块——腕部`WristCameraHead`（R2主镜头(462,2105,48) mm，读AGV-BIN-/RACK-）+ `DownCamera`（x=545 mm,z=0，光轴竖直向下，光学参考高0.32 m，读LMK-）；原前向相机删除；LiDAR保留、不计入相机。
+- **边界**：R2主模型保存为概念姿态（高位展开、货上车、夹爪开启）的**静态总装**，本轮未建Motion算例；货箱Lock在货台，无接触/承载/重力求解；相机FOV/内参为设计标称，不是实测标定。
+
+**R2模型与图入口**：
+
+- [R2总览实拍](outputs/A03R2_overview.png) · [R2细节实拍](outputs/A03R2_detail.png) · [R2说明文档](docs/AGV-A03R2_概念落地说明.md)
+- [R2 SolidWorks总装](outputs/solidworks_r2/AGV_Cainiao_A03R2.SLDASM) · [STEP](outputs/solidworks_r2/AGV_Cainiao_A03R2.step)
+- [R2相机标称参数JSON](parameters_A03R2_cameras.json) · [腕部/下视两套参数对照](docs/AGV-A03R2_相机标称参数_腕部与下视.md)
+
+**相机口径锁死为2个模块**：
+
+- **腕部相机 WristCameraHead（随臂，不动）**：读货物 `AGV-BIN-` 与货架 `RACK-`；主镜头按 `z=+48 mm` 侧镜头，640×480/BGR8，HFOV 80°。
+- **车头下视相机（原车头前向相机改为下视）**：装车头前缘下方、`z=0`，模型光轴垂直向下（允许前倾0–10°），光学参考点高0.32 m（前玻璃0.30 m），读地面 `LMK-`；640×480/BGR8，HFOV 70°。
+- **LiDAR保留但不算相机**，不占这2个模块名额。
+- 参数为**设计标称基线，不是实测标定**：内参由名义FOV+分辨率按理想针孔计算，畸变系数为零基线；实物模组到位后需棋盘格标定。R2模型下视位置已定为x=+545 mm、z=0、y=320 mm，前倾0°；实物标定后更新外参。
+
+**R2概念与相机参数入口**：
+
+- [R2概念合成图（确认稿）](outputs/A03R2_概念合成草稿.png) · [参考图直接合成版](outputs/A03R2_概念参考图修改版.png)
+- [R2相机标称参数JSON](parameters_A03R2_cameras.json) · [腕部/下视两套参数对照说明](docs/AGV-A03R2_相机标称参数_腕部与下视.md)
 
 ## 新增变体：AGV-A04 高料箱升降与前伸定位移动机器人（缩比教学版）
 
@@ -204,7 +232,7 @@ python scripts/build_docx_report.py              # DOCX；PDF用Office转换
 - 地图基线与6组六层货架不变，`map_inflate(map,R)`名称/语义未变；50×40/R=2/0.20 m仍为扩展型基线，若B/C/D尚按旧20×20/R=1冻结，需全组评审统一。
 - **机器人从AGV-A02两轮差速+脚轮改为AGV-A03四轮麦克纳姆全向**；轮距0.35 m、轴距0.37 m、轮径约0.122 m、轮宽约0.068 m，控制/里程计/底盘接口需要B/C/D同步更新。
 - A03当前为：三级升降0.9 m + 关节臂0.3/0.27 m + 腕部两节伸缩120 mm + 独立夹爪（开口164→100 mm）+ 腕部相机；货物140×90×100 mm。旧`WristGripper`固定夹爪已撤销，拆为`WristBoomBase/TelescopeStage1/TelescopeStage2/GripperCarriage/GripperJaw_R/GripperJaw_L`等运动件；旧`lift_stroke/forward_reach/telescopic_stages`等字段只保留历史语义，新伸缩字段以`wrist_to_grasp_center_*`、`telescope_stroke`、`jaw_stroke_m`为准。旧方案B完整归档在`D:\zuoye\_archive_A_Cainiao_AGV_SchemeB_Classic`，对比用PDF在`docs/legacy_schemeB/`。
-- Git：用Git跟踪整个交付目录即可（当前约79 MB、294个文件，含A03抓取式主模型、A03-R重载关节臂抓取式、A04变体、Motion帧与图、说明文档和历史基础版）。移动目录时保留`outputs/solidworks/parts/`或`outputs/solidworks_ref/parts/`与对应总装的相对位置；异机引用丢失先看对应版本的STEP。
+- Git：用Git跟踪整个交付目录即可（当前约94 MB、351个文件，含A03抓取式主模型、A03-R重载关节臂、A03-R2概念落地、A04变体、Motion帧与图、说明文档和历史基础版）。移动目录时保留各版本`parts/`与对应总装的相对位置；异机引用丢失先看对应版本的STEP。
 
 ## 诚实边界
 

@@ -1,0 +1,50 @@
+[
+  {
+    "name": "TurretBase_Lock",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "J2_Shoulder_Cylindrical",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "J2_Shoulder_Axial",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "J3_Elbow_Cylindrical",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "J3_Elbow_Axial",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "J4_Wrist_Cylindrical",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "J4_Wrist_Axial",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "CleanFinger_R_PalmLock",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "CleanFinger_L_PalmLock",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "CargoPlatform_Lock",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "BigParcel_OnDeck",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "DownCamera_OnDeckLip",
+    "type": "<COMObject <unknown>>"
+  }
+]
