@@ -1,0 +1,158 @@
+"""C 控制模块：AGV-A03-R2 改装方案端到端验证入口（PyCharm 右键直接运行）。
+
+使用 A 的官方世界坐标地图 config/a03_map_raw.json（经 D 的唯一换算入口
+modules/d_a03_planning.load_world_map 读取），在 A03 主线接口与冻结参数基础上落实：
+1. 低重心载货姿态门控（臂收拢待命、双爪张开、货物平放内嵌货架板、LiDAR 无遮挡）；
+2. 下挂抓爪 255→185 mm 净空改善与满载 33 kg / 0.30 m/s² 限幅；
+3. A03 展开作业安全门控与移动行人动态避障（安全停等 + 局部重规划）；
+4. 终点朝北（世界坐标 +π/2 rad）与位置/航向收敛可视化。
+
+输出证据与可视化：
+- outputs/a03_r2_mission.json            任务结果 + 姿态门控 + 行人避障统计
+- outputs/controller_a03_r2_result.png   R2 载货姿态与收敛曲线综合可视化
+"""
+import csv
+import json
+import math
+import sys
+from functools import partial
+from pathlib import Path as _FsPath
+
+try:
+    from .map_model import map_inflate
+    from .astar import astar_plan
+    from .contracts import cell_to_pose
+    from .controller_a03 import (
+        A03_SPEC, a03_avoidance_config, check_deploy_safety,
+        track_result_to_mecanum,
+    )
+    from .controller_a03_r2 import (
+        A03R2_SPEC, CargoStowState, check_cargo_stow, gripper_clearance,
+        r2_compare_table, r2_motion_guard, r2_params,
+    )
+    from .d_a03_planning import START, GOAL, load_world_map
+    from .pedestrian_avoidance import Pedestrian
+    from .simulation import run_mission
+    from .controller_visualization import render_a03_r2_result
+except ImportError:  # PyCharm 直接右键运行时无父包，回退为绝对导入
+    sys.path.insert(0, str(_FsPath(__file__).resolve().parent.parent))
+    from modules.map_model import map_inflate
+    from modules.astar import astar_plan
+    from modules.contracts import cell_to_pose
+    from modules.controller_a03 import (
+        A03_SPEC, a03_avoidance_config, check_deploy_safety,
+        track_result_to_mecanum,
+    )
+    from modules.controller_a03_r2 import (
+        A03R2_SPEC, CargoStowState, check_cargo_stow, gripper_clearance,
+        r2_compare_table, r2_motion_guard, r2_params,
+    )
+    from modules.d_a03_planning import START, GOAL, load_world_map
+    from modules.pedestrian_avoidance import Pedestrian
+    from modules.simulation import run_mission
+    from modules.controller_visualization import render_a03_r2_result
+
+
+def r2_default_pedestrians():
+    """A03 主通道两名巡逻行人（世界坐标，与 A03 图像坐标 y 翻转后一致）。"""
+    return [
+        Pedestrian("P1", ((3, 10), (46, 10)), speed_mps=0.22, radius_m=0.12,
+                   phase_s=16.0, mode="pingpong", yield_brake_only=True),
+        Pedestrian("P2", ((3, 22), (46, 22)), speed_mps=0.18, radius_m=0.12,
+                   phase_s=1.0, mode="pingpong"),
+    ]
+
+
+def run_a03_r2_mission(pedestrians=None, config=None, out_dir=None,
+                       spec=A03R2_SPEC, draw=True):
+    """运行 AGV-A03-R2 端到端任务，写出证据与可视化，返回 (result, metrics)。"""
+    root = _FsPath(__file__).resolve().parent.parent
+    out = _FsPath(out_dir) if out_dir else root / "outputs"
+    out.mkdir(parents=True, exist_ok=True)
+    params = r2_params(spec)
+    grid, _ = load_world_map()  # 官方 A 地图，世界坐标（+y 向上）
+    inflated = map_inflate(grid, spec.inflation_radius_cells)
+    start, goal = START, GOAL
+    qr = root / "data" / "qr_dataset" / "base.png"
+    if not qr.is_file():
+        raise FileNotFoundError(f"未找到标准二维码：{qr}")
+
+    peds = pedestrians if pedestrians is not None else r2_default_pedestrians()
+    cfg = config or a03_avoidance_config(A03_SPEC)
+    deploy_checker = partial(check_deploy_safety, spec=A03_SPEC,
+                             goal_theta_rad=spec.goal_theta_rad)
+
+    def cargo_stow_checker(v_mps, accel_mps2):
+        return check_cargo_stow(
+            CargoStowState(speed_mps=v_mps, accel_mps2=accel_mps2), spec)
+
+    result = run_mission(
+        grid, start, goal, str(qr), params,
+        goal_theta_rad=spec.goal_theta_rad,
+        pedestrians=peds, avoidance_config=cfg,
+        arm_enabled=True, deploy_checker=deploy_checker,
+        accel_limit_mps2=spec.design_accel_mps2,
+        motion_validator=partial(r2_motion_guard, dt_s=spec.dt_s, spec=spec),
+        cargo_stow_checker=cargo_stow_checker,
+    )
+    result["a03_r2"] = {
+        "goal_theta_rad": spec.goal_theta_rad,
+        "map_source": "config/a03_map_raw.json（A 官方地图，经 d_a03_planning.load_world_map 翻转）",
+        "start_world": list(start), "goal_world": list(goal),
+        "cargo_stow": result.get("cargo_stow_check"),
+        "deploy_check": result.get("deploy_check"),
+        "gripper_clearance": gripper_clearance(spec),
+        "compare": [
+            {"item": a, "a03_r": b, "a03_r2": c, "reason": d}
+            for a, b, c, d in r2_compare_table(spec)
+        ],
+        "wheels_sample": [
+            {"time_s": round(row["time_s"], 2),
+             **{k: round(v, 4) for k, v in track_result_to_mecanum(
+                 row["v_mps"], row["omega_radps"], A03_SPEC).items()}}
+            for row in result["track"][::20]
+        ],
+    }
+    (out / "a03_r2_mission.json").write_text(
+        json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    if result.get("avoidance", {}).get("steps"):
+        with (out / "a03_r2_avoidance_log.csv").open("w", encoding="utf-8", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=list(result["avoidance"]["steps"][0]))
+            writer.writeheader()
+            writer.writerows(result["avoidance"]["steps"])
+
+    metrics = None
+    if draw:
+        metrics = render_a03_r2_result(
+            result, out / "controller_a03_r2_result.png",
+            grid=grid, inflated=inflated, params=params,
+            start=start, goal=goal, spec=spec, cfg=cfg,
+        )
+    return result, metrics
+
+
+if __name__ == "__main__":
+    """PyCharm 直接运行：A03-R2 载货姿态 + 展开门控 + 动态避障端到端验证。"""
+    result, metrics = run_a03_r2_mission()
+    stats = result["avoidance"]["stats"]
+    stow = result["cargo_stow_check"]
+    deploy = result["deploy_check"]
+    last = result["track"][-1]
+    goal_pose = cell_to_pose(GOAL, A03R2_SPEC.resolution_m)
+    pos_err = math.hypot(last["x_m"] - goal_pose.x_m, last["y_m"] - goal_pose.y_m)
+    head_err = math.degrees(abs((last["theta_rad"] - A03R2_SPEC.goal_theta_rad + math.pi)
+                                % (2 * math.pi) - math.pi))
+    print(f"任务终态={result['state']}  轨迹步数={len(result['track'])}  "
+          f"耗时={stats['total_time_s']:.2f}s  碰撞={stats['total_collisions']}")
+    print(f"最小行人距={stats['min_pedestrian_distance_m']} m  "
+          f"安全停等={stats['wait_time_s']:.2f}s  局部重规划={stats['replan_count']} 次")
+    print(f"载货姿态门控：ok={stow['ok']}  {stow['reason']}")
+    print(f"展开门控：safe={deploy['safe']}  {deploy['reason']}")
+    print(f"终点位置误差={pos_err:.4f} m（≤0.10）  航向误差={head_err:.3f}°（≤5°）")
+    if metrics:
+        print(f"可视化：{metrics['image']}  判定={'PASS' if metrics['ok'] else 'FAIL'}")
+    assert result["state"] == "DONE", "A03-R2 动态场景下未完成任务"
+    assert stats["total_collisions"] == 0, "A03-R2 动态避障出现碰撞"
+    assert stow["ok"], "A03-R2 载货姿态门控未通过"
+    assert deploy["safe"], "A03-R2 展开作业安全门控未通过"
+    assert pos_err <= 0.10 and head_err <= 5.0, "A03-R2 终点对接精度未达标"

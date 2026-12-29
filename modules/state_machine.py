@@ -17,7 +17,8 @@ def next_state(state: State, *, path_found: bool = False,
                arrived: bool = False, qr_success: bool = False,
                retries: int = 0, max_retries: int = 3,
                timeout: bool = False,
-               arm_enabled: bool = False, deploy_safe: bool = False) -> State:
+               arm_enabled: bool = False, deploy_safe: bool = False,
+               cargo_stow_ready: bool = True) -> State:
     """纯状态转换。重试次数为已失败次数，超时进入安全停车。
 
     arm_enabled=False 时完全保持 D4 冻结的六状态成功流；
@@ -41,7 +42,7 @@ def next_state(state: State, *, path_found: bool = False,
     if state == State.ARM_DEPLOY:
         return State.DROP if deploy_safe else State.SAFE_STOP
     if state == State.DROP:
-        return State.DONE
+        return State.DONE if cargo_stow_ready else State.SAFE_STOP
     raise ValueError("未知状态")
 
 
@@ -85,3 +86,8 @@ if __name__ == "__main__":
         print(f"A03 {state.value} -> {nxt.value}")
     assert next_state(State.ARM_DEPLOY, arm_enabled=True, deploy_safe=False) == State.SAFE_STOP
     print("AGV-A03 展开门控自检通过：安全放行 DROP、不安全 SAFE_STOP")
+
+    # AGV-A03-R2 载货行驶姿态门控自检（默认开启，不改变既有成功流）
+    assert next_state(State.DROP, cargo_stow_ready=True) == State.DONE
+    assert next_state(State.DROP, cargo_stow_ready=False) == State.SAFE_STOP
+    print("AGV-A03-R2 载货姿态门控自检通过：姿态就绪放行 DONE、未就绪 SAFE_STOP")

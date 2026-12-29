@@ -859,6 +859,206 @@ def render_a03_result(result, out_png, grid=None, inflated=None, params=None,
     }
 
 
+def render_a03_r2_result(result, out_png, grid=None, inflated=None, params=None,
+                         start=None, goal=None, spec=None, cfg=None):
+    """AGV-A03-R2 改装方案综合可视化：官方地图 + 位置/航向收敛 + 载货姿态门控 + 改装对照。"""
+    from modules.controller_a03 import (
+        A03_SPEC, a03_avoidance_config, deploy_zone_samples, track_result_to_mecanum,
+    )
+    from modules.controller_a03_r2 import A03R2_SPEC, r2_compare_table, r2_params
+
+    spec = spec or A03R2_SPEC
+    params = params or r2_params(spec)
+    inflated = inflated if inflated is not None else grid
+    cfg = cfg or a03_avoidance_config(A03_SPEC)
+    track = result["track"]
+    logs = result["logs"]
+    avoidance = result.get("avoidance", {})
+    stats = avoidance.get("stats", {})
+    deploy = result.get("deploy_check", {})
+    stow = result.get("cargo_stow_check", {})
+    res = params["resolution_m"]
+    path = result.get("path", [])
+
+    W, H = 1800, 1440
+    img = Image.new("RGB", (W, H), _BG)
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([0, 0, W, 88], fill=(30, 58, 95))
+    _text(draw, (28, 15), "AGV-A03-R2 改装方案 · 低重心载货姿态与收敛验证", 27, _CARD, True)
+    _text(draw, (28, 55),
+          "货物平放内嵌货架板(260×220 mm) · 下挂爪255→185 mm · 臂收拢待命双爪张开 · 官方世界坐标地图",
+          13, (203, 213, 225))
+    _text(draw, (W - 28, 34), "C 控制模块 · 方案示意，尚未重建三维模型", 14, (203, 213, 225), anchor="rm")
+
+    last = track[-1] if track else {"x_m": 0.0, "y_m": 0.0, "theta_rad": 0.0}
+    goal_pose = cell_to_pose(goal, res)
+    pos_err = math.hypot(last["x_m"] - goal_pose.x_m, last["y_m"] - goal_pose.y_m)
+    head_err = math.degrees(abs(_wrap_angle(last["theta_rad"] - spec.goal_theta_rad)))
+    collisions = sum(1 for row in track if row["collision"])
+    ok = (result["state"] == "DONE" and collisions == 0 and pos_err <= 0.10
+          and head_err <= 5.0 and bool(deploy.get("safe")) and bool(stow.get("ok")))
+
+    cards = [
+        ("任务终态", result["state"], "DONE 达标", _TOL if ok else _ERR_POS),
+        ("到位精度", f"{pos_err:.4f} m / {head_err:.2f}°", "≤0.10 m / ≤5°", _TRACK),
+        ("动态碰撞", str(collisions), "行人 + 静态均 0", _TOL if collisions == 0 else _ERR_POS),
+        ("最小行人距", f"{stats.get('min_pedestrian_distance_m', '-')} m",
+         f"停等 {stats.get('wait_time_s', 0):.2f}s · 重规划 {stats.get('replan_count', 0)} 次", _OMEGA),
+        ("载货姿态门控", "允许行驶" if stow.get("ok") else "禁止/SAFE_STOP",
+         "臂收拢 · 双爪张开 · 货物在槽", _VEL if stow.get("ok") else _ERR_POS),
+        ("展开作业门控", "允许展开" if deploy.get("safe") else "禁止/SAFE_STOP",
+         "停稳 + 作业区前方无人", _VEL if deploy.get("safe") else _ERR_POS),
+    ]
+    card_w = (W - 40 - 5 * 12) // 6
+    for i, (label, value, sub, color) in enumerate(cards):
+        cx = 20 + i * (card_w + 12)
+        draw.rounded_rectangle([cx, 102, cx + card_w, 212], radius=10, fill=_CARD,
+                               outline=_BORDER, width=1)
+        draw.rectangle([cx, 102, cx + card_w, 107], fill=color)
+        _text(draw, (cx + 14, 116), label, 12, _SUB, True)
+        _text(draw, (cx + 14, 140), value, 18, color, True)
+        _text(draw, (cx + 14, 180), sub, 11, _SUB)
+
+    # ① 官方世界坐标地图 + 路径/轨迹/行人/展开区
+    x, y, w, h = _panel(draw, (20, 226, 900, 620),
+                        "① 50×40 官方地图 · 低重心载货行驶与展开区",
+                        "橙=规划路径  蓝=实际轨迹  紫=行人  橙框=展开前伸作业区")
+    gh, gw = len(grid), len(grid[0])
+    cell = max(8, min((w - 16) // gw, (h - 44) // gh))
+    ox = x + (w - cell * gw) // 2
+    oy = y + (h - 40 - cell * gh) // 2
+
+    def pc(gx, gy):
+        return ox + (gx + 0.5) * cell, oy + (gh - 1 - gy + 0.5) * cell
+
+    def pm(x_m, y_m):
+        return ox + (x_m / res) * cell, oy + (gh - y_m / res) * cell
+
+    for gy in range(gh):
+        for gx in range(gw):
+            x0, y0 = ox + gx * cell, oy + (gh - 1 - gy) * cell
+            color = _OBSTACLE if grid[gy][gx] else (_INFLATE if inflated[gy][gx] else _FREE)
+            draw.rectangle([x0, y0, x0 + cell - 1, y0 + cell - 1], fill=color)
+    if len(path) >= 2:
+        draw.line([pc(*c) for c in path], fill=_PATH, width=2)
+    if len(track) >= 2:
+        draw.line([pm(row["x_m"], row["y_m"]) for row in track], fill=_TRACK, width=3)
+    for history in avoidance.get("pedestrian_tracks", []):
+        if len(history) >= 2:
+            draw.line([pm(row["x_m"], row["y_m"]) for row in history], fill=_OMEGA, width=2)
+        if history:
+            px, py = pm(history[-1]["x_m"], history[-1]["y_m"])
+            draw.ellipse([px - 5, py - 5, px + 5, py + 5], fill=_OMEGA, outline=_CARD, width=1)
+    zone = deploy_zone_samples(goal_pose, A03_SPEC, spec.goal_theta_rad)
+    zx0, zy0 = pm(min(p[0] for p in zone), max(p[1] for p in zone))
+    zx1, zy1 = pm(max(p[0] for p in zone), min(p[1] for p in zone))
+    draw.rectangle([zx0, zy0, zx1, zy1], fill=(254, 215, 170), outline=_PATH, width=2)
+    sx, sy = pc(*start)
+    draw.ellipse([sx - 7, sy - 7, sx + 7, sy + 7], fill=_TRACK, outline=_CARD, width=2)
+    _text(draw, (sx, sy - 14), "S", 13, _TRACK, True, anchor="mb")
+    gx1, gy1 = pc(*goal)
+    draw.ellipse([gx1 - 7, gy1 - 7, gx1 + 7, gy1 + 7], fill=_TOL, outline=_CARD, width=2)
+    _text(draw, (gx1, gy1 - 14), "G", 13, _TOL, True, anchor="mb")
+    r_px = (spec.design_radius_m / res) * cell
+    draw.ellipse([gx1 - r_px, gy1 - r_px, gx1 + r_px, gy1 + r_px], outline=_PATH, width=1)
+    _text(draw, (x + 16, y + h - 26),
+          f"起点{start} 终点{goal}（世界坐标）  R={spec.inflation_radius_cells} 格（{spec.design_radius_m} m）"
+          f"  A* 路径={len(path)} 点  终点朝北 +90°", 11, _SUB)
+
+    ts = [row["time_s"] for row in track]
+    pos_vals = [math.hypot(row["x_m"] - goal_pose.x_m, row["y_m"] - goal_pose.y_m)
+                for row in track]
+    head_vals = [math.degrees(abs(_wrap_angle(row["theta_rad"] - spec.goal_theta_rad)))
+                 for row in track]
+    # ② 位置误差收敛
+    pos_series = [("位置误差", _ERR_POS, pos_vals)]
+    _draw_series_panel(
+        draw, (936, 226, 844, 300), "② 位置误差收敛", "终点格中心 → 到位",
+        ts, pos_series, 0.0, max(0.30, max(pos_vals) * 1.05),
+        tol=0.10, inner=0.05, y_fmt="{:.2f}", unit=" m",
+        tol_label="任务书", inner_label="内控",
+    )
+    # ③ 航向误差收敛
+    head_series = [("航向误差", _ERR_HEAD, head_vals)]
+    _draw_series_panel(
+        draw, (936, 540, 844, 306), "③ 航向误差收敛", "相对终点朝北 +90°（前段东行属正常）",
+        ts, head_series, 0.0, 180.0,
+        tol=5.0, inner=3.0, y_fmt="{:.0f}", unit="°",
+        tol_label="任务书", inner_label="内控",
+    )
+
+    # ④ 四轮麦克纳姆轮速
+    wheel_names = ("FL", "FR", "RL", "RR")
+    wheel_colors = (_TRACK, _WHEEL_R, _VEL, _OMEGA)
+    wheel_vals = {k: [] for k in wheel_names}
+    for row in track:
+        wv = track_result_to_mecanum(row["v_mps"], row["omega_radps"], A03_SPEC)
+        for k in wheel_names:
+            wheel_vals[k].append(wv[k])
+    vmax = max(0.6, max(abs(v) for vals in wheel_vals.values() for v in vals) * 1.15)
+    wheel_series = [(k, c, wheel_vals[k]) for k, c in zip(wheel_names, wheel_colors)]
+    _draw_series_panel(
+        draw, (20, 860, 880, 300), "④ 四轮麦克纳姆轮速（m/s）",
+        "由冻结 Velocity(v, ω) 映射到 FL/FR/RL/RR",
+        ts, wheel_series, -vmax, vmax, y_fmt="{:.2f}", unit="",
+    )
+
+    # ⑤ AGV—行人最小距离
+    steps = avoidance.get("steps", [])
+    dts = [row["time_s"] for row in steps
+           if isinstance(row.get("min_ped_distance_m"), (int, float))]
+    dvals = [row["min_ped_distance_m"] for row in steps
+             if isinstance(row.get("min_ped_distance_m"), (int, float))]
+    safe_limit = spec.design_radius_m + 0.12 + cfg.safety_margin_m
+    dist_series = [("最小距离", _ERR_POS, dvals)]
+    _draw_series_panel(
+        draw, (916, 860, 864, 300), "⑤ AGV—行人最小距离（行驶圆 0.40 m）",
+        f"安全阈值 {safe_limit:.2f} m · 接触 {spec.design_radius_m + 0.12:.2f} m",
+        dts, dist_series, 0.0, max(1.2, safe_limit * 1.8),
+        tol=safe_limit, inner=spec.design_radius_m + 0.12,
+        y_fmt="{:.2f}", unit=" m", tol_label="安全线", inner_label="接触线",
+    )
+
+    # ⑥ 改装对照清单 + 载货姿态门控结论
+    _panel(draw, (20, 1174, 1760, 230),
+           "⑥ A03-R → A03-R2 改装对照与载货姿态门控",
+           "依据成员A改装方案图（方案示意，尚未重建三维模型）")
+    cols = [36, 175, 610, 1220]
+    _text(draw, (cols[0], 1226), "改动项", 12, _INK, True)
+    _text(draw, (cols[1], 1226), "现 A03-R", 12, _INK, True)
+    _text(draw, (cols[2], 1226), "改装后 A03-R2", 12, _INK, True)
+    _text(draw, (cols[3], 1226), "理由", 12, _INK, True)
+    for i, (item, old, new, why) in enumerate(r2_compare_table(spec)):
+        ry = 1256 + i * 32
+        draw.line([(36, ry - 5), (1764, ry - 5)], fill=_BORDER, width=1)
+        _text(draw, (cols[0], ry), item, 11, _PATH, True)
+        _text(draw, (cols[1], ry), old[:34], 11, _SUB)
+        _text(draw, (cols[2], ry), new[:44], 11, _INK)
+        _text(draw, (cols[3], ry), why[:28], 11, _SUB)
+    clr = stow.get("clearance", {})
+    _text(draw, (36, 1382),
+          f"载货姿态门控：{stow.get('reason', '-')}  |  "
+          f"下挂爪 {clr.get('legacy_length_m', 0.255)*1000:.0f}→{clr.get('new_length_m', 0.185)*1000:.0f} mm，"
+          f"爪端 z={clr.get('legacy_tip_z_m', -0.06)*1000:+.0f}→{clr.get('new_tip_z_m', 0.01)*1000:+.0f} mm，"
+          f"改善 {clr.get('clearance_gain_m', 0.07)*1000:.0f} mm；行驶圆保守保持 {spec.design_radius_m} m",
+          11, _SUB)
+
+    _text(draw, (20, 1416),
+          "判定标准：DONE、碰撞0、位置误差≤0.10 m、航向≤5°、载货姿态门控与展开门控均通过；"
+          "软件演示层约束，无机械互锁，不得视作安全认证。图源：outputs/a03_r2_mission.json",
+          11, _SUB)
+    img.save(out_png)
+    return {
+        "state": result["state"], "steps": len(track), "path_len": len(path),
+        "collisions": collisions, "elapsed_s": ts[-1] if ts else 0.0,
+        "position_error_m": pos_err, "heading_error_deg": head_err,
+        "cargo_stow_ok": bool(stow.get("ok")),
+        "deploy_safe": bool(deploy.get("safe")),
+        "min_ped_distance_m": stats.get("min_pedestrian_distance_m"),
+        "ok": ok, "image": str(out_png),
+    }
+
+
 if __name__ == "__main__":
     """PyCharm 直接右键运行：读取/生成最新任务证据并输出两张中文可视化图。"""
     root = _FsPath(__file__).resolve().parent.parent
@@ -908,3 +1108,13 @@ if __name__ == "__main__":
           f"停等={a03_stats['wait_time_s']:.2f}s 重规划={a03_stats['replan_count']} 次 "
           f"展开门控={a03_res['deploy_check']['reason']} 判定={'PASS' if a03['ok'] else 'FAIL'}")
     assert a03["ok"], "AGV-A03 全向底盘与展开门控未达标"
+
+    # AGV-A03-R2 改装方案图：官方地图 + 位置/航向收敛 + 载货姿态门控
+    from modules.controller_a03_r2_mission import run_a03_r2_mission
+    r2_res, r2 = run_a03_r2_mission()
+    r2_stats = r2_res["avoidance"]["stats"]
+    print(f"A03-R2 改装方案图：{r2['image']}")
+    print(f"状态={r2['state']} 碰撞={r2['collisions']} 最小行人距={r2_stats['min_pedestrian_distance_m']} m "
+          f"停等={r2_stats['wait_time_s']:.2f}s 重规划={r2_stats['replan_count']} 次 "
+          f"载货门控={r2_res['cargo_stow_check']['reason']} 判定={'PASS' if r2['ok'] else 'FAIL'}")
+    assert r2["ok"], "AGV-A03-R2 载货姿态与收敛验证未达标"

@@ -40,7 +40,8 @@ except ImportError:  # 在 PyCharm 中直接右键运行本文件时无父包，
 def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
                 pedestrians=None, avoidance_config=None, expected_payload=None,
                 start_pose=None, arm_enabled=False, deploy_checker=None,
-                accel_limit_mps2=None, identify_validator=None, motion_validator=None):
+                accel_limit_mps2=None, identify_validator=None, motion_validator=None,
+                cargo_stow_checker=None):
     """返回状态日志和轨迹。时间为仿真秒数，异常由调用者记录。
 
     pedestrians 可选：传入 Pedestrian 列表后启用移动行人动态避障（安全停等 +
@@ -51,6 +52,8 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
     - accel_limit_mps2 限幅加速度（A03 满载 33 kg 设计 0.30 m/s²）；
     - arm_enabled=True 时增加 ARM_DEPLOY 展开作业安全门控，并在结果中附加 deploy_check；
     三者均默认关闭，不改变 D4 冻结流与既有测试结果。
+    cargo_stow_checker 可选：AGV-A03-R2 低重心载货行驶姿态门控（回调返回
+    (ok, reason, clearance)），不满足时安全停车并在结果中附加 cargo_stow_check。
     """
     res = params["resolution_m"]
     dt = params["dt_s"]
@@ -73,6 +76,7 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
     braking = False
     deploy_check = None
     visual_check = None
+    cargo_stow_check = None
     if pedestrians:
         cfg = avoidance_config or AvoidanceConfig()
         fleet = PedestrianFleet(pedestrians, res, dt, cfg)
@@ -138,6 +142,7 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
             if accel_limit_mps2 is not None:
                 limited_v = limit_acceleration(prev_v, cmd.v_mps, dt, accel_limit_mps2)
                 cmd = Velocity(limited_v, cmd.omega_radps)
+            accel_now = (cmd.v_mps - prev_v) / dt
             prev_v = cmd.v_mps
             last_cmd = cmd
             left, right = velocity_to_wheels(cmd, params["wheel_base_m"])
@@ -149,6 +154,12 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
             if motion_validator is not None:
                 collision = collision or not motion_validator(previous_pose, pose)
             events["timeout"] = collision or events.get("timeout", False) or elapsed >= 180
+            if cargo_stow_checker is not None:
+                stow_ok, stow_reason, stow_detail = cargo_stow_checker(cmd.v_mps, accel_now)
+                cargo_stow_check = {"ok": bool(stow_ok), "reason": stow_reason,
+                                    "clearance": stow_detail}
+                if not stow_ok:
+                    events["timeout"] = True
             track.append({"time_s": elapsed, "x_m": pose.x_m, "y_m": pose.y_m,
                           "theta_rad": pose.theta_rad, "v_mps": cmd.v_mps,
                           "omega_radps": cmd.omega_radps, "left_mps": left,
@@ -191,6 +202,8 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
         out["visual_check"] = visual_check
     if arm_enabled:
         out["deploy_check"] = deploy_check
+    if cargo_stow_checker is not None:
+        out["cargo_stow_check"] = cargo_stow_check
     if dynamic is not None:
         out["avoidance"] = {
             "pedestrians": [{"pid": p.pid, "waypoints": list(p.waypoints),
