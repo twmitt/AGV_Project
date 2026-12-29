@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""把 docs/A_结构与机构设计说明.md 排成便于提交/打印的 DOCX（python-docx）。"""
+"""把当前A03权威说明 docs/AGV-A03_伸缩夹爪抓取式说明.md 排成DOCX（python-docx）。"""
 from __future__ import annotations
 import re, sys
 from pathlib import Path
@@ -12,8 +12,8 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 
 ROOT = Path(__file__).resolve().parents[1]
-MD = ROOT / "docs" / "A_结构与机构设计说明.md"
-OUT = ROOT / "docs" / "项目B_成员A_结构与机构设计说明.docx"
+MD = ROOT / "docs" / "AGV-A03_伸缩夹爪抓取式说明.md"
+OUT = ROOT / "docs" / "项目B_成员A_AGV-A03伸缩夹爪抓取式说明.docx"
 INK = RGBColor(0x13, 0x22, 0x35); BLUE = RGBColor(0x1D, 0x5D, 0xA8); MUTED = RGBColor(0x60, 0x70, 0x86); ORANGE = RGBColor(0xC6, 0x6A, 0x12)
 
 
@@ -96,7 +96,7 @@ def build():
     sec = doc.sections[0]
     sec.page_width = Cm(21.0); sec.page_height = Cm(29.7)
     sec.left_margin = sec.right_margin = Cm(2.0); sec.top_margin = Cm(1.8); sec.bottom_margin = Cm(1.7)
-    footer_text(sec, "项目B · 成员A｜结构与机构 · 校园菜鸟驿站关节臂移动操作机器人（AGV-A03）")
+    footer_text(sec, "项目B · 成员A｜结构与机构 · AGV-A03 伸缩夹爪抓取式移动操作机器人")
     normal = doc.styles["Normal"]
     normal.font.name = "微软雅黑"; normal.font.size = Pt(10.5)
     normal._element.rPr.rFonts.set(qn("w:eastAsia"), "微软雅黑")
@@ -110,9 +110,9 @@ def build():
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.LEFT
     r = p.add_run("项目B ｜ 成员A · 结构与机构"); r.font.size = Pt(12); r.bold = True; r.font.color.rgb = BLUE; set_cn_font(r)
     p.paragraph_format.space_after = Pt(2)
-    p = doc.add_paragraph(); r = p.add_run("校园菜鸟驿站 · 关节臂移动操作机器人"); r.font.size = Pt(23); r.bold = True; r.font.color.rgb = INK; set_cn_font(r)
+    p = doc.add_paragraph(); r = p.add_run("校园菜鸟驿站 · 伸缩夹爪抓取式机器人"); r.font.size = Pt(22); r.bold = True; r.font.color.rgb = INK; set_cn_font(r)
     p.paragraph_format.space_after = Pt(2)
-    p = doc.add_paragraph(); r = p.add_run("AGV-A03 结构与机构设计说明｜现代改型"); r.font.size = Pt(15); r.bold = True; r.font.color.rgb = ORANGE; set_cn_font(r)
+    p = doc.add_paragraph(); r = p.add_run("AGV-A03 伸缩夹爪抓取式结构与机构说明｜三级升降 + 腕部两节伸缩 + 独立夹爪 + 腕部相机"); r.font.size = Pt(15); r.bold = True; r.font.color.rgb = ORANGE; set_cn_font(r)
     bottom_border(p, "F28A25", "14"); p.paragraph_format.space_after = Pt(10)
 
     i = 0
@@ -145,7 +145,7 @@ def build():
         # 图片
         m = re.match(r"!\[(.*?)\]\((.*?)\)", line.strip())
         if m:
-            alt, rel = m.group(1), m.group(2); imgp = (MD.parent / rel).resolve()
+            alt, rel = m.group(1), m.group(2).strip().strip("<>"); imgp = (MD.parent / rel).resolve()
             if imgp.exists():
                 p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER; p.paragraph_format.space_before = Pt(4); p.paragraph_format.space_after = Pt(1); p.paragraph_format.keep_with_next = True
                 p.add_run().add_picture(str(imgp), width=Cm(16.6))
@@ -184,9 +184,9 @@ def build():
         p = doc.add_paragraph(); p.paragraph_format.first_line_indent = Cm(0.0)
         add_inline(p, " ".join(buf))
 
-    doc.core_properties.title = "项目B 成员A 结构与机构设计说明｜AGV-A03关节臂移动操作机器人"
+    doc.core_properties.title = "项目B 成员A 结构与机构设计说明｜AGV-A03伸缩夹爪抓取式移动操作机器人"
     doc.core_properties.author = "成员A｜结构与机构"
-    doc.core_properties.subject = "A部分：场景抽象、AGV-A03关节臂结构/载荷、栅格地图与膨胀、SolidWorks转动关节Motion"
+    doc.core_properties.subject = "A部分：AGV-A03伸缩夹爪抓取式结构/载荷、相机安装、SolidWorks 10马达Motion与地图基线"
     OUT.parent.mkdir(parents=True, exist_ok=True)
     doc.save(OUT)
     print(OUT, OUT.stat().st_size)

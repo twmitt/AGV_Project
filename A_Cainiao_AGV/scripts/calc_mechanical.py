@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""成员A｜AGV-A03 升降躯干+关节臂移动操作机器人：质量/质心、全向驱动、关节/升降初算。
+"""成员A｜AGV-A03 伸缩夹爪抓取式移动操作机器人：质量/质心、全向驱动、关节/升降/夹持初算。
 
 质量、质心和摩擦/附着系数为方案阶段假设，不是 SolidWorks 材料密度积分或样机称重。
 输出：outputs/mechanical_design.json，outputs/mechanical_design.txt
@@ -23,7 +23,8 @@ g = 9.81
 P2 = tuple(arm["shoulder_pivot_xy_m"])
 L2 = arm["link_lengths_m"]["shoulder_to_elbow"]
 L3 = arm["link_lengths_m"]["elbow_to_wrist"]
-L4 = arm["link_lengths_m"]["wrist_to_tool"]
+L4 = arm["link_lengths_m"]["wrist_to_grasp_center_retracted"]
+L4_EXT = arm["link_lengths_m"]["wrist_to_grasp_center_extended"]
 
 
 def fk(angles_deg, shoulder_y):
@@ -43,7 +44,8 @@ def arm_points(angles_deg, with_payload, lift_m):
         ("arm_turret", mb["arm_turret"], 0.035, f["shoulder"][1] - 0.024),
         ("upper_arm", mb["upper_arm"], (f["shoulder"][0] + f["elbow"][0]) / 2.0, (f["shoulder"][1] + f["elbow"][1]) / 2.0),
         ("forearm", mb["forearm"], (f["elbow"][0] + f["wrist"][0]) / 2.0, (f["elbow"][1] + f["wrist"][1]) / 2.0),
-        ("wrist_gripper", mb["wrist_gripper"], f["wrist"][0] + 0.08 * math.cos(th4), f["wrist"][1] + 0.08 * math.sin(th4)),
+        # 腕部现在包含根座、两节伸缩与夹爪；质心沿工具方向取0.12 m的预算估计（不是称重）。
+        ("wrist_gripper", mb["wrist_gripper"], f["wrist"][0] + 0.12 * math.cos(th4), f["wrist"][1] + 0.12 * math.sin(th4)),
     ]
     if with_payload:
         items.append(("payload", mb["payload"], f["tool"][0], f["tool"][1]))
@@ -133,22 +135,27 @@ drive = {
     "note": "麦轮四轮全向运动学、滚子滑移、横移/原地转向和地面适应性未建模；附着估算只作量级检查。",
 }
 
-# ---- 关节扭矩最不利静载包络（臂完全水平前伸） ----
+# ---- 关节扭矩最不利静载包络（臂完全水平前伸，腕部伸缩全伸0.324 m） ----
 forces = {
-    "shoulder_static_full_horizontal_Nm": round((mb["upper_arm"] * L2 / 2 + mb["forearm"] * (L2 + L3 / 2) + mb["wrist_gripper"] * (L2 + L3 + 0.08) + mb["payload"] * (L2 + L3 + L4)) * g, 3),
-    "elbow_static_full_horizontal_Nm": round((mb["forearm"] * L3 / 2 + mb["wrist_gripper"] * (L3 + 0.08) + mb["payload"] * (L3 + L4)) * g, 3),
-    "wrist_static_full_horizontal_Nm": round((mb["wrist_gripper"] * 0.08 + mb["payload"] * L4) * g, 3),
+    "shoulder_static_full_horizontal_Nm": round((mb["upper_arm"] * L2 / 2 + mb["forearm"] * (L2 + L3 / 2) + mb["wrist_gripper"] * (L2 + L3 + 0.12) + mb["payload"] * (L2 + L3 + L4_EXT)) * g, 3),
+    "elbow_static_full_horizontal_Nm": round((mb["forearm"] * L3 / 2 + mb["wrist_gripper"] * (L3 + 0.12) + mb["payload"] * (L3 + L4_EXT)) * g, 3),
+    "wrist_static_full_horizontal_Nm": round((mb["wrist_gripper"] * 0.12 + mb["payload"] * L4_EXT) * g, 3),
 }
 sf_joint = 1.5
 armcalc = {
     "arm_total_mass_kg": round(sum(mb[k] for k in ("arm_turret", "upper_arm", "forearm", "wrist_gripper")), 3),
-    "payload_kg": mb["payload"], "link_lengths_m": [L2, L3, L4], "max_tool_radius_m": round(L2 + L3 + L4, 3),
-    "worst_case_assumption": "肩、肘、腕三段均水平前伸；只算重力静载与1.5倍系数，不含加速度、冲击、摩擦、线束和偏载",
+    "payload_kg": mb["payload"], "link_lengths_m": [L2, L3, L4], "grasp_center_retracted_radius_m": round(L2 + L3 + L4, 3),
+    "grasp_center_extended_radius_m": round(L2 + L3 + L4_EXT, 3),
+    "wrist_to_grasp_center_retracted_m": L4, "wrist_to_grasp_center_extended_m": L4_EXT,
+    "worst_case_assumption": "肩、肘、腕三段水平、腕部伸缩全伸(0.324 m)；只算重力静载与1.5倍系数，不含加速度、冲击、摩擦、线束和偏载；wrist_gripper质心取腕前0.12 m的预算",
     "joints": forces,
     "design_static_torque_1p5_Nm": {k.replace("_static", "_design_1p5"): round(v * sf_joint, 2) for k, v in forces.items()},
-    "gripper": {"opening_m": arm["gripper_opening_m"], "assumed_friction": 0.5, "holding_sf": 1.5,
+    "gripper": {"opening_m": arm["gripper_opening_m"], "open_span_m": arm["gripper_open_span_m"],
+                "closed_span_m": arm["gripper_closed_span_m"], "jaw_stroke_m": arm["jaw_stroke_m"],
+                "assumed_friction": 0.5, "holding_sf": 1.5,
                 "required_normal_each_jaw_N": round(mb["payload"] * g * 1.5 / (2 * 0.5), 2)},
-    "note": "3kg×0.73m级伸展时肩静载约42N·m、1.5倍为63N·m；常见20kg·cm舵机仅约2N·m，不能直接照搬照片中的小舵机承载3kg。关节驱动器、保持制动与刚度尚未选型/验证。",
+    "note": "3kg载荷在腕部伸缩全伸时等效半径0.894 m，肩静载约%.1f N·m、1.5倍约%.1f N·m；腕部夹持力和伸缩机构载荷未验证。常见20 kg·cm舵机不能照搬来承载3 kg，关节/夹爪/伸缩驱动器与保持制动尚未选型/校核。" % (
+        forces["shoulder_static_full_horizontal_Nm"], forces["shoulder_static_full_horizontal_Nm"] * sf_joint),
 }
 
 # ---- 一体式三级升降：行程/速度/轴向载荷量级预算 ----
@@ -167,18 +174,22 @@ liftcalc = {
     "equiv_axial_static_load_N": round(lift_F, 2),
     "ideal_mechanical_power_W": round(lift_F * lift_speed, 2),
     "drive_input_power_assumed_W": round(lift_F * lift_speed / eta_lift, 2),
-    "assumed_screw_efficiency": eta_lift,
+    "assumed_lift_transmission_efficiency": eta_lift,
     "top_shelf_tool_target_xy_m": r["top_shelf_tool_target_xy_m"],
     "top_shelf_layer_m": r["top_shelf_layer_m"],
     "parcel_half_height_assumption_m": r["parcel_half_height_assumption_m"],
-    "note": "等效质量按臂+载荷+半套升降总成估计；Stage1实际承载下游更多，3台马达同时动作。功率只作量级预算；滚珠丝杠导程/临界转速/保持制动/背隙/冲击/电机温升/自锁均未选型验证，不能据此宣称可实机承载。",
+    "note": "等效质量按臂+载荷+半套升降总成估计；Stage1实际承载下游更多，3台马达同时动作。功率只作量级预算；直线副传动形式（如电动推杆/丝杠）、保持制动、背隙、冲击、电机温升均未选型验证，不能据此宣称可实机承载。",
 }
 reach = {
     "shoulder_stowed_xy_m": [P2[0], P2[1]],
     "shoulder_full_lift_xy_m": [P2[0], P2[1] + lift["total_stroke_m"]],
     "tool_stowed_xy_m": [round(f_stow["tool"][0], 4), round(f_stow["tool"][1], 4)],
     "tool_gross_deployed_xy_m": [round(f_deploy["tool"][0], 4), round(f_deploy["tool"][1], 4)],
-    "max_tool_tip_radius_m": round(L2 + L3 + L4, 3),
+    "max_tool_tip_radius_m": round(L2 + L3 + L4_EXT, 3),
+    "grasp_radius_retracted_m": round(L2 + L3 + L4, 3),
+    "grasp_radius_extended_m": round(L2 + L3 + L4_EXT, 3),
+    "grasp_center_extended_xy_m": [round(f_deploy["wrist"][0] + L4_EXT * math.cos(math.radians(arm["deployed_arm_angles_deg"][2])), 4),
+                                   round(f_deploy["wrist"][1] + L4_EXT * math.sin(math.radians(arm["deployed_arm_angles_deg"][2])), 4)],
     "top_shelf_target_xy_m": r["top_shelf_tool_target_xy_m"],
     "top_shelf_target_reached_in_fk": all(abs(f_deploy["tool"][i] - r["top_shelf_tool_target_xy_m"][i]) < 0.001 for i in (0, 1)),
 }
@@ -211,19 +222,23 @@ motion = None
 mp = OUT / "solidworks" / "motion_report.json"
 if mp.exists():
     mj = json.loads(mp.read_text(encoding="utf-8"))
-    res = mj.get("results", {})
+    def box6(key):
+        b = mj.get(key) or {}
+        return [b.get(k) for k in ("min_x", "min_y", "min_z", "max_x", "max_y", "max_z")]
     motion = {
-        "study": mj.get("motion_study"), "duration_s": mj.get("duration_s"),
+        "study": mj.get("motion_study"), "duration_s": mj.get("duration_s"), "frame_count": mj.get("frame_count"),
         "motor_count": len(mj.get("motors", [])), "motor_types": [m.get("type") for m in mj.get("motors", [])],
         "motion_controlled_joints": [m.get("joint") for m in mj.get("motors", [])],
-        "unactuated_joints": ["J1_Yaw（回转台自由但不驱动）"],
-        "lift_displacements_mm": {k: v.get("dy_max_mm") for k, v in res.get("lift_checks", {}).items()},
-        "initial_tip_marker_mm": res.get("tip_marker_initial_model_mm"),
-        "final_tip_marker_mm": res.get("tip_marker_final_measured_mm"),
-        "tip_error_mm": res.get("tip_marker_error_mm"),
-        "initial_overall_box_mm": [res.get("stowed_overall_box_mm", {}).get(k) for k in ("min_x", "min_y", "min_z", "max_x", "max_y", "max_z")],
-        "final_overall_box_mm": [res.get("deployed_overall_box_mm", {}).get(k) for k in ("min_x", "min_y", "min_z", "max_x", "max_y", "max_z")],
-        "joint_delta_deg": {k: v.get("delta_deg") for k, v in res.get("joint_angle_checks", {}).items()},
+        "unactuated_joints": ["J1_Yaw（回转台自由但不驱动）", "四轮不滚动"],
+        "lift_displacements_mm": {k: v.get("dy_max_mm") for k, v in mj.get("lift_checks", {}).items()},
+        "jaw_checks": mj.get("grip_checks"),
+        "telescope_checks": mj.get("telescope_checks"),
+        "retract_checks": mj.get("retract_checks"),
+        "wrist_camera_lens_final_mm": mj.get("wrist_camera_lens_final_measured_mm"),
+        "initial_robot_box_mm": box6("stowed_robot_box_mm"),
+        "final_carried_box_mm": box6("final_carried_box_mm"),
+        "extended_carried_box_mm": box6("extended_carried_box_mm"),
+        "joint_angle_checks": mj.get("angle_checks"),
         "reopen_feature_types": mj.get("reopen_check", {}).get("feature_types"),
         "assumes_passed": mj.get("asserts_passed"),
     }
@@ -237,7 +252,7 @@ report = {
 OUT.mkdir(exist_ok=True)
 (OUT / "mechanical_design.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
-lines = ["成员A｜AGV-A03 升降躯干+关节臂移动操作机器人 —— 结构与选型手算结果", "=" * 68]
+lines = ["成员A｜AGV-A03 伸缩夹爪抓取式移动操作机器人 —— 结构与选型手算结果", "=" * 68]
 lines += ["一、质量预算与质心（整备%.1f kg + 载荷%.1f kg = 满载%.1f kg；预算，非称重）" % (
     r["curb_mass_kg"], r["payload_kg"], r["gross_mass_kg"])]
 for k, v in states.items():
@@ -256,34 +271,42 @@ lines += ["", "二、四轮全向底盘行驶初算", "  四轮独立、差速/�
         drive["wheel_rpm_at_rated"], drive["total_traction_power_slope_W"], drive["selected_drive"]),
     "  麦轮附着系数假设%.2f：可用牵引力%.1f N > 需求%.1f N，名义裕度%.2f；滚子滑移/横向动力学未验" % (
         mu_tract, available_traction, F_slope, drive["traction_margin_slope"]),
-    "", "三、关节臂静载扭矩最不利包络（臂完全水平前伸，仅静载×1.5）",
-    "  臂总质量%.1f kg（含转台/上臂/前臂/腕夹爪），额定载荷%.1f kg；长度%.2f+%.2f+%.2f m" % (
-        armcalc["arm_total_mass_kg"], mb["payload"], L2, L3, L4),
+    "", "三、关节臂静载扭矩最不利包络（臂水平、腕部伸缩全伸0.324 m，仅静载×1.5）",
+    "  臂总质量%.1f kg（含转台/上臂/前臂/腕部伸缩夹爪），额定载荷%.1f kg；肩-肘%.2f m、肘-腕%.2f m、腕-夹持中心缩回%.3f m/全伸%.3f m" % (
+        armcalc["arm_total_mass_kg"], mb["payload"], L2, L3, L4, L4_EXT),
     "  肩关节：静载%.2f N·m → 设计静载%.2f N·m" % (forces["shoulder_static_full_horizontal_Nm"], forces["shoulder_static_full_horizontal_Nm"] * sf_joint),
     "  肘关节：静载%.2f N·m → 设计静载%.2f N·m" % (forces["elbow_static_full_horizontal_Nm"], forces["elbow_static_full_horizontal_Nm"] * sf_joint),
     "  腕关节：静载%.2f N·m → 设计静载%.2f N·m" % (forces["wrist_static_full_horizontal_Nm"], forces["wrist_static_full_horizontal_Nm"] * sf_joint),
-    "  夹爪：开口%.0f mm；μ=0.5、1.5倍安全系数下每指法向力≈%.1f N；夹爪驱动/接触/滑移未验证" % (
-        arm["gripper_opening_m"] * 1000, armcalc["gripper"]["required_normal_each_jaw_N"]),
+    "  夹爪：开口%.0f→%.0f mm，每指行程%.0f mm；μ=0.5、1.5倍安全系数下每指法向力≈%.1f N；夹爪驱动/接触/滑移未验证" % (
+        arm["gripper_open_span_m"] * 1000, arm["gripper_closed_span_m"] * 1000, arm["jaw_stroke_m"] * 1000,
+        armcalc["gripper"]["required_normal_each_jaw_N"]),
     "  ！3kg载荷不能照搬20kg·cm级小舵机：肩静载约%.1f N·m，需更大关节模组并进一步做动态/刚度校核" % forces["shoulder_static_full_horizontal_Nm"],
     "", "四、一体式三级升降初算（运动学与功率量级，不是可加工定型）",
     "  3级×%.0f mm=%.0f mm，%.1f s同步完成；每级相对母级%.1f mm/s，绝对位移%.0f/%.0f/%.0f mm" % (
         lift["stroke_per_stage_m"] * 1000, lift["total_stroke_m"] * 1000, lift["motion_duration_s"],
         lift_speed * 1000, *[v * 1000 for v in lift["absolute_stage_lifts_m"]]),
-    "  全伸肩轴(%.0f,%.0f)mm；末端中心从(%.1f,%.1f)到(%.1f,%.1f)mm；目标T=(%.0f,%.0f)mm" % (
+    "  全伸肩轴(%.0f,%.0f)mm；腕部伸缩缩回时夹持中心从(%.1f,%.1f)到(%.1f,%.1f)mm；目标=(%.0f,%.0f)mm；伸缩全伸再前移%.0f mm" % (
         P2[0] * 1000, (P2[1] + lift["total_stroke_m"]) * 1000,
         reach["tool_stowed_xy_m"][0] * 1000, reach["tool_stowed_xy_m"][1] * 1000,
         reach["tool_gross_deployed_xy_m"][0] * 1000, reach["tool_gross_deployed_xy_m"][1] * 1000,
-        r["top_shelf_tool_target_xy_m"][0] * 1000, r["top_shelf_tool_target_xy_m"][1] * 1000),
+        r["top_shelf_tool_target_xy_m"][0] * 1000, r["top_shelf_tool_target_xy_m"][1] * 1000,
+        (L4_EXT - L4) * 1000),
     "  升降等效运动质量%.1f kg，等效静载%.1f N；理想机械功率%.1f W，按η=%.2f估算输入约%.1f W" % (
         lift_moving_mass, lift_F, liftcalc["ideal_mechanical_power_W"], eta_lift, liftcalc["drive_input_power_assumed_W"]),
-    "  ！三级串联同时动作；滚珠丝杠/保持制动/背隙/临界转速/冲击/温升/自锁未选型，本项只证明运动学可达与功率量级。",
+    "  ！三级串联同时动作；直线副传动形式（如电动推杆/丝杠，待选型）/保持制动/背隙/冲击/温升/自锁未验证，本项只证明运动学可达与功率量级。",
     "", "五、能耗/续航粗算",
     "  单程%.1f m@%.1f m/s：行驶耗电%.1f J，展开静势能变化%.1f J（电耗约%.1f J），合计约%.1f J=%.3f Wh/次" % (
         route_m, r["service_speed_m_s"], E_travel_elec, E_arm, E_arm_elec, E_travel_elec + E_arm_elec,
         (E_travel_elec + E_arm_elec) / 3600),
     "  电池%s；控制/视觉假设%.0fW×%.0fh=%.0fWh，容量主要由值守负载决定，假设需实测。" % (
         energy["battery"], energy["electronics_assumed_W"], energy["target_shift_h"], energy["electronics_shift_Wh"]),
-    "", "六、SolidWorks Motion实测", "  " + (str(motion) if motion else "尚未生成运动报告"),
-    "", "注：质量、摩擦系数、附着、静载系数、升降功率效率与夹爪摩擦为假设；滚子滑移、关节动态/间隙、升降传动/冲击、夹爪夹持、线束和真实驱动器均未验证。" ]
+    "", "六、SolidWorks Motion实测",
+    ("  算例=%s；%.1f s、%s帧、%d个马达(%s)；升降位移=%s mm" % (
+        motion["study"], motion["duration_s"], motion["frame_count"], motion["motor_count"],
+        "/".join(motion["motion_types"] if "motion_types" in motion else motion["motor_types"]),
+        motion["lift_displacements_mm"]) if motion else "  尚未生成运动报告"),
+    ("  夹爪=%s" % motion["jaw_checks"]) if motion else "",
+    ("  伸缩=%s" % motion["telescope_checks"]) if motion else "",
+    "", "注：质量、摩擦系数、附着、静载系数、升降功率效率与夹爪摩擦为假设；滚子滑移、关节动态/间隙、升降传动/冲击、夹爪夹持、线束和真实驱动器均未验证。Motion中货物由Lock配合随滑架运动，不代表接触/摩擦/夹持力或完整取放闭环。" ]
 (OUT / "mechanical_design.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 print("\n".join(lines))

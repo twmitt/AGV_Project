@@ -1,9 +1,30 @@
-# 项目B｜成员A（结构与机构）—— AGV-A03 关节臂 + AGV-A04 高料箱升降与前伸定位变体
+# 项目B｜成员A（结构与机构）—— AGV-A03 伸缩夹爪抓取式 + AGV-A04 高料箱升降与前伸定位变体
 
-> **范围**：只完成A｜结构与机构：场景抽象、机器人外形/质量/载荷约束、二维栅格地图与安全膨胀、SolidWorks结构与关节臂展开Motion。  
+> **范围**：只完成A｜结构与机构：场景抽象、机器人外形/质量/载荷约束、二维栅格地图与安全膨胀、SolidWorks结构、伸缩/夹爪抓取与升降展开Motion。  
 > **不包含**：B的传感/扰动/驱动执行器、C的跟踪控制/状态机、D的A*/视觉识别。  
 > **交付状态**：概念方案与运动学验证，**不是加工定型包**；只包含A结构与机构，未改B/C/D文件。  
 > **改型说明**：按你提供的关节臂小车照片与“这种现代化，而不是那种杆子锁链”的反馈，主方案已从门架/双丝杠/两级伸缩叉彻底切换为**四轮全向底盘+回转台+多关节臂+夹爪**。现代化不是把外壳改为白色；旧的白色门架尝试已撤销。
+
+## 当前主方案：AGV-A03 伸缩夹爪抓取式（2026-12-29 升级）
+
+在保留黑色阳极氧化铝/黑橙关节/开放计算板/四轮麦克纳姆底盘的基础上，A03从“折叠关节臂+固定开口夹爪”升级为**抓取式**：腕部改为水平朝前，后接**两节方形伸缩臂（各60 mm，合计120 mm行程）**；滑架顶端Z向圆导轨上装**独立开合的左右两指夹爪（各32 mm行程，开口164→100 mm）**；外筒上方新增**腕部近距双目相机（2镜头+IR+状态灯）**。另加入一个140×90×100 mm的可夹持货箱件和固定低位取货台。
+
+- **抓取动作（5.0 s SolidWorks Motion，1次求解，51帧@10 fps）**：0.15–0.80 s闭爪夹住货箱；0.85–3.00 s三级升降各+300 mm、肩肘展开且腕反向调平保持工具水平，货箱随臂举高离台；2.95–3.85 s两节伸缩各伸出60 mm，合计+120 mm；4.10–4.80 s缩回；之后高位保持夹持。
+- **10个真实马达**：3个`AEMRotationalMotor`（J2肩、J3肘、J4腕反向调平）+7个`AEMLinearMotor`（三级升降3、左右指2、两节伸缩2）。升降/关节/夹爪用限时`DistanceMotor`；伸缩用单马达位移样条实现伸出后同程缩回。保存重开后仍读到10个马达。
+- **实测结果**：左右指各闭合32 mm（+32/−32 mm），闭合后两胶垫到货箱两侧间隙均0 mm；两节伸缩各60.0 mm、合计120.0 mm；货箱中心由低位(337.7, 590.1) mm随臂到高位缩回**(498.0, 1845.5) mm**、伸缩全伸**(618.0, 1845.5) mm**（bbox中心，含顶面标签1 mm；货箱体中心y=1845.0 mm）。缩回时箱底y=1800 mm，对齐A包顶层货架面。
+- **几何规模**：22类参数化零件、25个顶层组件、24个配合（2个Lock：滑架刚性固定在第二级伸缩臂前端、货箱运动学随动固定在滑架上）；机器人本体（不含货物/取货台）折叠收拢实测**643.7×418×836 mm**，折叠最远角半径约0.385 m <0.40 m，仍用R=2格行驶膨胀。
+- **相机**：保留车头固定前向相机+LiDAR；新增腕部相机固定在`WristBoomBase`（伸缩臂根座）上方，随J4/肩肘/三级升降运动，但不随伸出段平移。镜头中心从(226.9, 667.5) mm随腕到高位(387.2, 1923.0) mm；名义光轴为工具+X水平，FOV/俯仰/分辨率未标定，本包不实现识别算法。
+- **边界**：这是**运动学抓取演示**。货箱从t=0起以Lock配合与`GripperCarriage`刚性连接，代表“已经可靠夹持”；夹爪闭合是真实滑块运动并贴到货箱两侧，但没有接触/摩擦/夹持力/重力/柔性/碰撞动力学，也没有松爪/放箱/货架放置或完整取放闭环。3 kg只是额定目标，夹持力、腕部伸缩驱动、关节保持/制动和结构强度均未校核；不能据此宣称可制造或实机安全。
+
+**A03当前证据入口**：
+
+- [A03伸缩夹爪抓取式结构总览](outputs/A_structure_overview.png)
+- [A03抓取细节图（两节伸缩/夹爪/腕部相机）](outputs/A_arm_detail.png)
+- [A03 5秒Motion动作序列](outputs/A_motion_sequence.png)
+- [A03双相机分工与接口边界](outputs/A_vision_qr_workflow.png)
+- [A03闭爪近景实拍](outputs/solidworks/previews/agv_grasp_closeup_closed.png) · [A03伸缩全伸近景实拍](outputs/solidworks/previews/agv_grasp_closeup_extended.png)
+- [A03 SolidWorks总装](outputs/solidworks/AGV_Cainiao_Station.SLDASM) · [A03 Motion GIF](outputs/solidworks/AGV_Motion_Demo.gif) · [A03 Motion报告](outputs/solidworks/motion_report.json)
+- [A03抓取式升级说明（当前权威口径）](docs/AGV-A03_伸缩夹爪抓取式说明.md)
 
 ## 新增变体：AGV-A04 高料箱升降与前伸定位移动机器人（缩比教学版）
 
@@ -25,10 +46,10 @@
 
 | 内容 | 文件 |
 |---|---|
-| 现代关节臂机器人总览（折叠/展开） | [outputs/A_structure_overview.png](outputs/A_structure_overview.png) |
-| 结构与零件索引（侧视实拍） | [outputs/A_arm_detail.png](outputs/A_arm_detail.png) |
-| Motion关节臂展开序列 | [outputs/A_motion_sequence.png](outputs/A_motion_sequence.png) |
-| 关节臂展开动画（由求解姿态逐帧导出） | [outputs/solidworks/AGV_Motion_Demo.gif](outputs/solidworks/AGV_Motion_Demo.gif) |
+| 抓取式AGV-A03总览（低位取货台/高位伸缩） | [outputs/A_structure_overview.png](outputs/A_structure_overview.png) |
+| 抓取细节图（伸缩｜夹爪｜腕部相机） | [outputs/A_arm_detail.png](outputs/A_arm_detail.png) |
+| 5秒顺序抓取与伸缩Motion序列 | [outputs/A_motion_sequence.png](outputs/A_motion_sequence.png) |
+| 抓取与伸缩动画（由求解姿态逐帧导出） | [outputs/solidworks/AGV_Motion_Demo.gif](outputs/solidworks/AGV_Motion_Demo.gif) |
 | 原始驿站地图（50×40，0.20 m/格） | [outputs/map_raw.png](outputs/map_raw.png) |
 | 安全膨胀地图（R=2格=0.40 m） | [outputs/map_inflated.png](outputs/map_inflated.png) |
 | 六层货架平面布置 | [outputs/six_layer_shelves.png](outputs/six_layer_shelves.png) |
@@ -36,11 +57,12 @@
 
 ## 方案一句话
 
-**AGV-A03**：四轮麦克纳姆全向移动底盘 + 四自由度关节臂（回转台+肩/肘/腕俯仰）+ 宽口两指夹爪，面向校园菜鸟驿站末端投递。  
-- 折叠行驶：模型实测 **640×418×776 mm**；设计包络 **640×440×780 mm**，外包圆半径仍为0.40 m→地图R=2格；  
-- 展开（Motion 4 s）：整体外包 **997×418×853 mm**，腕末端中心从(53.74,668.11) mm到(660.24,740.54) mm；只在目标位定点作业；  
-- 整备质量30 kg、额定载荷3 kg、满载33 kg（方案质量预算，不是称重）；  
-- 机械臂和轮组/开放计算板/黑铝+橙关节是主视觉，不使用门架、丝杠滑台、伸缩杆或链条。
+**AGV-A03（抓取式升级）**：四轮麦克纳姆全向移动底盘 + 三级电动升降躯干 + 四自由度关节臂（回转台+肩/肘/腕俯仰）+ 两节腕部伸缩臂 + 独立开合两指夹爪 + 腕部近距相机，面向校园菜鸟驿站末端投递。
+
+- 折叠行驶：机器人本体（不含货物/取货台）实测 **643.7×418×836 mm**；折叠最远角半径约0.385 m <0.40 m → 地图R=2格；货物在抓取前放在取货台上，行驶运输时随夹爪固定；
+- 5 s Motion：闭爪开口164→100 mm → 三级升降+900 mm、关节臂举高并使工具保持水平 → 两节伸缩伸出120 mm → 同程缩回；货箱中心从低位(337.7,590.1) mm到高位缩回(498,1845.5) mm、全伸(618,1845.5) mm；
+- 整备质量33.3 kg、额定载荷3 kg、满载36.3 kg（沿用升级前质量预算，不是升级后称重）；夹爪每指闭合32 mm；腕部相机随腕/臂/升降，不随伸出段平移；
+- 关节臂/轮组/开放计算板/黑铝+橙关节是主视觉；旧的A02门架链条/丝杠方案只保留历史对照，A04货叉高料箱是独立变体。
 
 ## 参照的真实产品与设计取向
 
@@ -64,8 +86,9 @@ A_Cainiao_AGV/
 ├── scripts/
 │   ├── run_map.py                  ← 地图/校验/机器可读掩码
 │   ├── calc_mechanical.py          ← 质量质心/四轮驱动/关节静载/夹爪/能耗
-│   ├── build_solidworks_model.py   ← SW2022 COM 生成10类零件、13组件、4组转动配合
-│   ├── build_motion_and_media.py   ← 创建3个旋转马达、求解、导出帧/GIF
+│   ├── build_solidworks_model.py   ← SW2022 COM 生成22类零件、25组件、24配合
+│   ├── build_motion_and_media.py   ← 创建10个马达、5 s求解、导出51帧/GIF与校验JSON
+│   ├── build_grasp_figures.py      ← 新版抓取式四张图卡
 │   ├── build_report_figures.py     ← 总览、机构索引、动作序列图
 │   └── build_docx_report.py        ← Markdown→DOCX（PDF由Office转换）
 ├── tests/test_map.py               ← 19项unittest
@@ -75,19 +98,22 @@ A_Cainiao_AGV/
 │   ├── map_raw.json / map_inflated.json / map_display.json / map_raw.csv / map_inflated.csv
 │   ├── metrics.json / validation_targets.json / check_report.txt / map_ascii.txt
 │   ├── mechanical_design.json / mechanical_design.txt
-│   ├── A_structure_overview.png / A_arm_detail.png / A_motion_sequence.png
+│   ├── A_structure_overview.png / A_arm_detail.png / A_motion_sequence.png / A_vision_qr_workflow.png
 │   └── solidworks/
-│       ├── AGV_Cainiao_Station.SLDASM      ← 总装（先打开这个）
-│       ├── AGV_Cainiao_Station.step        ← 中性交换格式
-│       ├── AGV_Motion_Demo.gif             ← 4 s 展开演示
-│       ├── parts/                          ← 10类 .SLDPRT
-│       ├── previews/                       ← 实拍折叠/展开、侧视
-│       ├── motion_frames/                  ← 41张求解姿态帧
+│       ├── AGV_Cainiao_Station.SLDASM      ← 总装（先打开这个；当前为A03抓取式升级版）
+│       ├── AGV_Cainiao_Station.step        ← 中性交换格式（与当前总装同版本）
+│       ├── AGV_Motion_Demo.gif             ← 5 s 闭爪+举升+伸缩演示
+│       ├── parts/                          ← 22类 .SLDPRT
+│       ├── previews/                       ← 低位/高位等轴测实拍、闭爪近景、伸缩全伸近景
+│       ├── motion_frames/                  ← 51张求解姿态帧
+│       ├── motion_profiles/                ← 伸缩60mm位移样条CSV
 │       ├── parts_inventory.json / part_centers.json / assembly_inventory.json / mate_summary.json
-│       └── motion_report.json              ← 关节角/末端/包围盒/重开证据
+│       └── motion_report.json              ← 10马达/角度/夹爪/伸缩/相机/包围盒/重开证据
 ├── docs/
-│   ├── A_结构与机构设计说明.md
-│   ├── 项目B_成员A_结构与机构设计说明.docx / .pdf
+│   ├── AGV-A03_伸缩夹爪抓取式说明.md        ← 当前权威说明
+│   ├── 项目B_成员A_AGV-A03伸缩夹爪抓取式说明.docx / .pdf
+│   ├── A_结构与机构设计说明.md              ← 历史基础版（顶部有历史说明）
+│   ├── 项目B_成员A_结构与机构设计说明_基础版历史.docx / .pdf
 │   ├── 参数依据表.csv
 │   ├── 给老师的讲稿.md
 │   └── legacy_schemeB/                     ← 旧方案B历史对比（不参与当前复现）
@@ -102,13 +128,12 @@ A_Cainiao_AGV/
 - 原始障碍415格（墙体168+设施247）→R=2格后不可通行1116格，剩余**884格（44.20%）**。
 - 起点`(14,35)`入库暂存/装车位，终点`(37,6)`自提柜投递位；BFS 4邻域最短**52步=10.4 m**；6/6登记目标可达。
 - 单因素敏感性：R=1/2/3格均可连通；**R=4格（0.80 m）起失效**。
-- **19项单元测试全部通过**。六层是竖向存储层位；当前Motion最高点约853 mm，不宣称覆盖1.80 m第六层。
+- **19项单元测试全部通过**。六层是竖向存储层位；当前Motion最高点实测y=1937 mm（含腕部相机上缘），缩回时货箱底面y=1800 mm与顶层货架面几何对齐；但没有在1.80 m层口做识别/放置验证，不能把几何对齐等同于成功存取。
 
 ### 2) SolidWorks结构与Joint Motion
 
 - 真机环境：**SOLIDWORKS 2022 SP05（30.5.0）**，Windows COM参数化生成。  
-- **10类参数化零件**：`MobilityFrame / PowerPack / ComputeBoard / LiDAR / ArmTurret / UpperArm / Forearm / WristGripper / MecanumWheel / Accent`。  
-- **13个顶层组件**：上述10类中4个MecanumWheel，其余各1个；全部自定义零件，无Toolbox或外链。  
+- **22类参数化零件、25个顶层组件**：`MobilityFrame / PowerPack / ComputeBoard / LiDAR / VisionCamera / LiftColumn / LiftStage1-3 / Accent / ArmTurret / UpperArm / Forearm / WristBoomBase / TelescopeStage1 / TelescopeStage2 / GripperCarriage / GripperJaw_R / GripperJaw_L / PayloadParcel / PickupStand / MecanumWheel`；4个MecanumWheel，其余各1个。全部自定义零件，无Toolbox或外链。  
 - **轮组已连到底盘**：MobilityFrame内含4组“甲板立臂 + 轮毂电机舱 + 上端枢轴法兰”（共12个新增实体）；轮毂电机舱端面与轮组内侧相接，轮组不再是悬空零件。
 - **前后防撞挡板已连接到车架**：挡板顶部加高到y=238 mm，与主甲板下表面之间的FrontCarrierBeam/RearCarrierBeam两根承托横梁及4根斜向BumperStay支撑实体相接；MobilityFrame现为34个实体，不再是两端悬浮的外观块。
 - **4组真实同轴转动配合（8个Mate）**：
@@ -117,18 +142,23 @@ A_Cainiao_AGV/
   - J3肘绕Z：r20轴↔r33轮毂；
   - J4腕绕Z：r16轴↔r27轮毂；
   - 每组同心+轴端重合，保留绕轴转动，`AddMate5`全部成功。
-- **Motion**：`01_关节臂展开取放`，4.0 s，**3个`AEMRotationalMotor`**，不是直线等效马达。
-  - 肩组件总转动 **−58.0°**、前臂组件累计 **+72.0°**、腕组件累计 **−125.0°**；
-  - 末端中心 (53.74,668.11)→**(660.24,740.54) mm**，与解析FK误差 **0.005 mm**（<0.01 mm）；
-  - 折叠/展开实测包围盒分别为640×418×776 mm、997×418×853 mm；41帧@10 fps；
-  - 保存回折叠姿态后重开，仍读到3个`AEMRotationalMotor`；证据见`motion_report.json`。
-  - **边界**：仅J2/J3/J4三个俯仰关节被驱动；J1回转台保留自由度但不驱动，夹爪固定开口，四轮不滚动，无载荷/接触/柔性/舵机动力学。
+- **新增伸缩/夹爪/货物连接（24个配合）**：
+  - 两节伸缩臂各用两块互相垂直的平面重合导向，只留下沿+X的平动；各由一条位移样条线性马达驱动，单节60 mm；滑架用Lock配合固定在Stage2前端；
+  - 左右指用滑块与滑架顶部圆导轨同心+掌梁前平面平行防转，只留下沿Z滑动；圆柱导轨半径4 mm、滑块半径9 mm，各指行程32 mm；
+  - 货箱用Lock配合锁定在`GripperCarriage`上，代表“已可靠夹持”的运动学随动；它不是接触/摩擦求解结果；
+  - 低位取货台固定在台面y=544.55 mm，托住货箱底面；折叠时夹爪底部与台面约3 mm间隙。
+- **Motion**：`01_伸缩夹爪抓取与高位搬运`，5.0 s，**10个马达**（3个`AEMRotationalMotor`+7个`AEMLinearMotor`），51帧@10 fps。
+  - 闭爪：0.15–0.80 s左右指各闭合32 mm，开口164→100 mm，两胶垫到货箱两侧间隙0 mm；
+  - 举升/展开：0.85–3.00 s三级各+300 mm；肩组件−17.94°、前臂组件累计+82.27°、腕组件累计0°（J4相对−82.27°反向调平）；全伸时肩轴y=1410 mm、腕轴(294,1845) mm；
+  - 伸缩：2.95–3.85 s两节各+60 mm（相对腕座合计+120 mm），4.10–4.80 s缩回；终点货箱中心(498.0,1845.5) mm、伸缩全伸峰值(618.0,1845.5) mm；
+  - 总装保存后重开，仍读到10个马达（3旋转+7线性），GIF 51帧；证据见`motion_report.json`、`motion_frames/`、`previews/`；
+  - **边界**：J1回转台和四轮不驱动；货物从t=0起随滑架运动（Lock），夹爪闭合是真实滑块运动但无接触/摩擦/夹持力/重力/柔性/碰撞动力学，没有松爪/放箱或完整取放闭环。
 
 ### 3) 结构初算
 
 - 满载33 kg：四轮驱动、每轮坡道需求转矩约 **0.631 N·m**，初选4×24 V 50 W轮毂电机（每台≥0.8 N·m）；尚未做效率/温升/堵转验证。
-- 肩/肘/腕水平最不利静载 **42.08 / 21.03 / 6.20 N·m**；×1.5为 **63.11 / 31.55 / 9.30 N·m**——这也是为什么不能用照片里20 kg·cm级小舵机直接承载3 kg。
-- 夹爪开口118 mm；按μ=0.5、SF=1.5，每指法向力约 **44.1 N**，夹持驱动未设计。
+- 肩/肘/腕在“臂水平+腕部伸缩全伸0.324 m”的最不利静载约 **47.65 / 26.61 / 11.77 N·m**；×1.5为 **71.47 / 39.91 / 17.66 N·m**——仍不能用照片里20 kg·cm级小舵机直接承载3 kg。
+- 夹爪开口164→100 mm，每指行程32 mm；按μ=0.5、SF=1.5，夹持3 kg所需每指法向力约 **44.1 N**，夹爪驱动/接触/滑移未验证；腕部伸缩全伸时夹持中心半径约0.894 m。
 - 满载展开质心x=+0.097 m、前轮线余量约 **82.6 mm**；质心/质量均为预算，未赋真实密度或称重。
 
 ## 复现
@@ -142,9 +172,10 @@ python -m unittest discover -s tests -v
 python scripts/calc_mechanical.py
 
 # 关闭SolidWorks里已有同名输出文档后运行
-python scripts/build_solidworks_model.py          # 10类零件 + 4组转动配合 + 13组件总装
-python scripts/build_motion_and_media.py         # 3个旋转马达、计算、41帧、GIF、验证JSON
-python scripts/build_report_figures.py
+python scripts/build_solidworks_model.py          # 22类零件 + 24配合 + 25组件总装（首次约10分钟+）
+python scripts/build_motion_and_media.py         # 10个马达、5 s/51帧、GIF、验证JSON
+python scripts/build_grasp_figures.py            # 新版结构/抓取/动作序列/双相机图卡
+python scripts/render_a03_closeups.py            # 重开总装取0.82/3.97 s姿态，导出夹爪/伸缩近景（不保存模型）
 python scripts/build_docx_report.py              # DOCX；PDF用Office转换
 ```
 
@@ -154,18 +185,18 @@ python scripts/build_docx_report.py              # DOCX；PDF用Office转换
 
 - 地图基线与6组六层货架不变，`map_inflate(map,R)`名称/语义未变；50×40/R=2/0.20 m仍为扩展型基线，若B/C/D尚按旧20×20/R=1冻结，需全组评审统一。
 - **机器人从AGV-A02两轮差速+脚轮改为AGV-A03四轮麦克纳姆全向**；轮距0.35 m、轴距0.37 m、轮径约0.122 m、轮宽约0.068 m，控制/里程计/底盘接口需要B/C/D同步更新。
-- 机械臂取代升降/伸缩：臂段300/270/160 mm，4个转动关节；夹爪开口118 mm；不再有lift_stroke/forward_reach/telescopic_stages等旧字段。旧方案B完整归档在`D:\zuoye\_archive_A_Cainiao_AGV_SchemeB_Classic`，对比用PDF在`docs/legacy_schemeB/`。
-- Git：用Git跟踪整个交付目录即可（总大小约29 MB，含主模型、历史对比PDF和41张Motion帧）。移动目录时保留`outputs/solidworks/parts/`与总装的相对位置；异机引用丢失先看`AGV_Cainiao_Station.step`。
+- A03当前为：三级升降0.9 m + 关节臂0.3/0.27 m + 腕部两节伸缩120 mm + 独立夹爪（开口164→100 mm）+ 腕部相机；货物140×90×100 mm。旧`WristGripper`固定夹爪已撤销，拆为`WristBoomBase/TelescopeStage1/TelescopeStage2/GripperCarriage/GripperJaw_R/GripperJaw_L`等运动件；旧`lift_stroke/forward_reach/telescopic_stages`等字段只保留历史语义，新伸缩字段以`wrist_to_grasp_center_*`、`telescope_stroke`、`jaw_stroke_m`为准。旧方案B完整归档在`D:\zuoye\_archive_A_Cainiao_AGV_SchemeB_Classic`，对比用PDF在`docs/legacy_schemeB/`。
+- Git：用Git跟踪整个交付目录即可（当前约54 MB、219个文件，含A03抓取式主模型、51张Motion帧、当前说明DOCX/PDF、A04变体与历史基础版文档）。移动目录时保留`outputs/solidworks/parts/`与总装的相对位置；异机引用丢失先看当前版本的`AGV_Cainiao_Station.step`。
 
 ## 诚实边界
 
-> **阶段判定**：当前是A03方案与“空臂展开”运动学验证，**不是加工定型包**。报告§7.1列出R1–R8：关节扭矩/保持未选型、臂/铰座缺FEA与刚度、夹爪抓取/力控未做、四轮麦轮滑移/转向未仿真、质量质心为预算、无机械锁止/硬限位、轮子/关节/PCB为概念几何、Motion只驱动3个俯仰关节。完成前不得宣称“已解决/可直接制造”。
+> **阶段判定**：当前是A03伸缩夹爪抓取式的运动学验证，**不是加工定型包，也不是完整取放闭环**。关节/夹爪/伸缩驱动与保持制动未选型；臂/铰座/导轨缺FEA与刚度；夹爪没有接触/摩擦/力控；货物以Lock随动表示已夹持，没有松爪/放箱；四轮麦轮滑移/转向未仿真；质量质心为预算；无机械锁止/硬限位；轮子/关节/PCB为概念几何。
 
 1. 这是概念机构/运动学模型，不是可投产加工图；无强度、刚度、模态、热、疲劳、寿命、轴承/减速器/关节模组选型详细校核，也无实体样机。  
-2. **几何与Motion边界要分开**：零件和配合为SW2022真实建模；但Motion只验证肩/肘/腕空臂俯仰，没有J1回转、夹爪开合、四轮滚动、3 kg载荷、接触/摩擦/柔性或舵机动力学。GIF只能证明展开运动学。  
+2. **几何与Motion边界要分开**：零件和配合为SW2022真实建模；Motion验证三级升降、肩/肘/腕转动、两指真实闭合和两节伸缩顺序运动学。但货物从t=0起以Lock随GripperCarriage运动，不是由接触/摩擦夹起来的；没有J1回转、四轮滚动、接触力/重力/柔性/碰撞动力学，也没有松爪或放箱。GIF只能证明运动学，不是夹持力或完整抓取证据。  
 3. 颜色/灯/急停/计算板用于结构和人机界面概念；未做真实材料密度属性、PCB/电气设计、线束、轴承、润滑、密封、公差或DFM。  
 4. 地图只对“臂折叠的行驶包络”膨胀；展开后机械臂进入目标前安全带属于定点作业包络，不得带臂行驶。当前没有硬件机械互锁，目标位前需无人/无移动障碍并由C侧状态机约束；不能把测试动画当作安全认证。  
-5. **3 kg载荷与照片风格的冲突**：本版保留3 kg额定目标，因此关节静载估算（肩42.08 N·m、×1.5=63.11 N·m）远高于20 kg·cm小舵机约2 N·m的能力。若你更想要照片那种小型总线舵机平台，必须把载荷降到亚公斤级并重做质量/性能声明；不能一边用微型舵机外观，一边宣称3 kg。  
+5. **3 kg载荷与照片风格的冲突**：本版保留3 kg额定目标，腕部伸缩全伸时肩静载估算约47.65 N·m、×1.5约71.47 N·m，远高于20 kg·cm小舵机约2 N·m的能力；夹爪每指至少约44.1 N法向力的假设也尚未由真实驱动验证。若用照片那种小型总线舵机平台，必须把载荷降到亚公斤级并重做质量/性能声明；不能一边用微型舵机外观，一边宣称3 kg。  
 6. 旧方案B的结论（滚珠丝杠通常不自锁、需失电制动、侧向由导轨承担、同步轴未建模）只保留在历史对照中，不用于A03关节臂的承载/制动证明。
 
 ---

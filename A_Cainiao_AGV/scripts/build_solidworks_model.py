@@ -2,11 +2,15 @@
 """成员A｜SolidWorks 2022 COM：AGV-A03 关节臂移动操作机器人（现代改型）。
 
 主构型：四轮麦克纳姆全向移动底盘 + 前置固定相机/激光雷达 + 后置计算板 +
-        一体式三级电动升降躯干 + 回转台 + 多关节机械臂 + 宽口两指夹爪。
+        一体式三级电动升降躯干 + 回转台 + 多关节机械臂 + 腕部两节伸缩臂 +
+        独立开合的两指夹爪 + 腕部近距相机 + 可夹持货物。
 - 升降总行程900 mm，把肩轴由y=510 mm托到y=1410 mm，末端中心可达y=1845 mm；
-- 臂长仍为上臂300 + 前臂270 + 腕/夹爪160 mm；初始折叠姿态见 STOW_ANGLES；
+- 臂段仍为上臂300 + 前臂270 mm；腕部工具保持水平（stow/deploy绝对角均为0°），
+  其后接根部固定、两节各60 mm行程的伸缩臂；腕部近距相机固定在伸缩臂根座上；
 - 肩、肘、腕为真实同轴转动配合；回转台保留绕Y转动自由度但本次不驱动；
 - 升降三级为真实轴对称直线副；每级由独立线性马达相对母级上移300 mm；
+- 两指夹爪分别由独立滑动副驱动，单指行程32 mm；开口由164 mm闭合到100 mm，
+  正好夹住100 mm宽的货物箱；货物用随动约束表示“已夹持”，不是接触动力学；
 - 本文件生成的是概念外形/机构，不包含真实舵机、线束、轴承与紧固件选型。
 
 运行（需要 SolidWorks 2022、Python+pywin32）：
@@ -56,9 +60,13 @@ LIFT_TOP_BEARING_Y = 460.0
 L_UPPER = 300.0
 L_FORE = 270.0
 L_TOOL = 160.0
-STOW_ANGLES_DEG = (103.0, -52.0, 120.0)   # 肩、肘(绝对)、腕/工具(绝对)
-# 顶层目标：升降全伸后肩轴(35,1410)，水平工具中心T=(500,1845) mm，工具水平。IK求得的绝对角。
-DEPLOY_ANGLES_DEG = (75.0631356361, 32.5166013374, 0.0)
+STOW_ANGLES_DEG = (103.0, -52.0, 0.0)   # 肩、肘(绝对)、腕/工具(绝对)；腕水平向前，便于低位取货台夹取
+# 顶层目标：升降全伸后肩轴(35,1410)，腕轴(294,1845) mm，工具水平。
+# 腕部伸缩缩回时货物中心=(498,1845) mm，货箱底面=1800 mm，正好落在A包顶层货架面。
+DEPLOY_ANGLES_DEG = (85.06275959335964, 30.27313272132544, 0.0)
+GRIPPER_TRAVEL_MM = 120.0       # 两节伸缩各60 mm
+JAW_STROKE_MM = 32.0            # 每指闭合行程；开口164→100 mm
+PARCEL_SIZE_MM = (140.0, 90.0, 100.0)   # X向长、Y向高、Z向宽
 TURRET_Y0, TURRET_Y1 = 460.0, 484.0
 ROBOT_REAR_X, ROBOT_FRONT_X = -320.0, 320.0
 
@@ -81,6 +89,14 @@ PART_COLORS = {
     "UpperArm": "#1B242D",
     "Forearm": "#1B242D",
     "WristGripper": "#1B242D",
+    "WristBoomBase": "#1B242D",
+    "TelescopeStage1": "#26323E",
+    "TelescopeStage2": "#303D4A",
+    "GripperCarriage": "#1B242D",
+    "GripperJaw_R": "#202A34",
+    "GripperJaw_L": "#202A34",
+    "PayloadParcel": "#B9895F",
+    "PickupStand": "#34414D",
     "MecanumWheel": "#151A20",
     "Accent": "#FF7A1A",
 }
@@ -500,6 +516,160 @@ def build_vision_camera(sw, infos):
         "CameraMast": "#33414E"})
 
 
+def build_wrist_boom_base(sw, infos):
+    """固定在J4腕轴上的伸缩臂根座：腕毂 + 方形外筒 + 橙色前箍 + 腕部近距双目相机。"""
+    print("Building WristBoomBase (wrist hub + outer sleeve + wrist camera)...", flush=True)
+    d = new_part(sw); pl = find_planes(d)
+    bx, by = arm_joint_points()["W"]
+    cyl_z(d, pl, bx, by, 27, -28, 28, "WristHub")
+    for k in range(6):
+        a = math.radians(k * 60 + 30)
+        px, py = bx + 24.8 * math.cos(a), by + 24.8 * math.sin(a)
+        for sign, tag in ((1, "R"), (-1, "L")):
+            z0, z1 = sorted((sign * 28, sign * 31))
+            cyl_z(d, pl, px, py, 3.2, z0, z1, "WristBolt_%s_%02d" % (tag, k + 1))
+    # 方形外筒：x=bx+4..bx+80；外轮廓y=by±32,z=±34，壁厚5→内腔y=by±27,z=±29。
+    x0, x1 = bx + 4, bx + 80
+    box(d, pl, x0, x1, by + 27, by + 32, -34, 34, "SleeveWall_Top")
+    box(d, pl, x0, x1, by - 32, by - 27, -34, 34, "SleeveWall_Bottom")
+    box(d, pl, x0, x1, by - 27, by + 27, 29, 34, "SleeveWall_R")
+    box(d, pl, x0, x1, by - 27, by + 27, -34, -29, "SleeveWall_L")
+    # 外筒前端橙色围箍，内腔仍为±27/±29，梯形内臂从中穿出。
+    x0, x1 = bx + 72, bx + 82
+    box(d, pl, x0, x1, by + 27, by + 36, -38, 38, "SleeveCollar_Top")
+    box(d, pl, x0, x1, by - 36, by - 27, -38, 38, "SleeveCollar_Bottom")
+    box(d, pl, x0, x1, by - 27, by + 27, 29, 38, "SleeveCollar_R")
+    box(d, pl, x0, x1, by - 27, by + 27, -38, -29, "SleeveCollar_L")
+    # 腕部近距双目/IR相机：安装在外筒上方，光轴沿工具+X方向；FOV/俯仰需实机标定。
+    cam_cy = by + 78.0
+    box(d, pl, bx + 50, bx + 72, by + 30, by + 68, -14, 14, "WristCameraMount")
+    housing = [(cam_cy + vy, vz) for vz, vy in rounded_rect_local(62, 28, 9)]
+    poly_prism_x(d, pl, housing, bx + 48, bx + 88, "WristCameraHousing")
+    for sign, tag in ((-1, "L"), (1, "R")):
+        cyl_x(d, pl, cam_cy, sign * 19.5, 8.5, bx + 88.0, bx + 93.2, "WristCameraLensRing_" + tag)
+        cyl_x(d, pl, cam_cy, sign * 19.5, 6.2, bx + 91.0, bx + 93.6, "WristCameraLensGlass_" + tag)
+    cyl_x(d, pl, cam_cy, 0.0, 4.8, bx + 88.0, bx + 91.6, "WristCameraIRRing")
+    cyl_x(d, pl, cam_cy, 0.0, 3.4, bx + 90.0, bx + 92.2, "WristCameraIRLens")
+    cyl_x(d, pl, cam_cy - 8.0, 27.5, 1.8, bx + 88.0, bx + 90.5, "WristCameraLED")
+    return save_and_close(sw, d, "WristBoomBase", infos, body_colors={
+        "WristHub": ORANGE, "WristBolt": SILVER,
+        "SleeveWall": "#1B242D", "SleeveCollar": ORANGE,
+        "WristCameraMount": "#2A3540", "WristCameraHousing": "#222C36",
+        "WristCameraLensRing": "#9AA6B3", "WristCameraLensGlass": "#12324D",
+        "WristCameraIRRing": "#596774", "WristCameraIRLens": "#24527A",
+        "WristCameraLED": GREEN})
+
+
+def build_telescope_stage1(sw, infos):
+    """第一级方形伸缩臂：中空铝方管，相对WristBoomBase沿+X伸出60 mm；后端始终留在外筒内。"""
+    print("Building TelescopeStage1 (first telescopic boom stage)...", flush=True)
+    d = new_part(sw); pl = find_planes(d)
+    bx, by = arm_joint_points()["W"]
+    x0, x1 = bx - 10, bx + 100
+    box(d, pl, x0, x1, by + 23, by + 27, -29, 29, "Stage1Wall_Top")
+    box(d, pl, x0, x1, by - 27, by - 23, -29, 29, "Stage1Wall_Bottom")
+    box(d, pl, x0, x1, by - 23, by + 23, 25, 29, "Stage1Wall_R")
+    box(d, pl, x0, x1, by - 23, by + 23, -29, -25, "Stage1Wall_L")
+    x0, x1 = bx + 86, bx + 100
+    box(d, pl, x0, x1, by + 23, by + 30, -32, 32, "Stage1Band_Top")
+    box(d, pl, x0, x1, by - 30, by - 23, -32, 32, "Stage1Band_Bottom")
+    box(d, pl, x0, x1, by - 23, by + 23, 25, 32, "Stage1Band_R")
+    box(d, pl, x0, x1, by - 23, by + 23, -32, -25, "Stage1Band_L")
+    return save_and_close(sw, d, "TelescopeStage1", infos, body_colors={
+        "Stage1Wall": "#26323E", "Stage1Band": ORANGE})
+
+
+def build_telescope_stage2(sw, infos):
+    """第二级方形伸缩臂：相对Stage1再伸出60 mm，前端连接GripperCarriage。"""
+    print("Building TelescopeStage2 (second telescopic boom stage)...", flush=True)
+    d = new_part(sw); pl = find_planes(d)
+    bx, by = arm_joint_points()["W"]
+    x0, x1 = bx + 15, bx + 115
+    box(d, pl, x0, x1, by + 19.5, by + 23, -25, 25, "Stage2Wall_Top")
+    box(d, pl, x0, x1, by - 23, by - 19.5, -25, 25, "Stage2Wall_Bottom")
+    box(d, pl, x0, x1, by - 19.5, by + 19.5, 21.5, 25, "Stage2Wall_R")
+    box(d, pl, x0, x1, by - 19.5, by + 19.5, -25, -21.5, "Stage2Wall_L")
+    x0, x1 = bx + 101, bx + 115
+    box(d, pl, x0, x1, by + 19.5, by + 26, -28, 28, "Stage2Band_Top")
+    box(d, pl, x0, x1, by - 26, by - 19.5, -28, 28, "Stage2Band_Bottom")
+    box(d, pl, x0, x1, by - 19.5, by + 19.5, 21.5, 28, "Stage2Band_R")
+    box(d, pl, x0, x1, by - 19.5, by + 19.5, -28, -21.5, "Stage2Band_L")
+    return save_and_close(sw, d, "TelescopeStage2", infos, body_colors={
+        "Stage2Wall": "#303D4A", "Stage2Band": SILVER})
+
+
+def build_gripper_carriage(sw, infos):
+    """伸缩臂末端滑架：外接适配块、横向掌梁、顶部Z向直线导轨及支座。"""
+    print("Building GripperCarriage (palm + Z guide rail)...", flush=True)
+    d = new_part(sw); pl = find_planes(d)
+    bx, by = arm_joint_points()["W"]
+    box(d, pl, bx + 104, bx + 124, by - 27, by + 27, -29, 29, "BoomAdapter")
+    palm = [(by + vy, vz) for vz, vy in rounded_rect_local(236, 84, 14)]
+    poly_prism_x(d, pl, palm, bx + 110, bx + 134, "GripperPalm")
+    # 顶部圆形导轨沿Z，滑块在左右指上；导轨高度by+58，高于货物顶面(by+45)13 mm。
+    cyl_z(d, pl, bx + 150, by + 58, 4.0, -112, 112, "JawGuideRail")
+    for sign, tag in ((1, "R"), (-1, "L")):
+        z0, z1 = sorted((sign * 96, sign * 106))
+        box(d, pl, bx + 126, bx + 158, by + 30, by + 64, z0, z1, "RailBracket_" + tag)
+        z0, z1 = sorted((sign * 112, sign * 119))
+        cyl_z(d, pl, bx + 150, by + 58, 7.5, z0, z1, "RailEndCap_" + tag)
+    return save_and_close(sw, d, "GripperCarriage", infos, body_colors={
+        "BoomAdapter": "#3A4652", "GripperPalm": "#27323E", "JawGuideRail": SILVER,
+        "RailBracket": "#34424F", "RailEndCap": ORANGE})
+
+
+def _build_gripper_jaw(sw, infos, tag, sign):
+    name = "GripperJaw_" + tag
+    print("Building %s (independent sliding jaw)..." % name, flush=True)
+    d = new_part(sw); pl = find_planes(d)
+    bx, by = arm_joint_points()["W"]
+    # 装配初始为张开：内侧面z=±87，内侧胶垫z=±82；每指向中心移动32 mm后胶垫贴住货物z=±50。
+    z0, z1 = sorted((sign * 87, sign * 107))
+    box(d, pl, bx + 134, bx + 190, by - 42, by + 52, z0, z1, "JawBody")
+    z0, z1 = sorted((sign * 82, sign * 87))
+    box(d, pl, bx + 152, bx + 186, by - 36, by + 36, z0, z1, "JawPad")
+    z0, z1 = sorted((sign * 87, sign * 107))
+    cyl_z(d, pl, bx + 150, by + 58, 9.0, z0, z1, "JawSlider")
+    return save_and_close(sw, d, name, infos, body_colors={
+        "JawBody": "#1B242D", "JawPad": ORANGE, "JawSlider": "#43515F"})
+
+
+def build_gripper_jaw_r(sw, infos):
+    return _build_gripper_jaw(sw, infos, "R", 1)
+
+
+def build_gripper_jaw_l(sw, infos):
+    return _build_gripper_jaw(sw, infos, "L", -1)
+
+
+def build_payload_parcel(sw, infos):
+    """可夹持货物箱：140×90×100 mm，宽100 mm沿夹爪Z向，初始坐在取货台上。"""
+    print("Building PayloadParcel (graspable carton)...", flush=True)
+    d = new_part(sw); pl = find_planes(d)
+    bx, by = arm_joint_points()["W"]
+    x0, x1 = bx + 134, bx + 274
+    box(d, pl, x0, x1, by - 45, by + 45, -50, 50, "CartonBody")
+    box(d, pl, bx + 194, bx + 214, by + 45, by + 46, -50, 50, "CartonTape")
+    box(d, pl, bx + 230, bx + 264, by + 45, by + 45.8, -30, 30, "CartonLabel")
+    return save_and_close(sw, d, "PayloadParcel", infos, body_colors={
+        "CartonBody": "#B9895F", "CartonTape": "#E4C79F", "CartonLabel": "#F2EEE4"})
+
+
+def build_pickup_stand(sw, infos):
+    """固定环境件：低位取货台，台面top=by-45，正好托住货物箱底面；不与车体/夹爪干涉。"""
+    print("Building PickupStand (fixed low pickup table)...", flush=True)
+    d = new_part(sw); pl = find_planes(d)
+    bx, by = arm_joint_points()["W"]
+    top = by - 45.0
+    box(d, pl, bx + 130, bx + 310, top - 20, top, -95, 95, "StandTop")
+    box(d, pl, bx + 190, bx + 260, 0, top - 20, -55, 55, "StandColumn")
+    box(d, pl, bx + 170, bx + 290, 0, 18, -80, 80, "StandBase")
+    box(d, pl, bx + 296, bx + 310, top - 20, top + 3, -95, 95, "StandTrim")
+    return save_and_close(sw, d, "PickupStand", infos, body_colors={
+        "StandTop": "#5C6A78", "StandColumn": "#2B3743", "StandBase": "#26313C",
+        "StandTrim": ORANGE})
+
+
 def build_parts(sw):
     PARTS.mkdir(parents=True, exist_ok=True)
     infos = []
@@ -631,38 +801,17 @@ def build_parts(sw):
         "ElbowHub": ORANGE, "ElbowBolt": SILVER, "WristAxle": SILVER,
         "WristWasher": "#6E7B88", "WristEndCap": ORANGE_DARK})
 
-    # ================= 8. WristGripper =================
-    print("Building WristGripper (wrist pitch + wide parallel gripper)...", flush=True)
-    d = new_part(sw); pl = find_planes(d)
-    cyl_z(d, pl, W[0], W[1], 27, -28, 28, "WristHub")
-    for k in range(6):
-        a = math.radians(k * 60 + 30)
-        bx, by = W[0] + 24.8 * math.cos(a), W[1] + 24.8 * math.sin(a)
-        for sign, tag in ((1, "R"), (-1, "L")):
-            z0, z1 = sorted((sign * 28, sign * 31.0))
-            cyl_z(d, pl, bx, by, 3.2, z0, z1, "WristBolt_%s_%02d" % (tag, k + 1))
-    Q = (W[0] + 78.0 * dvec[0], W[1] + 78.0 * dvec[1])
-    poly_prism_z(d, pl, link_bar_xy(W, Q, 38), -18, 18, "WristLink")
-
-    def ax_pt(base, s, p=0.0):
-        return (base[0] + s * dvec[0] + p * pvec[0], base[1] + s * dvec[1] + p * pvec[1])
-
-    palm_c = ax_pt(W, 90.0)
-    palm_ang = STOW_ANGLES_DEG[2]
-    palm_poly = rounded_rect_xy(palm_c[0], palm_c[1], 44, 72, palm_ang, 10)
-    poly_prism_z(d, pl, palm_poly, -96, 96, "GripperPalm")
-    for sign, tag in ((1, "R"), (-1, "L")):
-        fc = ax_pt(W, 128.0)
-        finger_poly = rounded_rect_xy(fc[0], fc[1], 64, 44, palm_ang, 6)
-        z0, z1 = sorted((sign * 62, sign * 92))
-        poly_prism_z(d, pl, finger_poly, z0, z1, "Finger_" + tag)
-        pc = ax_pt(W, 132.0)
-        pad_poly = rounded_rect_xy(pc[0], pc[1], 46, 34, palm_ang, 5)
-        z0, z1 = sorted((sign * 58.5, sign * 62))
-        poly_prism_z(d, pl, pad_poly, z0, z1, "GripPad_" + tag)
-    save_and_close(sw, d, "WristGripper", infos, body_colors={
-        "WristHub": ORANGE, "WristBolt": SILVER, "GripperPalm": "#27323E",
-        "Finger": "#161D24", "GripPad": ORANGE})
+    # ================= 8. 伸缩夹爪总成（WristBoomBase + 两节伸缩臂 + 滑架 + 左右指） =================
+    # 腕轴J4后方的工具改为水平+X；旧固定开口WristGripper已拆分为独立运动件。
+    build_wrist_boom_base(sw, infos)
+    build_telescope_stage1(sw, infos)
+    build_telescope_stage2(sw, infos)
+    build_gripper_carriage(sw, infos)
+    build_gripper_jaw_r(sw, infos)
+    build_gripper_jaw_l(sw, infos)
+    # ================= 8b. 可夹持货物与固定低位取货台 =================
+    build_payload_parcel(sw, infos)
+    build_pickup_stand(sw, infos)
 
     # ================= 9. MecanumWheel =================
     print("Building MecanumWheel...", flush=True)
@@ -730,6 +879,16 @@ def _activate(sw, asm):
             return True
         except Exception:
             return False
+
+
+def _ensure_part_doc(sw, asm, title):
+    """确保指定零件文档已加载并让装配体重新处于活动状态（多文档时选面前使用）。"""
+    docs = {d.GetTitle for d in sw.GetDocuments}
+    if title not in docs:
+        doc, err, warn = _open_document(sw, PARTS / title, 1)
+        if doc is None:
+            raise RuntimeError("重新打开零件文档失败: %s err=%s warn=%s" % (title, err, warn))
+    _activate(sw, asm)
 
 
 def _add_component(sw, asm, path, x=0.0, y=0.0, z=0.0):
@@ -882,8 +1041,9 @@ def add_mate(asm, kind, fa, fb, name, distance_mm=0.0):
     asm.ClearSelection2(True)
     if not (fa.Select2(False, 1) and fb.Select2(True, 1)):
         raise RuntimeError("配合面选择失败: " + name)
-    if asm.SelectionManager.GetSelectedObjectCount2(-1) != 2:
-        raise RuntimeError("配合选择数不为2: " + name)
+    _cnt = asm.SelectionManager.GetSelectedObjectCount2(-1)
+    if _cnt != 2:
+        raise RuntimeError("配合选择数不为2: %s count=%s" % (name, _cnt))
     errs = VARIANT(pythoncom.VT_BYREF | pythoncom.VT_I4, 0)
     if kind == "concentric":
         # align=CLOSEST(2)：保留初始装配位置，避免同心配合按面孔方向翻转子件。
@@ -894,6 +1054,25 @@ def add_mate(asm, kind, fa, fb, name, distance_mm=0.0):
         mate = call(asm, "AddMate5", 0, 2, False, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, False, False, 0, errs)
     if mate is None or errs.value not in (0, 1):
         raise RuntimeError("AddMate5失败: %s err=%s" % (name, errs.value))
+    try:
+        mate.Name = name
+    except Exception:
+        pass
+    asm.ClearSelection2(True)
+    return mate
+
+
+def add_lock_mate(asm, ca, cb, name):
+    """Lock配合：把货物刚性地锁定在夹爪滑架上，作为运动学“已夹持”约束（不是摩擦/接触）。"""
+    asm.ClearSelection2(True)
+    if not (ca.Select4(False, empty_callout(), False) and cb.Select4(True, empty_callout(), False)):
+        raise RuntimeError("Lock配合组件选择失败: " + name)
+    if asm.SelectionManager.GetSelectedObjectCount2(-1) != 2:
+        raise RuntimeError("Lock配合选择数不为2: " + name)
+    errs = VARIANT(pythoncom.VT_BYREF | pythoncom.VT_I4, 0)
+    mate = call(asm, "AddMate5", 16, 2, False, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, False, False, 0, errs)
+    if mate is None or errs.value not in (0, 1):
+        raise RuntimeError("Lock配合失败: %s err=%s" % (name, errs.value))
     try:
         mate.Name = name
     except Exception:
@@ -917,6 +1096,7 @@ def build_assembly(sw, centers=None):
     asm.ClearSelection2(True)
     comps = {}
     records = {}
+    bx, by = arm_joint_points()["W"]
 
     def add(name, key, fixed=False, keep_doc=True):
         cx, cy, cz = centers[name]
@@ -977,7 +1157,6 @@ def build_assembly(sw, centers=None):
     add("ArmTurret", "ArmTurret", False)
     add("UpperArm", "UpperArm", False)
     add("Forearm", "Forearm", False)
-    add("WristGripper", "WristGripper", False)
 
     mates = []
     # 三级升降：每级与母级同心（Y向圆柱）+ 前侧导向键平行，保留下来的自由度只有沿Y平移。
@@ -1020,13 +1199,76 @@ def build_assembly(sw, centers=None):
     fb = pick_plane_face(sw, comps["Forearm"], "Forearm.SLDPRT", 2, +1, 32.0)
     mates.append(("J3_Elbow_Axial", add_mate(asm, "coincident", fa, fb, "J3_Elbow_Axial")))
 
-    # J4: 腕俯仰绕Z；母件Forearm轴r16 / 子件WristGripper轮毂r27；垫圈面z=28
+    # 分段装配：原升降/肩肘配合已建立，先关闭不再用于后续选面的旧零件文档，
+    # 再添加伸缩腕/夹爪/货物组件，避免同时打开过多零件文档导致面选择失效。
+    for old_title in ("LiftColumn.SLDPRT", "LiftStage1.SLDPRT", "LiftStage2.SLDPRT",
+                      "LiftStage3.SLDPRT", "ArmTurret.SLDPRT", "UpperArm.SLDPRT"):
+        try:
+            call(sw, "CloseDoc", old_title)
+        except Exception as exc:
+            print("  close old part doc warning:", old_title, exc, flush=True)
+    add("WristBoomBase", "WristBoomBase", False)
+    add("TelescopeStage1", "TelescopeStage1", False)
+    add("TelescopeStage2", "TelescopeStage2", False)
+    add("GripperCarriage", "GripperCarriage", False)
+    add("GripperJaw_R", "GripperJaw_R", False)
+    add("GripperJaw_L", "GripperJaw_L", False)
+    add("PayloadParcel", "PayloadParcel", False, keep_doc=False)
+    add("PickupStand", "PickupStand", True, keep_doc=False)
+
+    # J4只选Forearm与WristBoomBase两面；先关闭其余新零件文档并确保这两份文档已加载。
+    for temp_title in ("TelescopeStage1.SLDPRT", "TelescopeStage2.SLDPRT", "GripperCarriage.SLDPRT",
+                       "GripperJaw_R.SLDPRT", "GripperJaw_L.SLDPRT"):
+        try:
+            call(sw, "CloseDoc", temp_title)
+        except Exception as exc:
+            print("  close temp part doc warning:", temp_title, exc, flush=True)
+    _ensure_part_doc(sw, asm, "Forearm.SLDPRT")
+    _ensure_part_doc(sw, asm, "WristBoomBase.SLDPRT")
+
+    # J4: 腕俯仰绕Z；母件Forearm轴r16 / 子件WristBoomBase轮毂r27；垫圈面z=28
     fa = pick_cyl_face(sw, comps["Forearm"], "Forearm.SLDPRT", 0.016, 2)
-    fb = pick_cyl_face(sw, comps["WristGripper"], "WristGripper.SLDPRT", 0.027, 2)
+    fb = pick_cyl_face(sw, comps["WristBoomBase"], "WristBoomBase.SLDPRT", 0.027, 2)
     mates.append(("J4_Wrist_Cylindrical", add_mate(asm, "concentric", fa, fb, "J4_Wrist_Cylindrical")))
     fa = pick_plane_face(sw, comps["Forearm"], "Forearm.SLDPRT", 2, -1, 28.0)
-    fb = pick_plane_face(sw, comps["WristGripper"], "WristGripper.SLDPRT", 2, +1, 28.0)
+    fb = pick_plane_face(sw, comps["WristBoomBase"], "WristBoomBase.SLDPRT", 2, +1, 28.0)
     mates.append(("J4_Wrist_Axial", add_mate(asm, "coincident", fa, fb, "J4_Wrist_Axial")))
+    try:
+        call(sw, "CloseDoc", "Forearm.SLDPRT")
+    except Exception:
+        pass
+
+    # 两节伸缩臂：每节由两块互相垂直的平面重合配合约束，只留下沿+X的平移自由度。
+    # 这样Stage1可在方形外筒内滑动、Stage2可在Stage1内滑动；由单独的线性马达驱动。
+    for temp_title in ("TelescopeStage1.SLDPRT", "TelescopeStage2.SLDPRT", "GripperCarriage.SLDPRT",
+                       "GripperJaw_R.SLDPRT", "GripperJaw_L.SLDPRT"):
+        _ensure_part_doc(sw, asm, temp_title)
+    for child, parent, rp, rc, py, pz, cy, cz in (
+            ("TelescopeStage1", "WristBoomBase", "Stage1", "Stage2", 27.0, 29.0, 27.0, 29.0),
+            ("TelescopeStage2", "TelescopeStage1", "Stage1", "Stage2", 23.0, 25.0, 23.0, 25.0)):
+        ptitle = parent + ".SLDPRT"; ctitle = child + ".SLDPRT"
+        fa = pick_plane_face(sw, comps[parent], ptitle, 1, +1, by - py)
+        fb = pick_plane_face(sw, comps[child], ctitle, 1, -1, by - cy)
+        mates.append((child + "_Y_Guide", add_mate(asm, "coincident", fa, fb, child + "_Y_Guide")))
+        fa = pick_plane_face(sw, comps[parent], ptitle, 2, -1, pz)
+        fb = pick_plane_face(sw, comps[child], ctitle, 2, +1, cz)
+        mates.append((child + "_Z_Guide", add_mate(asm, "coincident", fa, fb, child + "_Z_Guide")))
+
+    # 左右夹爪：各自通过滑块与滑架顶部圆导轨同心，再用掌梁前平面做平行防转，只留下Z向滑动。
+    for jaw, tag in (("GripperJaw_R", "R"), ("GripperJaw_L", "L")):
+        fa = pick_cyl_face(sw, comps["GripperCarriage"], "GripperCarriage.SLDPRT", 0.004, 2)
+        fb = pick_cyl_face(sw, comps[jaw], jaw + ".SLDPRT", 0.009, 2)
+        mates.append((jaw + "_Rail", add_mate(asm, "concentric", fa, fb, jaw + "_Rail")))
+        fa = pick_plane_face(sw, comps["GripperCarriage"], "GripperCarriage.SLDPRT", 0, +1, bx + 134.0)
+        fb = pick_plane_face(sw, comps[jaw], jaw + ".SLDPRT", 0, -1, bx + 134.0)
+        mates.append((jaw + "_AntiRotation", add_mate(asm, "parallel", fa, fb, jaw + "_AntiRotation")))
+
+    # 滑架固定在第二级伸缩臂前端（适配块为刚性连接）：用Lock配合把滑架与Stage2连成一体。
+    mates.append(("Carriage_On_Stage2_Fixed", add_lock_mate(asm, comps["TelescopeStage2"], comps["GripperCarriage"], "Carriage_On_Stage2_Fixed")))
+
+    # 货物随动约束：把货物箱Lock在GripperCarriage上，代表“已经可靠夹持”的运动学状态。
+    # 夹爪闭合由两只真实滑块运动到货物两侧；在真实接触/摩擦/重力求解之前，不用本Lock结果宣称抓取力足够。
+    mates.append(("Payload_Held_Kinematic", add_lock_mate(asm, comps["GripperCarriage"], comps["PayloadParcel"], "Payload_Held_Kinematic")))
 
     print("  + mates:", [m[0] for m in mates], flush=True)
     asm.ClearSelection2(True)
@@ -1051,6 +1293,13 @@ def build_assembly(sw, centers=None):
         inventory.append(e)
     rc = call(asm, "SaveAs3", str(ASM_FILE), SW_SAVEAS_CURRENT, SW_SAVEAS_SILENT)
     print("Assembly saved:", ASM_FILE.exists(), ASM_FILE, "rc", rc, flush=True)
+    # 中性STEP随总装一起导出，保证仅按复现命令即可得到与SLDASM同版本的STEP。
+    try:
+        step_path = OUT / "AGV_Cainiao_Station.step"
+        step_rc = call(asm, "SaveAs3", str(step_path), 0, 1)
+        print("STEP saved:", step_path.exists(), step_path, "rc", step_rc, flush=True)
+    except Exception as exc:
+        print("STEP export warning:", exc, flush=True)
     return asm, comps, inventory, mates
 
 
@@ -1062,6 +1311,14 @@ PART_BUILDERS = {
     "LiftStage1": build_lift_stage1,
     "LiftStage2": build_lift_stage2,
     "LiftStage3": build_lift_stage3,
+    "WristBoomBase": build_wrist_boom_base,
+    "TelescopeStage1": build_telescope_stage1,
+    "TelescopeStage2": build_telescope_stage2,
+    "GripperCarriage": build_gripper_carriage,
+    "GripperJaw_R": build_gripper_jaw_r,
+    "GripperJaw_L": build_gripper_jaw_l,
+    "PayloadParcel": build_payload_parcel,
+    "PickupStand": build_pickup_stand,
 }
 
 
@@ -1070,7 +1327,9 @@ def main():
     ap.add_argument("--parts-only", action="store_true")
     ap.add_argument("--assembly-only", action="store_true")
     ap.add_argument("--only-part", choices=["MobilityFrame", "VisionCamera", "LiftColumn", "LiftStage1",
-                                           "LiftStage2", "LiftStage3"],
+                                           "LiftStage2", "LiftStage3", "WristBoomBase", "TelescopeStage1",
+                                           "TelescopeStage2", "GripperCarriage", "GripperJaw_R",
+                                           "GripperJaw_L", "PayloadParcel", "PickupStand"],
                     help="只重建指定零件并更新库存/中心，用于局部改型")
     args = ap.parse_args()
     t0 = time.time()

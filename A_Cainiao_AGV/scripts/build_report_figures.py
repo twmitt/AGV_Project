@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
-"""成员A｜把 AGV-A03 关节臂移动操作机器人的实拍预览和 Motion 帧编排为报告图。"""
+"""成员A｜A03基础版绘图工具（旧入口已停用，仅保留字体/裁图/圆角卡片函数给新版共用）。
+
+当前A03抓取式图卡请运行 build_grasp_figures.py。不要直接运行本文件，否则会用旧口径
+覆盖 outputs 下的四张报告图。
+"""
 from __future__ import annotations
 
 from pathlib import Path
@@ -343,7 +347,4 @@ def vision_qr_workflow():
 
 
 if __name__ == "__main__":
-    print(structure_overview())
-    print(arm_detail())
-    print(motion_sequence())
-    print(vision_qr_workflow())
+    raise SystemExit("旧版图卡入口已停用：请运行 python scripts/build_grasp_figures.py。本文件仅供新版导入绘图工具。")

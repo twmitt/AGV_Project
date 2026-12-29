@@ -54,5 +54,45 @@
   {
     "name": "J4_Wrist_Axial",
     "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "TelescopeStage1_Y_Guide",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "TelescopeStage1_Z_Guide",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "TelescopeStage2_Y_Guide",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "TelescopeStage2_Z_Guide",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "GripperJaw_R_Rail",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "GripperJaw_R_AntiRotation",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "GripperJaw_L_Rail",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "GripperJaw_L_AntiRotation",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "Payload_Held_Kinematic",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "Carriage_On_Stage2_Fixed",
+    "type": "Lock (mate type16)"
   }
 ]

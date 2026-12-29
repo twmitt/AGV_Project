@@ -38,13 +38,13 @@
   "robot": {
     "id": "AGV-A03",
     "name": "菜鸟驿站关节臂移动操作机器人（概念方案）",
-    "overall_length_m": 0.64,
+    "overall_length_m": 0.64374,
     "overall_width_m": 0.44,
     "overall_width_actual_m": 0.418,
-    "overall_height_m": 0.78,
-    "stowed_height_m": 0.776,
-    "deployed_height_m": 0.853,
-    "deployed_max_length_m": 0.997,
+    "overall_height_m": 0.83601,
+    "stowed_height_m": 0.83601,
+    "deployed_height_m": 1.937,
+    "deployed_max_length_m": 0.924,
     "drive_type": "四轮麦克纳姆轮独立驱动（全向，概念）",
     "wheel_count": 4,
     "drive_track_m": 0.35,
@@ -58,12 +58,12 @@
     "mechanical_max_speed_m_s": 0.8,
     "service_speed_m_s": 0.5,
     "radius_semantics": "行驶状态（关节臂折叠）车体外包圆半径；展开作业越界属于定点作业包络，不用于行驶膨胀",
-    "half_diagonal_m": 0.3883,
+    "half_diagonal_m": 0.3899,
     "radius_m": 0.4,
     "radius_cells": 2,
-    "radius_cells_rule": "ceil(0.40/0.20)=2格（0.40m）；半对角线0.388m小于0.40m",
+    "radius_cells_rule": "ceil(0.40/0.20)=2格（0.40m）；按设计包络长×宽计算的半对角线约0.3899 m，小于0.40 m（货物与取货台不计入行驶包络；实际收拢高度836 mm也会改变重心，不能只看地面投影）",
     "arm": {
-      "configuration": "四轮麦克纳姆全向底盘 + 一体式三级电动升降躯干 + 四自由度关节臂（回转台+肩/肘/腕俯仰）+ 宽口两指夹爪",
+      "configuration": "四轮麦克纳姆全向底盘 + 一体式三级电动升降躯干 + 四自由度关节臂（回转台+肩/肘/腕俯仰）+ 两节腕部伸缩臂 + 独立开合两指夹爪 + 腕部近距相机",
       "dof_arm": 4,
       "joint_names": [
         "J1回转台(Y)",
@@ -72,7 +72,7 @@
         "J4腕俯仰(Z)"
       ],
       "actuated_in_motion": 3,
-      "unactuated_joint_in_motion": "J1回转台保留转动自由度但本次Motion不驱动",
+      "unactuated_joint_in_motion": "J1回转台保留转动自由度但本算例不驱动；腕部夹爪开合与伸缩由另外的线性马达驱动",
       "turret_axis_xz_m": [
         35.0,
         0.0
@@ -84,33 +84,61 @@
       "link_lengths_m": {
         "shoulder_to_elbow": 0.3,
         "elbow_to_wrist": 0.27,
-        "wrist_to_tool": 0.16
+        "wrist_to_grasp_center_retracted": 0.204,
+        "wrist_to_grasp_center_extended": 0.324,
+        "telescope_stroke": 0.12,
+        "telescope_stage_count": 2,
+        "telescope_stroke_per_stage": 0.06
       },
       "stow_angles_deg": [
         103.0,
         -52.0,
-        120.0
+        0.0
       ],
-      "stow_angles_convention": "数组为[肩臂绝对角,前臂绝对角,腕工具绝对角]，从+X逆时针为正；初始组件变换为单位阵，几何已按该姿态建模",
+      "stow_angles_convention": "数组为[肩臂绝对角,前臂绝对角,腕/工具绝对角]，从+X逆时针为正；初始组件变换为单位阵，几何已按该姿态建模；本版腕工具绝对角为0°（水平向前）",
       "deployed_arm_angles_deg": [
-        75.0631356361,
-        32.5166013374,
+        85.06275959335964,
+        30.27313272132544,
         0.0
       ],
       "motion_relative_rotations_deg": {
-        "J2_shoulder": -27.936864364,
-        "J3_elbow": 112.453465701,
-        "J4_wrist": 155.483398663
+        "J2_shoulder": -17.93724040664036,
+        "J3_elbow": 100.2103731279658,
+        "J4_wrist": -82.27313272132544
       },
-      "gripper": "宽口平行两指夹爪（概念外形，动画中固定开口）",
-      "gripper_opening_m": 0.118,
+      "gripper": "独立左右两指平行夹爪：每指由真实滑动副驱动32 mm；滑架上方Z向圆导轨，胶垫闭合后正好贴住100 mm宽货物两侧（概念外形/运动学夹持）",
+      "gripper_opening_m": 0.1,
       "rated_payload_kg": 3.0,
       "arm_moving_mass_kg": 7.5,
-      "note": "臂本体仍为4转动关节（回转台+肩/肘/腕俯仰）；新增一体式三级电动升降躯干作为公共Y向底座升降，三级各300 mm、总900 mm。Motion同步驱动3个旋转马达+3个线性马达共6个马达；J1回转台与夹爪未驱动。3 kg额定载荷和升降/关节驱动选型仍需进一步校核。",
+      "note": "本版保留J1–J4四转动关节（J1不驱动），并把腕部工具改为两节各60 mm行程的伸缩臂与独立两指夹爪。5 s Motion顺序：0.15–0.80 s左右指各闭合32 mm；0.85–3.00 s三级升降各+300 mm且肩/肘展开、腕反向-82.273°保持工具水平；2.95–3.85 s伸缩伸出120 mm；4.10–4.80 s缩回。共3个旋转+7个线性=10个马达（J1和四轮不驱动）。货物件以Lock配合随GripperCarriage运动代表已夹持，不从接触/摩擦求解得到；3 kg额定载荷、关节/夹爪/伸缩驱动选型和保持制动仍需进一步校核。",
       "shoulder_pivot_lifted_xy_m": [
         0.035,
         1.41
-      ]
+      ],
+      "gripper_open_span_m": 0.164,
+      "gripper_closed_span_m": 0.1,
+      "jaw_stroke_m": 0.032,
+      "parcel_size_m": [
+        0.14,
+        0.09,
+        0.1
+      ],
+      "grasp_center_deployed_retracted_m": [
+        0.498,
+        1.845,
+        0.0
+      ],
+      "grasp_center_deployed_extended_m": [
+        0.618,
+        1.845,
+        0.0
+      ],
+      "wrist_axis_deployed_m": [
+        0.294,
+        1.845,
+        0.0
+      ],
+      "wrist_camera_mount": "集成在WristBoomBase外筒上方，随J4/肩肘/三级升降运动，不随伸出段平移"
     },
     "mass_budget_kg": {
       "mobility_frame_and_wheels": 15.0,
@@ -136,7 +164,7 @@
     "top_shelf_layer_m": 1.8,
     "parcel_half_height_assumption_m": 0.045,
     "top_shelf_tool_target_xy_m": [
-      0.5,
+      0.498,
       1.845
     ],
     "lift": {
@@ -150,10 +178,14 @@
         0.6,
         0.9
       ],
-      "motion_duration_s": 4.0,
+      "motion_duration_s": 2.15,
       "top_bearing_initial_y_m": 0.46,
       "guide": "每级与母级同心+导向键平行，仅保留Y向平移自由度；3个AEMLinearMotor相对母级驱动",
-      "note": "Stage1相对LiftColumn、Stage2相对Stage1、Stage3相对Stage2各上移300 mm；肩轴初始y=510 mm、全伸y=1410 mm。升降柱经MobilityFrame甲板r63升降井贯穿，PowerPack拆为左右两舱避让。"
+      "note": "Stage1相对LiftColumn、Stage2相对Stage1、Stage3相对Stage2各在0.85–3.00 s上移300 mm；肩轴初始y=510 mm、全伸y=1410 mm。升降柱经MobilityFrame甲板r63升降井贯穿，PowerPack拆为左右两舱避让。限时DistanceMotor驱动，不是恒速整程。",
+      "motion_window_s": [
+        0.85,
+        3.0
+      ]
     },
     "vision_camera": {
       "mount": "固定车头，不随机械臂/升降躯干运动；位于前挡板内侧、LiDAR上方，镜头朝+X",
@@ -190,8 +222,36 @@
         "data/b_sensor_spec.json: 640×480 BGR，识别距离0.15–0.5 m"
       ],
       "timing": "识别发生在升降/机械臂动作之前；固定相机随车体停稳后扫描停靠点或低位柜口的QR标牌",
-      "limitation": "固定前视无法识别高处每层货架格口或包裹上的二维码；若QR在高处，需要腕部随臂相机并把流程改为先抬臂/前伸再识别。本A包只建立相机结构与接口定义，未实现decode_qr、状态机或视觉识别验证。"
-    }
+      "limitation": "固定前视无法识别高处每层货架格口或包裹上的二维码；若QR在高处，需要腕部随臂相机，并把流程改为先抬臂/前伸再识别。本A包只建立相机结构与接口定义，未实现decode_qr、状态机或视觉识别验证。",
+      "wrist_camera": {
+        "enabled_in_model": true,
+        "part": "WristBoomBase内实体（2镜头+中央IR+绿色状态灯+安装座）",
+        "mount": "固定在腕部伸缩臂根座上方（外筒之上），随J4/肩肘/三级升降运动；两节伸缩段在其前方滑动，相机不随伸缩段平移",
+        "lens_center_initial_mm": [
+          226.943,
+          667.548,
+          0.0
+        ],
+        "lens_center_deployed_mm": [
+          387.2,
+          1923.0,
+          0.0
+        ],
+        "lens_axis": "腕工具+X方向；stow/deploy绝对角0°时水平向前",
+        "nominal_housing_bbox_mm": [
+          181.74,
+          653.55,
+          -31.0,
+          227.34,
+          681.55,
+          31.0
+        ],
+        "purpose": "近距离观察目标层二维码、货物标签和夹取区域的预留；结构随臂运动，不声明已经能读1.8 m层口或包裹码",
+        "limitation": "FOV、俯仰、分辨率、工作距离和安装标定均未设计/验证；镜头名义光轴水平，而货箱中心约在镜头前110.8 mm、下方78 mm（直线约135.5 mm，正对需约35°下俯），当前不能宣称包裹位于视场中心。A包不实现decode_qr。"
+      }
+    },
+    "mass_note": "质量/质心仍沿用升级前预算：拆分为两节伸缩、独立夹爪和腕部相机后未重新称重或选型；3 kg为额定载荷目标，不是称重结果。",
+    "variant_note": "这是A03的抓取式升级版（独立于A04货叉高料箱变体）；含腕部两节伸缩臂、独立开合夹爪和腕部近距相机。"
   },
   "shelf_system": {
     "name": "六层包裹货架",
@@ -418,5 +478,27 @@
         39
       ]
     ]
+  },
+  "a03_grasp_upgrade": {
+    "active": true,
+    "wrist_telescope_stroke_mm": 120.0,
+    "wrist_telescope_stages": 2,
+    "jaw_stroke_each_mm": 32.0,
+    "jaw_open_mm": 164.0,
+    "jaw_closed_mm": 100.0,
+    "parcel_mm_xyz": [
+      140.0,
+      90.0,
+      100.0
+    ],
+    "motion_duration_s": 5.0,
+    "motion_frame_count": 51,
+    "motion_motors": 10,
+    "motion_motor_breakdown": "3个AEMRotationalMotor（J2/J3/J4）+7个AEMLinearMotor（升降3、夹爪2、伸缩2）",
+    "grasp_mode": "运动学夹持演示：货物从t=0起Lock在GripperCarriage上；夹爪真实闭合至箱体两侧；无接触/摩擦/夹持力/重力求解，无松爪/放箱",
+    "cameras": {
+      "front_fixed_rgbd": "保留，车头固定不随臂动",
+      "wrist_near_range": "新增，随腕/臂/升降但不随伸缩段平移；FOV/俯仰/标定/识别未验证"
+    }
   }
 }

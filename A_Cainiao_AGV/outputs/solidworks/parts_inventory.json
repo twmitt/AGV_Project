@@ -26,6 +26,61 @@
     },
     "body_palette": [
       {
+        "body": "WheelUpright_R1",
+        "color": {
+          "expected": [
+            0.204,
+            0.259,
+            0.31
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_04",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_03",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_05",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "FrontBumperStay_R",
+        "color": {
+          "expected": [
+            0.165,
+            0.208,
+            0.251
+          ],
+          "ok": true
+        }
+      },
+      {
         "body": "HubMotorPod_R1",
         "color": {
           "expected": [
@@ -299,67 +354,12 @@
           ],
           "ok": true
         }
-      },
-      {
-        "body": "WheelUpright_R1",
-        "color": {
-          "expected": [
-            0.204,
-            0.259,
-            0.31
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "DeckBolt_04",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "DeckBolt_03",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "DeckBolt_05",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "FrontBumperStay_R",
-        "color": {
-          "expected": [
-            0.165,
-            0.208,
-            0.251
-          ],
-          "ok": true
-        }
       }
     ],
     "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks\\parts\\MobilityFrame.SLDPRT",
     "save_return_code": 0,
     "saved": true,
-    "bytes": 422636
+    "bytes": 423226
   },
   {
     "name": "PowerPack",
@@ -387,6 +387,61 @@
       "error": ""
     },
     "body_palette": [
+      {
+        "body": "PackMountBolt_3",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "PowerLabel_R",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "PackMountBolt_8",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "PackMountBolt_4",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ChargeBar_R",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      },
       {
         "body": "PackMountBolt_2",
         "color": {
@@ -463,67 +518,12 @@
           ],
           "ok": true
         }
-      },
-      {
-        "body": "PackMountBolt_3",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "PowerLabel_R",
-        "color": {
-          "expected": [
-            1.0,
-            0.478,
-            0.102
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "PackMountBolt_8",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "PackMountBolt_4",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "ChargeBar_R",
-        "color": {
-          "expected": [
-            0.161,
-            0.851,
-            0.604
-          ],
-          "ok": true
-        }
       }
     ],
     "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks\\parts\\PowerPack.SLDPRT",
     "save_return_code": 0,
     "saved": true,
-    "bytes": 166533
+    "bytes": 165629
   },
   {
     "name": "ComputeBoard",
@@ -551,94 +551,6 @@
       "error": ""
     },
     "body_palette": [
-      {
-        "body": "USBPort_A",
-        "color": {
-          "expected": [
-            0.114,
-            0.518,
-            0.788
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "Fin_08",
-        "color": {
-          "expected": [
-            0.651,
-            0.698,
-            0.745
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "Fin_03",
-        "color": {
-          "expected": [
-            0.651,
-            0.698,
-            0.745
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "ConnectorData",
-        "color": {
-          "expected": [
-            0.769,
-            0.808,
-            0.847
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "MCU",
-        "color": {
-          "expected": [
-            0.071,
-            0.09,
-            0.11
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "ConnectorEthernet",
-        "color": {
-          "expected": [
-            0.769,
-            0.808,
-            0.847
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "ConnectorPower",
-        "color": {
-          "expected": [
-            0.769,
-            0.808,
-            0.847
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "Fin_01",
-        "color": {
-          "expected": [
-            0.651,
-            0.698,
-            0.745
-          ],
-          "ok": true
-        }
-      },
       {
         "body": "USBPort_B",
         "color": {
@@ -748,12 +660,100 @@
           ],
           "ok": true
         }
+      },
+      {
+        "body": "USBPort_A",
+        "color": {
+          "expected": [
+            0.114,
+            0.518,
+            0.788
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Fin_08",
+        "color": {
+          "expected": [
+            0.651,
+            0.698,
+            0.745
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Fin_03",
+        "color": {
+          "expected": [
+            0.651,
+            0.698,
+            0.745
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ConnectorData",
+        "color": {
+          "expected": [
+            0.769,
+            0.808,
+            0.847
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "MCU",
+        "color": {
+          "expected": [
+            0.071,
+            0.09,
+            0.11
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ConnectorEthernet",
+        "color": {
+          "expected": [
+            0.769,
+            0.808,
+            0.847
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ConnectorPower",
+        "color": {
+          "expected": [
+            0.769,
+            0.808,
+            0.847
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Fin_01",
+        "color": {
+          "expected": [
+            0.651,
+            0.698,
+            0.745
+          ],
+          "ok": true
+        }
       }
     ],
     "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks\\parts\\ComputeBoard.SLDPRT",
     "save_return_code": 0,
     "saved": true,
-    "bytes": 243240
+    "bytes": 243036
   },
   {
     "name": "LiDAR",
@@ -782,6 +782,17 @@
     },
     "body_palette": [
       {
+        "body": "LidarBody",
+        "color": {
+          "expected": [
+            0.133,
+            0.173,
+            0.212
+          ],
+          "ok": true
+        }
+      },
+      {
         "body": "LidarBase",
         "color": {
           "expected": [
@@ -802,23 +813,12 @@
           ],
           "ok": true
         }
-      },
-      {
-        "body": "LidarBody",
-        "color": {
-          "expected": [
-            0.133,
-            0.173,
-            0.212
-          ],
-          "ok": true
-        }
       }
     ],
     "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks\\parts\\LiDAR.SLDPRT",
     "save_return_code": 0,
     "saved": true,
-    "bytes": 83901
+    "bytes": 84128
   },
   {
     "name": "VisionCamera",
@@ -846,50 +846,6 @@
       "error": ""
     },
     "body_palette": [
-      {
-        "body": "CameraLensGlass_L",
-        "color": {
-          "expected": [
-            0.071,
-            0.196,
-            0.302
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "CameraHousing",
-        "color": {
-          "expected": [
-            0.133,
-            0.173,
-            0.212
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "CameraFrontGlass",
-        "color": {
-          "expected": [
-            0.031,
-            0.051,
-            0.075
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "CameraLensRing_R",
-        "color": {
-          "expected": [
-            0.604,
-            0.651,
-            0.702
-          ],
-          "ok": true
-        }
-      },
       {
         "body": "CameraIRLens",
         "color": {
@@ -977,12 +933,56 @@
           ],
           "ok": true
         }
+      },
+      {
+        "body": "CameraLensGlass_L",
+        "color": {
+          "expected": [
+            0.071,
+            0.196,
+            0.302
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "CameraHousing",
+        "color": {
+          "expected": [
+            0.133,
+            0.173,
+            0.212
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "CameraFrontGlass",
+        "color": {
+          "expected": [
+            0.031,
+            0.051,
+            0.075
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "CameraLensRing_R",
+        "color": {
+          "expected": [
+            0.604,
+            0.651,
+            0.702
+          ],
+          "ok": true
+        }
       }
     ],
     "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks\\parts\\VisionCamera.SLDPRT",
     "save_return_code": 0,
     "saved": true,
-    "bytes": 188612
+    "bytes": 189652
   },
   {
     "name": "LiftColumn",
@@ -1010,6 +1010,50 @@
       "error": ""
     },
     "body_palette": [
+      {
+        "body": "LiftFlangeBolt_02",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "LiftBaseFlange",
+        "color": {
+          "expected": [
+            0.188,
+            0.239,
+            0.286
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "LiftFlangeBolt_07",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "LiftFlangeBolt_01",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
       {
         "body": "LiftOuterTube",
         "color": {
@@ -1108,56 +1152,12 @@
           ],
           "ok": true
         }
-      },
-      {
-        "body": "LiftFlangeBolt_02",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "LiftBaseFlange",
-        "color": {
-          "expected": [
-            0.188,
-            0.239,
-            0.286
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "LiftFlangeBolt_07",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "LiftFlangeBolt_01",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
       }
     ],
     "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks\\parts\\LiftColumn.SLDPRT",
     "save_return_code": 0,
     "saved": true,
-    "bytes": 116430
+    "bytes": 116551
   },
   {
     "name": "LiftStage1",
@@ -1186,17 +1186,6 @@
     },
     "body_palette": [
       {
-        "body": "Stage1Band",
-        "color": {
-          "expected": [
-            1.0,
-            0.478,
-            0.102
-          ],
-          "ok": true
-        }
-      },
-      {
         "body": "Stage1Tube",
         "color": {
           "expected": [
@@ -1217,12 +1206,23 @@
           ],
           "ok": true
         }
+      },
+      {
+        "body": "Stage1Band",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
       }
     ],
     "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks\\parts\\LiftStage1.SLDPRT",
     "save_return_code": 0,
     "saved": true,
-    "bytes": 70965
+    "bytes": 70186
   },
   {
     "name": "LiftStage2",
@@ -1251,17 +1251,6 @@
     },
     "body_palette": [
       {
-        "body": "Stage2Band",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
         "body": "Stage2Tube",
         "color": {
           "expected": [
@@ -1282,12 +1271,23 @@
           ],
           "ok": true
         }
+      },
+      {
+        "body": "Stage2Band",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
       }
     ],
     "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks\\parts\\LiftStage2.SLDPRT",
     "save_return_code": 0,
     "saved": true,
-    "bytes": 69502
+    "bytes": 69277
   },
   {
     "name": "LiftStage3",
@@ -1316,28 +1316,6 @@
     },
     "body_palette": [
       {
-        "body": "LiftTopBearing",
-        "color": {
-          "expected": [
-            0.243,
-            0.294,
-            0.349
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "Stage3Band",
-        "color": {
-          "expected": [
-            1.0,
-            0.478,
-            0.102
-          ],
-          "ok": true
-        }
-      },
-      {
         "body": "Stage3Tube",
         "color": {
           "expected": [
@@ -1358,12 +1336,34 @@
           ],
           "ok": true
         }
+      },
+      {
+        "body": "LiftTopBearing",
+        "color": {
+          "expected": [
+            0.243,
+            0.294,
+            0.349
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Stage3Band",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
       }
     ],
     "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks\\parts\\LiftStage3.SLDPRT",
     "save_return_code": 0,
     "saved": true,
-    "bytes": 73767
+    "bytes": 73545
   },
   {
     "name": "ArmTurret",
@@ -1391,17 +1391,6 @@
       "error": ""
     },
     "body_palette": [
-      {
-        "body": "ShoulderWasher_R",
-        "color": {
-          "expected": [
-            0.431,
-            0.482,
-            0.533
-          ],
-          "ok": true
-        }
-      },
       {
         "body": "ShoulderEndCap_R",
         "color": {
@@ -1456,12 +1445,23 @@
           ],
           "ok": true
         }
+      },
+      {
+        "body": "ShoulderWasher_R",
+        "color": {
+          "expected": [
+            0.431,
+            0.482,
+            0.533
+          ],
+          "ok": true
+        }
       }
     ],
     "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks\\parts\\ArmTurret.SLDPRT",
     "save_return_code": 0,
     "saved": true,
-    "bytes": 136229
+    "bytes": 136060
   },
   {
     "name": "UpperArm",
@@ -1489,61 +1489,6 @@
       "error": ""
     },
     "body_palette": [
-      {
-        "body": "ShoulderBolt_L_06",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "ShoulderBolt_L_05",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "ShoulderBolt_R_02",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "ShoulderBolt_L_01",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "ShoulderBolt_L_03",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
       {
         "body": "ShoulderBolt_L_02",
         "color": {
@@ -1686,12 +1631,67 @@
           ],
           "ok": true
         }
+      },
+      {
+        "body": "ShoulderBolt_L_06",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ShoulderBolt_L_05",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ShoulderBolt_R_02",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ShoulderBolt_L_01",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ShoulderBolt_L_03",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
       }
     ],
     "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks\\parts\\UpperArm.SLDPRT",
     "save_return_code": 0,
     "saved": true,
-    "bytes": 188611
+    "bytes": 188740
   },
   {
     "name": "Forearm",
@@ -1719,28 +1719,6 @@
       "error": ""
     },
     "body_palette": [
-      {
-        "body": "WristAxle",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "ElbowBolt_R_03",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
       {
         "body": "ElbowBolt_L_04",
         "color": {
@@ -1916,24 +1894,46 @@
           ],
           "ok": true
         }
+      },
+      {
+        "body": "WristAxle",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ElbowBolt_R_03",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
       }
     ],
     "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks\\parts\\Forearm.SLDPRT",
     "save_return_code": 0,
     "saved": true,
-    "bytes": 189916
+    "bytes": 190015
   },
   {
-    "name": "WristGripper",
+    "name": "WristBoomBase",
     "bbox_mm_xyz": [
-      36.89,
-      561.55,
-      -96.0,
-      160.74,
-      736.92,
-      96.0
+      106.74,
+      553.55,
+      -38.0,
+      227.34,
+      681.55,
+      38.0
     ],
-    "body_count": 19,
+    "body_count": 30,
     "color": {
       "ok": true,
       "expected": [
@@ -1950,50 +1950,6 @@
     },
     "body_palette": [
       {
-        "body": "Finger_L",
-        "color": {
-          "expected": [
-            0.086,
-            0.114,
-            0.141
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "WristBolt_R_02",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "WristBolt_L_01",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "GripPad_R",
-        "color": {
-          "expected": [
-            1.0,
-            0.478,
-            0.102
-          ],
-          "ok": true
-        }
-      },
-      {
         "body": "WristBolt_L_03",
         "color": {
           "expected": [
@@ -2005,12 +1961,12 @@
         }
       },
       {
-        "body": "GripPad_L",
+        "body": "SleeveWall_L",
         "color": {
           "expected": [
-            1.0,
-            0.478,
-            0.102
+            0.106,
+            0.141,
+            0.176
           ],
           "ok": true
         }
@@ -2038,12 +1994,56 @@
         }
       },
       {
-        "body": "Finger_R",
+        "body": "SleeveCollar_R",
         "color": {
           "expected": [
-            0.086,
-            0.114,
-            0.141
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "WristCameraLensRing_R",
+        "color": {
+          "expected": [
+            0.604,
+            0.651,
+            0.702
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "SleeveCollar_L",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "WristCameraLensGlass_R",
+        "color": {
+          "expected": [
+            0.071,
+            0.196,
+            0.302
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "SleeveCollar_Bottom",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
           ],
           "ok": true
         }
@@ -2060,12 +2060,100 @@
         }
       },
       {
+        "body": "WristCameraLensGlass_L",
+        "color": {
+          "expected": [
+            0.071,
+            0.196,
+            0.302
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "WristCameraHousing",
+        "color": {
+          "expected": [
+            0.133,
+            0.173,
+            0.212
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "WristCameraMount",
+        "color": {
+          "expected": [
+            0.165,
+            0.208,
+            0.251
+          ],
+          "ok": true
+        }
+      },
+      {
         "body": "WristBolt_R_03",
         "color": {
           "expected": [
             0.745,
             0.784,
             0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "WristCameraLED",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "WristCameraIRRing",
+        "color": {
+          "expected": [
+            0.349,
+            0.404,
+            0.455
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "SleeveWall_Bottom",
+        "color": {
+          "expected": [
+            0.106,
+            0.141,
+            0.176
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "SleeveWall_Top",
+        "color": {
+          "expected": [
+            0.106,
+            0.141,
+            0.176
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "SleeveCollar_Top",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
           ],
           "ok": true
         }
@@ -2093,12 +2181,12 @@
         }
       },
       {
-        "body": "GripperPalm",
+        "body": "WristCameraLensRing_L",
         "color": {
           "expected": [
-            0.153,
-            0.196,
-            0.243
+            0.604,
+            0.651,
+            0.702
           ],
           "ok": true
         }
@@ -2110,6 +2198,17 @@
             0.745,
             0.784,
             0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "SleeveWall_R",
+        "color": {
+          "expected": [
+            0.106,
+            0.141,
+            0.176
           ],
           "ok": true
         }
@@ -2146,12 +2245,665 @@
           ],
           "ok": true
         }
+      },
+      {
+        "body": "WristCameraIRLens",
+        "color": {
+          "expected": [
+            0.141,
+            0.322,
+            0.478
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "WristBolt_R_02",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "WristBolt_L_01",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
       }
     ],
-    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks\\parts\\WristGripper.SLDPRT",
+    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks\\parts\\WristBoomBase.SLDPRT",
     "save_return_code": 0,
     "saved": true,
-    "bytes": 280321
+    "bytes": 234703
+  },
+  {
+    "name": "TelescopeStage1",
+    "bbox_mm_xyz": [
+      123.74,
+      559.55,
+      -32.0,
+      233.74,
+      619.55,
+      32.0
+    ],
+    "body_count": 8,
+    "color": {
+      "ok": true,
+      "expected": [
+        0.149,
+        0.196,
+        0.243
+      ],
+      "actual": [
+        0.149,
+        0.196,
+        0.243
+      ],
+      "error": ""
+    },
+    "body_palette": [
+      {
+        "body": "Stage1Band_Bottom",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Stage1Wall_Top",
+        "color": {
+          "expected": [
+            0.149,
+            0.196,
+            0.243
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Stage1Wall_R",
+        "color": {
+          "expected": [
+            0.149,
+            0.196,
+            0.243
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Stage1Band_L",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Stage1Wall_L",
+        "color": {
+          "expected": [
+            0.149,
+            0.196,
+            0.243
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Stage1Wall_Bottom",
+        "color": {
+          "expected": [
+            0.149,
+            0.196,
+            0.243
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Stage1Band_R",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Stage1Band_Top",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      }
+    ],
+    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks\\parts\\TelescopeStage1.SLDPRT",
+    "save_return_code": 0,
+    "saved": true,
+    "bytes": 119348
+  },
+  {
+    "name": "TelescopeStage2",
+    "bbox_mm_xyz": [
+      148.74,
+      563.55,
+      -28.0,
+      248.74,
+      615.55,
+      28.0
+    ],
+    "body_count": 8,
+    "color": {
+      "ok": true,
+      "expected": [
+        0.188,
+        0.239,
+        0.29
+      ],
+      "actual": [
+        0.188,
+        0.239,
+        0.29
+      ],
+      "error": ""
+    },
+    "body_palette": [
+      {
+        "body": "Stage2Band_L",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Stage2Wall_L",
+        "color": {
+          "expected": [
+            0.188,
+            0.239,
+            0.29
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Stage2Wall_Bottom",
+        "color": {
+          "expected": [
+            0.188,
+            0.239,
+            0.29
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Stage2Band_R",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Stage2Band_Top",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Stage2Band_Bottom",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Stage2Wall_Top",
+        "color": {
+          "expected": [
+            0.188,
+            0.239,
+            0.29
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Stage2Wall_R",
+        "color": {
+          "expected": [
+            0.188,
+            0.239,
+            0.29
+          ],
+          "ok": true
+        }
+      }
+    ],
+    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks\\parts\\TelescopeStage2.SLDPRT",
+    "save_return_code": 0,
+    "saved": true,
+    "bytes": 121788
+  },
+  {
+    "name": "GripperCarriage",
+    "bbox_mm_xyz": [
+      237.74,
+      547.55,
+      -119.0,
+      291.74,
+      655.05,
+      119.0
+    ],
+    "body_count": 7,
+    "color": {
+      "ok": true,
+      "expected": [
+        0.106,
+        0.141,
+        0.176
+      ],
+      "actual": [
+        0.106,
+        0.141,
+        0.176
+      ],
+      "error": ""
+    },
+    "body_palette": [
+      {
+        "body": "BoomAdapter",
+        "color": {
+          "expected": [
+            0.227,
+            0.275,
+            0.322
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "RailBracket_R",
+        "color": {
+          "expected": [
+            0.204,
+            0.259,
+            0.31
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "JawGuideRail",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "RailEndCap_L",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "RailEndCap_R",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "GripperPalm",
+        "color": {
+          "expected": [
+            0.153,
+            0.196,
+            0.243
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "RailBracket_L",
+        "color": {
+          "expected": [
+            0.204,
+            0.259,
+            0.31
+          ],
+          "ok": true
+        }
+      }
+    ],
+    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks\\parts\\GripperCarriage.SLDPRT",
+    "save_return_code": 0,
+    "saved": true,
+    "bytes": 132778
+  },
+  {
+    "name": "GripperJaw_R",
+    "bbox_mm_xyz": [
+      267.74,
+      547.55,
+      82.0,
+      323.74,
+      656.55,
+      107.0
+    ],
+    "body_count": 3,
+    "color": {
+      "ok": true,
+      "expected": [
+        0.125,
+        0.165,
+        0.204
+      ],
+      "actual": [
+        0.125,
+        0.165,
+        0.204
+      ],
+      "error": ""
+    },
+    "body_palette": [
+      {
+        "body": "JawBody",
+        "color": {
+          "expected": [
+            0.106,
+            0.141,
+            0.176
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "JawSlider",
+        "color": {
+          "expected": [
+            0.263,
+            0.318,
+            0.373
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "JawPad",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      }
+    ],
+    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks\\parts\\GripperJaw_R.SLDPRT",
+    "save_return_code": 0,
+    "saved": true,
+    "bytes": 72015
+  },
+  {
+    "name": "GripperJaw_L",
+    "bbox_mm_xyz": [
+      267.74,
+      547.55,
+      -107.0,
+      323.74,
+      656.55,
+      -82.0
+    ],
+    "body_count": 3,
+    "color": {
+      "ok": true,
+      "expected": [
+        0.125,
+        0.165,
+        0.204
+      ],
+      "actual": [
+        0.125,
+        0.165,
+        0.204
+      ],
+      "error": ""
+    },
+    "body_palette": [
+      {
+        "body": "JawBody",
+        "color": {
+          "expected": [
+            0.106,
+            0.141,
+            0.176
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "JawSlider",
+        "color": {
+          "expected": [
+            0.263,
+            0.318,
+            0.373
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "JawPad",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      }
+    ],
+    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks\\parts\\GripperJaw_L.SLDPRT",
+    "save_return_code": 0,
+    "saved": true,
+    "bytes": 75746
+  },
+  {
+    "name": "PayloadParcel",
+    "bbox_mm_xyz": [
+      267.74,
+      544.55,
+      -50.0,
+      407.74,
+      635.55,
+      50.0
+    ],
+    "body_count": 3,
+    "color": {
+      "ok": true,
+      "expected": [
+        0.725,
+        0.537,
+        0.373
+      ],
+      "actual": [
+        0.725,
+        0.537,
+        0.373
+      ],
+      "error": ""
+    },
+    "body_palette": [
+      {
+        "body": "CartonBody",
+        "color": {
+          "expected": [
+            0.725,
+            0.537,
+            0.373
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "CartonLabel",
+        "color": {
+          "expected": [
+            0.949,
+            0.933,
+            0.894
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "CartonTape",
+        "color": {
+          "expected": [
+            0.894,
+            0.78,
+            0.624
+          ],
+          "ok": true
+        }
+      }
+    ],
+    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks\\parts\\PayloadParcel.SLDPRT",
+    "save_return_code": 0,
+    "saved": true,
+    "bytes": 90870
+  },
+  {
+    "name": "PickupStand",
+    "bbox_mm_xyz": [
+      263.74,
+      0.0,
+      -95.0,
+      443.74,
+      547.55,
+      95.0
+    ],
+    "body_count": 4,
+    "color": {
+      "ok": true,
+      "expected": [
+        0.204,
+        0.255,
+        0.302
+      ],
+      "actual": [
+        0.204,
+        0.255,
+        0.302
+      ],
+      "error": ""
+    },
+    "body_palette": [
+      {
+        "body": "StandTop",
+        "color": {
+          "expected": [
+            0.361,
+            0.416,
+            0.471
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "StandBase",
+        "color": {
+          "expected": [
+            0.149,
+            0.192,
+            0.235
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "StandTrim",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "StandColumn",
+        "color": {
+          "expected": [
+            0.169,
+            0.216,
+            0.263
+          ],
+          "ok": true
+        }
+      }
+    ],
+    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks\\parts\\PickupStand.SLDPRT",
+    "save_return_code": 0,
+    "saved": true,
+    "bytes": 79154
   },
   {
     "name": "MecanumWheel",
@@ -2179,6 +2931,50 @@
       "error": ""
     },
     "body_palette": [
+      {
+        "body": "Roller_07",
+        "color": {
+          "expected": [
+            0.184,
+            0.22,
+            0.259
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Roller_02",
+        "color": {
+          "expected": [
+            0.184,
+            0.22,
+            0.259
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "HubBody",
+        "color": {
+          "expected": [
+            0.596,
+            0.643,
+            0.694
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Roller_10",
+        "color": {
+          "expected": [
+            0.184,
+            0.22,
+            0.259
+          ],
+          "ok": true
+        }
+      },
       {
         "body": "Roller_09",
         "color": {
@@ -2277,56 +3073,12 @@
           ],
           "ok": true
         }
-      },
-      {
-        "body": "Roller_07",
-        "color": {
-          "expected": [
-            0.184,
-            0.22,
-            0.259
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "Roller_02",
-        "color": {
-          "expected": [
-            0.184,
-            0.22,
-            0.259
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "HubBody",
-        "color": {
-          "expected": [
-            0.596,
-            0.643,
-            0.694
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "Roller_10",
-        "color": {
-          "expected": [
-            0.184,
-            0.22,
-            0.259
-          ],
-          "ok": true
-        }
       }
     ],
     "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks\\parts\\MecanumWheel.SLDPRT",
     "save_return_code": 0,
     "saved": true,
-    "bytes": 357644
+    "bytes": 358935
   },
   {
     "name": "Accent",
@@ -2354,6 +3106,61 @@
       "error": ""
     },
     "body_palette": [
+      {
+        "body": "BoardLED_02",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "EStopRed_L",
+        "color": {
+          "expected": [
+            0.886,
+            0.231,
+            0.18
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "EStopRed_R",
+        "color": {
+          "expected": [
+            0.886,
+            0.231,
+            0.18
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "RearStatusLight_L",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "FrontStatusLight_L",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      },
       {
         "body": "BoardLED_03",
         "color": {
@@ -2452,66 +3259,11 @@
           ],
           "ok": true
         }
-      },
-      {
-        "body": "BoardLED_02",
-        "color": {
-          "expected": [
-            0.161,
-            0.851,
-            0.604
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "EStopRed_L",
-        "color": {
-          "expected": [
-            0.886,
-            0.231,
-            0.18
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "EStopRed_R",
-        "color": {
-          "expected": [
-            0.886,
-            0.231,
-            0.18
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "RearStatusLight_L",
-        "color": {
-          "expected": [
-            0.161,
-            0.851,
-            0.604
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "FrontStatusLight_L",
-        "color": {
-          "expected": [
-            0.161,
-            0.851,
-            0.604
-          ],
-          "ok": true
-        }
       }
     ],
     "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks\\parts\\Accent.SLDPRT",
     "save_return_code": 0,
     "saved": true,
-    "bytes": 158104
+    "bytes": 158086
   }
 ]
