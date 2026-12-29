@@ -1,0 +1,42 @@
+[
+  {
+    "name": "TelescopeStage1_Y_Guide",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "TelescopeStage1_Z_Guide",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "TelescopeStage2_Y_Guide",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "TelescopeStage2_Z_Guide",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "LongJaw_R_Rail",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "LongJaw_R_AntiRotation",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "LongJaw_L_Rail",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "LongJaw_L_AntiRotation",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "Carriage_On_Stage2_Fixed",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "BigParcel_Held_Kinematic",
+    "type": "<COMObject <unknown>>"
+  }
+]

@@ -26,6 +26,24 @@
 - [A03 SolidWorks总装](outputs/solidworks/AGV_Cainiao_Station.SLDASM) · [A03 Motion GIF](outputs/solidworks/AGV_Motion_Demo.gif) · [A03 Motion报告](outputs/solidworks/motion_report.json)
 - [A03抓取式升级说明（当前权威口径）](docs/AGV-A03_伸缩夹爪抓取式说明.md)
 
+## 高架长爪变体：AGV-A03-H（2026-12-29，参考用户蓝图 `D:\作业\111`）
+
+按你提供的蓝图做了“四轮高底盘 + 高位关节臂 + 末端相机 + 长夹爪”的A03高架变体，**保留原A03不动**。参考图的装饰性尺寸字迹不清，不作为真实尺寸；按你明确的要求落实为：
+
+- **高度超过1.8 m**：机器人本体最高点实测 **y=2015 mm**（高215 mm）；高位货架台面 **y=1830 mm**（高30 mm），大货箱底面就落在该货架面上。
+- **爪子加长抓大货**：新做166 mm长指（A03约56 mm），单指行程60 mm；开口 **300→180 mm**；适配 **240×180×160 mm** 大货箱；闭爪后两胶垫到180 mm宽货箱两侧间隙均0 mm。
+- **摄像头一个不少**：车头固定RGB-D相机+LiDAR保留，腕部双目/IR相机（2镜头+IR+LED）保留在WristBoomBase上方；腕部镜头世界坐标(353.2,1988.0) mm。FOV/俯仰/识别未标定，不能宣称已能识大货标签。
+- **机构**：沿用A03底盘/升降/关节臂/腕部伸缩；为了做成蓝图的高架姿态，本变体的三级升降预置+300/+600/+900 mm、关节臂按高架角(80.80°/49.03°/0°)建模，均作为固定件；只驱动长指与两节腕部伸缩（各60 mm，合计120 mm）。
+- **Motion**：3.6 s、37帧、4个真实线性马达，1次求解，重开读到4个；长指闭合、伸缩60+60=120 mm、大货中心(514,1910.5)→(634,1910.5) mm均实测通过。
+- **边界**：这是固定高架姿态的运动学演示；高架姿态不是行驶/折叠包络，原0.40 m行驶圆/R=2不适用于该姿态；大货箱从t=0起Lock随滑架（表示已夹持），无接触/摩擦/夹持力/重力求解，无松爪/放箱或完整取放。大货载荷、长指/伸缩/关节承载、高架整机稳定性未校核；不能把A03的3 kg目标直接当成A03-H已验证能夹3 kg大货。
+
+**A03-H入口**：
+
+- [A03-H高架长爪总览](outputs/A03H_overview.png) · [长指/大货/相机细节](outputs/A03H_longjaw_detail.png) · [3.6秒Motion序列](outputs/A03H_motion_sequence.png)
+- [闭爪近景](outputs/solidworks_highreach/previews/a03h_closeup_closed.png) · [伸缩全伸近景](outputs/solidworks_highreach/previews/a03h_closeup_extended.png)
+- [A03-H SolidWorks总装](outputs/solidworks_highreach/AGV_Cainiao_HighReach.SLDASM) · [STEP](outputs/solidworks_highreach/AGV_Cainiao_HighReach.step) · [Motion GIF](outputs/solidworks_highreach/AGV_HighReach_Motion_Demo.gif) · [Motion报告](outputs/solidworks_highreach/motion_report.json)
+- [A03-H说明文档](docs/AGV-A03H_高架长爪抓取式说明.md)
+
 ## 新增变体：AGV-A04 高料箱升降与前伸定位移动机器人（缩比教学版）
 
 按用户后续提供的潮新闻/浙江公路技师学院文章，本包另建一套**蓝色低底盘+银色双导柱固定门架+蓝色升降托台+伸缩货叉**的缩比教学变体A04。A04没有关节臂，蓝色托台上集成两台随托台升降的前视相机：下层小相机+顶部明显外露的双目相机；Motion为升降Y +1322 mm、货叉X +300 mm两个真实`AEMLinearMotor`。该变体不覆盖、不删除原A03文件和A03的16页设计说明。
@@ -186,7 +204,7 @@ python scripts/build_docx_report.py              # DOCX；PDF用Office转换
 - 地图基线与6组六层货架不变，`map_inflate(map,R)`名称/语义未变；50×40/R=2/0.20 m仍为扩展型基线，若B/C/D尚按旧20×20/R=1冻结，需全组评审统一。
 - **机器人从AGV-A02两轮差速+脚轮改为AGV-A03四轮麦克纳姆全向**；轮距0.35 m、轴距0.37 m、轮径约0.122 m、轮宽约0.068 m，控制/里程计/底盘接口需要B/C/D同步更新。
 - A03当前为：三级升降0.9 m + 关节臂0.3/0.27 m + 腕部两节伸缩120 mm + 独立夹爪（开口164→100 mm）+ 腕部相机；货物140×90×100 mm。旧`WristGripper`固定夹爪已撤销，拆为`WristBoomBase/TelescopeStage1/TelescopeStage2/GripperCarriage/GripperJaw_R/GripperJaw_L`等运动件；旧`lift_stroke/forward_reach/telescopic_stages`等字段只保留历史语义，新伸缩字段以`wrist_to_grasp_center_*`、`telescope_stroke`、`jaw_stroke_m`为准。旧方案B完整归档在`D:\zuoye\_archive_A_Cainiao_AGV_SchemeB_Classic`，对比用PDF在`docs/legacy_schemeB/`。
-- Git：用Git跟踪整个交付目录即可（当前约54 MB、219个文件，含A03抓取式主模型、51张Motion帧、当前说明DOCX/PDF、A04变体与历史基础版文档）。移动目录时保留`outputs/solidworks/parts/`与总装的相对位置；异机引用丢失先看当前版本的`AGV_Cainiao_Station.step`。
+- Git：用Git跟踪整个交付目录即可（当前约74 MB、303个文件，含A03抓取式主模型、A03-H高架长爪变体、A04变体、Motion帧与图、说明文档和历史基础版）。移动目录时保留`outputs/solidworks/parts/`或`outputs/solidworks_highreach/parts/`与对应总装的相对位置；异机引用丢失先看对应版本的STEP。
 
 ## 诚实边界
 
