@@ -1,6 +1,7 @@
 {
   "generator": "tools/generate_b_three_codes.py",
   "spec": "docs/D6_三类二维码编码规范.md",
+  "classifier": "modules.vision.classify_qr",
   "seed": 42,
   "count": 162,
   "overall_success_rate": 1.0,

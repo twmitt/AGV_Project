@@ -1,11 +1,12 @@
-"""D6 产出：三类二维码样例与扰动识别验证（B 侧，本地产出未入库）。
+"""D6 产出：三类二维码样例与扰动识别验证（B 侧）。
 
-三类码共用同一相机/同一套解码逻辑，按前缀路由：
+三类码共用同一相机/同一套解码逻辑，按前缀路由（分类函数统一调用
+modules.vision.classify_qr，与 D 侧类别校验共用一套口径）：
   AGV-BIN-NNN   货物码（保留 D2/D5 原有格式）
   LMK-xxx       地标码（引导小车定位/位姿）
   RACK-A1-L6    货架码（目标货架与层位）
 
-复用 standard_image / disturb_image / decode_qr，固定 seed 可复现，
+复用 standard_image / disturb_image / decode_qr / classify_qr，固定 seed 可复现，
 沿用 D2 四类扰动梯度（亮度/角度/模糊/遮挡），写入用 imencode+tofile 兼容中文路径。
 相机内参/工作距离待 A 定安装高度后重算，本脚本只验证编码与解码鲁棒性。
 """
@@ -21,7 +22,7 @@ if str(ROOT) not in sys.path:
 import cv2
 from modules.vision_evaluation import standard_image, GRADIENTS
 from modules.image_disturbance import disturb_image
-from modules.vision import decode_qr
+from modules.vision import decode_qr, classify_qr
 
 SEED = 42
 OUT = ROOT / "data" / "qr_dataset_three"
@@ -55,17 +56,6 @@ def save_png(image, path):
     buf.tofile(str(path))
 
 
-def route(payload):
-    """按前缀判定类别，验证一套解码逻辑可区分三类。"""
-    if payload.startswith("AGV-BIN-"):
-        return "cargo"
-    if payload.startswith("LMK-"):
-        return "landmark"
-    if payload.startswith("RACK-"):
-        return "shelf"
-    return "unknown"
-
-
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     rows = []
@@ -96,9 +86,9 @@ def main():
                         "seed": SEED + idx,
                         "expected": payload,
                         "decoded": content,
-                        "route": route(content) if content else "",
+                        "route": classify_qr(content) if content else "",
                         "success": ok,
-                        "route_ok": ok and route(content) == category,
+                        "route_ok": ok and classify_qr(content) == category,
                         "reason": result["reason"],
                     })
                     idx += 1
@@ -116,6 +106,7 @@ def main():
     summary = {
         "generator": "tools/generate_b_three_codes.py",
         "spec": "docs/D6_三类二维码编码规范.md",
+        "classifier": "modules.vision.classify_qr",
         "seed": SEED,
         "count": len(rows),
         "overall_success_rate": sum(r["success"] for r in rows) / len(rows),
