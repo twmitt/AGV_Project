@@ -20,7 +20,7 @@ try:
     from .sensor_model import limit_velocity
     from .actuator import velocity_to_wheels
     from .state_machine import State, next_state
-    from .vision import decode_qr
+    from .vision import decode_qr, verify_qr
     from .pedestrian_avoidance import PedestrianFleet, DynamicAvoidance, AvoidanceConfig
     from .controller_a03 import limit_acceleration, check_deploy_safety
 except ImportError:  # 在 PyCharm 中直接右键运行本文件时无父包，回退为绝对导入
@@ -32,7 +32,7 @@ except ImportError:  # 在 PyCharm 中直接右键运行本文件时无父包，
     from modules.sensor_model import limit_velocity
     from modules.actuator import velocity_to_wheels
     from modules.state_machine import State, next_state
-    from modules.vision import decode_qr
+    from modules.vision import decode_qr, verify_qr
     from modules.pedestrian_avoidance import PedestrianFleet, DynamicAvoidance, AvoidanceConfig
     from modules.controller_a03 import limit_acceleration, check_deploy_safety
 
@@ -40,7 +40,7 @@ except ImportError:  # 在 PyCharm 中直接右键运行本文件时无父包，
 def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
                 pedestrians=None, avoidance_config=None, expected_payload=None,
                 start_pose=None, arm_enabled=False, deploy_checker=None,
-                accel_limit_mps2=None):
+                accel_limit_mps2=None, identify_validator=None, motion_validator=None):
     """返回状态日志和轨迹。时间为仿真秒数，异常由调用者记录。
 
     pedestrians 可选：传入 Pedestrian 列表后启用移动行人动态避障（安全停等 +
@@ -72,6 +72,7 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
     last_cmd = Velocity()
     braking = False
     deploy_check = None
+    visual_check = None
     if pedestrians:
         cfg = avoidance_config or AvoidanceConfig()
         fleet = PedestrianFleet(pedestrians, res, dt, cfg)
@@ -140,10 +141,13 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
             prev_v = cmd.v_mps
             last_cmd = cmd
             left, right = velocity_to_wheels(cmd, params["wheel_base_m"])
+            previous_pose = pose
             pose = integrate_pose(pose, cmd.v_mps, cmd.omega_radps, dt)
             x, y = int(pose.x_m // res), int(pose.y_m // res)
             collision = (x < 0 or y < 0 or y >= len(inflated)
                          or x >= len(inflated[0]) or inflated[y][x] != 0 or ped_collisions > 0)
+            if motion_validator is not None:
+                collision = collision or not motion_validator(previous_pose, pose)
             events["timeout"] = collision or events.get("timeout", False) or elapsed >= 180
             track.append({"time_s": elapsed, "x_m": pose.x_m, "y_m": pose.y_m,
                           "theta_rad": pose.theta_rad, "v_mps": cmd.v_mps,
@@ -158,8 +162,12 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
                 })
             elapsed += dt
         elif state == State.IDENTIFY:
-            qr = decode_qr(image)
+            qr = (verify_qr(image, expected_payload) if expected_payload is not None
+                  else decode_qr(image))
             qr_ok = qr["success"] and (expected_payload is None or qr["content"] == expected_payload)
+            if identify_validator is not None:
+                visual_check = identify_validator(image, expected_payload)
+                qr_ok = qr_ok and bool(visual_check.get("ok", False))
             if not qr_ok:
                 retries += 1
             events.update(qr_success=qr_ok, retries=retries,
@@ -179,6 +187,8 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
         logs.append({"time_s": elapsed, "state": state.value, "next": nxt.value})
         state = nxt
     out = {"state": state.value, "logs": logs, "track": track, "path": path}
+    if identify_validator is not None:
+        out["visual_check"] = visual_check
     if arm_enabled:
         out["deploy_check"] = deploy_check
     if dynamic is not None:
@@ -226,7 +236,7 @@ if __name__ == "__main__":
     from modules.vision_evaluation import standard_image
 
     root = _FsPath(__file__).resolve().parent.parent
-    params = json.loads((root / "parameters.json").read_text(encoding="utf-8-sig"))
+    params = json.loads((root / "config" / "station_params.json").read_text(encoding="utf-8-sig"))
     out = root / "outputs"
     grid = station_map.load_map()
     start, goal = station_map.start_goal()

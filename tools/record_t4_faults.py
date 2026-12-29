@@ -14,7 +14,7 @@ from modules.vision_evaluation import standard_image
 
 
 def main():
-    params = json.loads((ROOT / 'parameters.json').read_text(encoding='utf-8-sig'))
+    params = json.loads((ROOT / 'config' / 'station_params.json').read_text(encoding='utf-8-sig'))
     grid = station_map.load_map()
     start, goal = station_map.start_goal()
     normal, _ = standard_image('AGV-BIN-001')

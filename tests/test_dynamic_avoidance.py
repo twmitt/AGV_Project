@@ -12,7 +12,7 @@ from modules.pedestrian_avoidance import (
 from modules.simulation import run_mission
 
 ROOT = Path(__file__).resolve().parents[1]
-PARAMS = json.loads((ROOT / "parameters.json").read_text(encoding="utf-8-sig"))
+PARAMS = json.loads((ROOT / "config" / "station_params.json").read_text(encoding="utf-8-sig"))
 QR = str(ROOT / "data" / "qr_dataset" / "base.png")
 
 

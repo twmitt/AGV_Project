@@ -1,0 +1,297 @@
+{
+  "description": "30 个教学假设订单，仅用于多订单回归测试。正式货物与目的地对应表待组长与 A 确认；随机的是测试订单，不代表真实货物目的地。到站目标码按 B 的 D6 规范统一为货物码 AGV-BIN-（cargo）。",
+  "scope": "simulation_only",
+  "seed": 20261229,
+  "source_map": "config/a03_map_raw.json（50x40 格，0.20 m/格）",
+  "excluded_codes_note": "目标码统一为货物码（cargo）；RACK-B3-L6 在现有 version=1 标准图下被 OpenCV 确定性漏检，仅作视觉漏检边界与异常注入素材，不作投递目标",
+  "_qr_category_source": "按 B 的 D6 规范，投递目标码为货物码 AGV-BIN-（cargo），到站目标码取各订单货物码本身；LMK- 定位、RACK- 货架对准均不作投递目标。expected_category 为本教学回归链路显式启用类别校验，库内 8 点投递的 STN- 码待 A 统一后再接。",
+  "expected_category": "cargo",
+  "start_cell_a03_image": [
+    14,
+    35
+  ],
+  "dock_candidate_count": 884,
+  "mechanism_limits": {
+    "min_m": 0.3,
+    "max_m": 1.8,
+    "note": "按 A03 六层货架层高暂设的假设范围，最终可达高度待 A 的机构设计确认"
+  },
+  "visual": {
+    "max_offset_norm": 0.15,
+    "note": "图像层中心偏差阈值，待相机安装位置确定后与 C 联调"
+  },
+  "_parameter_source": "运动与地图参数统一读取根目录 parameters.json（A03 口径）；本文件 motion 仅作任务级覆盖槽，默认为空。",
+  "motion": {},
+  "orders": {
+    "AGV-BIN-001": {
+      "goal_cell": [
+        41,
+        35
+      ],
+      "target_qr": "AGV-BIN-001",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 0.3
+    },
+    "AGV-BIN-002": {
+      "goal_cell": [
+        37,
+        18
+      ],
+      "target_qr": "AGV-BIN-002",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 1.2
+    },
+    "AGV-BIN-003": {
+      "goal_cell": [
+        7,
+        24
+      ],
+      "target_qr": "AGV-BIN-003",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 0.6
+    },
+    "AGV-BIN-004": {
+      "goal_cell": [
+        15,
+        34
+      ],
+      "target_qr": "AGV-BIN-004",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 0.6
+    },
+    "AGV-BIN-005": {
+      "goal_cell": [
+        21,
+        30
+      ],
+      "target_qr": "AGV-BIN-005",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 0.6
+    },
+    "AGV-BIN-006": {
+      "goal_cell": [
+        39,
+        16
+      ],
+      "target_qr": "AGV-BIN-006",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 1.8
+    },
+    "AGV-BIN-007": {
+      "goal_cell": [
+        20,
+        8
+      ],
+      "target_qr": "AGV-BIN-007",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 1.2
+    },
+    "AGV-BIN-008": {
+      "goal_cell": [
+        42,
+        15
+      ],
+      "target_qr": "AGV-BIN-008",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 0.6
+    },
+    "AGV-BIN-009": {
+      "goal_cell": [
+        35,
+        6
+      ],
+      "target_qr": "AGV-BIN-009",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 0.9
+    },
+    "AGV-BIN-010": {
+      "goal_cell": [
+        8,
+        28
+      ],
+      "target_qr": "AGV-BIN-010",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 1.5
+    },
+    "AGV-BIN-011": {
+      "goal_cell": [
+        20,
+        33
+      ],
+      "target_qr": "AGV-BIN-011",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 0.3
+    },
+    "AGV-BIN-012": {
+      "goal_cell": [
+        11,
+        14
+      ],
+      "target_qr": "AGV-BIN-012",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 0.6
+    },
+    "AGV-BIN-013": {
+      "goal_cell": [
+        20,
+        21
+      ],
+      "target_qr": "AGV-BIN-013",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 1.8
+    },
+    "AGV-BIN-014": {
+      "goal_cell": [
+        6,
+        14
+      ],
+      "target_qr": "AGV-BIN-014",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 1.8
+    },
+    "AGV-BIN-015": {
+      "goal_cell": [
+        30,
+        26
+      ],
+      "target_qr": "AGV-BIN-015",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 1.5
+    },
+    "AGV-BIN-016": {
+      "goal_cell": [
+        37,
+        27
+      ],
+      "target_qr": "AGV-BIN-016",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 1.5
+    },
+    "AGV-BIN-017": {
+      "goal_cell": [
+        26,
+        16
+      ],
+      "target_qr": "AGV-BIN-017",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 0.9
+    },
+    "AGV-BIN-018": {
+      "goal_cell": [
+        18,
+        23
+      ],
+      "target_qr": "AGV-BIN-018",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 0.9
+    },
+    "AGV-BIN-019": {
+      "goal_cell": [
+        43,
+        5
+      ],
+      "target_qr": "AGV-BIN-019",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 0.6
+    },
+    "AGV-BIN-020": {
+      "goal_cell": [
+        36,
+        6
+      ],
+      "target_qr": "AGV-BIN-020",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 0.9
+    },
+    "AGV-BIN-021": {
+      "goal_cell": [
+        24,
+        3
+      ],
+      "target_qr": "AGV-BIN-021",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 1.8
+    },
+    "AGV-BIN-022": {
+      "goal_cell": [
+        20,
+        14
+      ],
+      "target_qr": "AGV-BIN-022",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 1.2
+    },
+    "AGV-BIN-023": {
+      "goal_cell": [
+        24,
+        6
+      ],
+      "target_qr": "AGV-BIN-023",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 1.5
+    },
+    "AGV-BIN-024": {
+      "goal_cell": [
+        18,
+        18
+      ],
+      "target_qr": "AGV-BIN-024",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 0.3
+    },
+    "AGV-BIN-025": {
+      "goal_cell": [
+        44,
+        15
+      ],
+      "target_qr": "AGV-BIN-025",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 1.2
+    },
+    "AGV-BIN-026": {
+      "goal_cell": [
+        36,
+        16
+      ],
+      "target_qr": "AGV-BIN-026",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 1.2
+    },
+    "AGV-BIN-027": {
+      "goal_cell": [
+        31,
+        28
+      ],
+      "target_qr": "AGV-BIN-027",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 0.3
+    },
+    "AGV-BIN-028": {
+      "goal_cell": [
+        27,
+        32
+      ],
+      "target_qr": "AGV-BIN-028",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 0.9
+    },
+    "AGV-BIN-029": {
+      "goal_cell": [
+        23,
+        26
+      ],
+      "target_qr": "AGV-BIN-029",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 1.5
+    },
+    "AGV-BIN-030": {
+      "goal_cell": [
+        7,
+        25
+      ],
+      "target_qr": "AGV-BIN-030",
+      "goal_theta_rad": -1.5707963267948966,
+      "height_m": 1.2
+    }
+  }
+}

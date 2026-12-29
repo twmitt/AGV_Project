@@ -256,7 +256,7 @@ def render_dashboard(result, out_png, grid=None, inflated=None, params=None,
     """把单次 run_mission 结果渲染为综合仪表盘 PNG，返回指标字典。"""
     root = _FsPath(__file__).resolve().parent.parent
     if params is None:
-        params = json.loads((root / "parameters.json").read_text(encoding="utf-8-sig"))
+        params = json.loads((root / "config" / "station_params.json").read_text(encoding="utf-8-sig"))
     if grid is None:
         grid = station_map.load_map()
     if inflated is None:
@@ -472,7 +472,7 @@ def render_dynamic_avoidance(result, out_png, grid=None, inflated=None, params=N
 
     root = _FsPath(__file__).resolve().parent.parent
     if params is None:
-        params = json.loads((root / "parameters.json").read_text(encoding="utf-8-sig"))
+        params = json.loads((root / "config" / "station_params.json").read_text(encoding="utf-8-sig"))
     if grid is None:
         grid = station_map.load_map()
     if inflated is None:
@@ -559,7 +559,7 @@ def render_random_targets(out_png, count=4, seed=20261225, params=None):
     """固定种子随机目标跟踪可视化：2×2 小地图 + 误差汇总，验证 T2 多目标精度。"""
     root = _FsPath(__file__).resolve().parent.parent
     if params is None:
-        params = json.loads((root / "parameters.json").read_text(encoding="utf-8-sig"))
+        params = json.loads((root / "config" / "station_params.json").read_text(encoding="utf-8-sig"))
     res = params["resolution_m"]
     dt = params["dt_s"]
     max_v = params["max_linear_speed_mps"]
@@ -868,7 +868,7 @@ if __name__ == "__main__":
         result = json.loads(mission_file.read_text(encoding="utf-8"))
         source = "outputs/mission.json（最新端到端结果）"
     else:
-        params = json.loads((root / "parameters.json").read_text(encoding="utf-8-sig"))
+        params = json.loads((root / "config" / "station_params.json").read_text(encoding="utf-8-sig"))
         grid = station_map.load_map()
         start, goal = station_map.start_goal()
         result = run_mission(grid, start, goal,

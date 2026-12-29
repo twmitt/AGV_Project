@@ -1,5 +1,5 @@
 {
-  "_basis": "地图基准来自任务书 2.2；运动参数采用成员 B 的 docs/D2_成员B_参数与扰动方案.md，均为团队仿真假设值；传感器见 data/b_sensor_spec.json",
+  "_basis": "当前主线采用成员 A 的 AGV-A03 结构与机构设计说明（50x40 格、0.20 m/格、R=2 格=0.40 m、轴距 0.37 m、轮距 0.35 m、服务速度上限 0.50 m/s、设计加速度 0.30 m/s²）；虚拟激光沿用成员 B 的 D2 方案；历史 D4 菜鸟驿站 20x20 口径冻结在 config/station_params.json",
   "sensor_spec_file": "data/b_sensor_spec.json",
   "virtual_laser": {
     "max_range_m": 0.60,
@@ -10,11 +10,17 @@
     "safe_distance_m": 0.20,
     "risk_rule": "nearest_distance_m < safe_distance_m"
   },
-  "resolution_m": 0.10,
-  "inflation_radius_cells": 1,
-  "wheel_base_m": 0.16,
-  "max_linear_speed_mps": 0.20,
+  "map_width_cells": 50,
+  "map_height_cells": 40,
+  "resolution_m": 0.20,
+  "inflation_radius_cells": 2,
+  "design_radius_m": 0.40,
+  "wheel_base_m": 0.37,
+  "track_width_m": 0.35,
+  "wheel_radius_m": 0.06117,
+  "max_linear_speed_mps": 0.50,
   "max_angular_speed_radps": 1.0,
+  "max_accel_mps2": 0.30,
   "dt_s": 0.05,
   "qr_max_retries": 3,
   "qr_target_success_rate": 0.90

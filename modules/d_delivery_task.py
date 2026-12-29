@@ -1,0 +1,226 @@
+"""A03 货物派单、车身安全及到站放行的仿真编排。"""
+import math
+from functools import partial
+
+from .contracts import cell_to_pose
+from .d_a03_planning import (START, a03_image_cell_to_world, bfs_steps,
+                             load_world_map)
+from .d_body_safety import swept_circle_clear
+from .d_unified_report import build_summary, path_mask_rows, save_report, track_mask_rows
+from .d_visual_gate import (DELIVERY_TARGET_CATEGORY, height_allowed,
+                            verify_delivery_target)
+from .map_model import map_inflate
+from .params import active_params
+from .simulation import run_mission
+from .controller_a03 import check_deploy_safety
+from .vision import decode_qr, classify_qr, verify_qr
+
+
+def _failure_reason(result):
+    """按证据优先级推断 SAFE_STOP 的真实原因，避免被成功的视觉结果覆盖。
+
+    上一次进入 IDENTIFY 的结果会留在 visual_check 里（成功时为 aligned），
+    若之后因机构门控、碰撞或超时停车，不能再用它当作失败原因。
+    """
+    deploy = result.get("deploy_check") or {}
+    if deploy and not deploy.get("safe"):
+        return "deploy_rejected"
+    visual = result.get("visual_check") or {}
+    if visual and not visual.get("ok"):
+        return visual.get("reason") or "visual_check_failed"
+    if any(row.get("collision") for row in result.get("track", [])):
+        return "collision"
+    logs = result.get("logs") or []
+    if logs and logs[-1].get("next") == "SAFE_STOP":
+        return "timeout"
+    return "motion_or_plan_failed"
+
+
+def run_delivery_task(cargo_image, arrival_image, config, report_dir=None):
+    """二维码图像代表仿真输入，未连接真实相机或机构。
+
+    report_dir 非空时自动输出统一测试报告（路线图、轨迹图、掩码与汇总指标）。
+    """
+    params = active_params()
+    radius_cells = params["inflation_radius_cells"]
+    radius = params["design_radius_m"]
+
+    def base_evidence(**extra):
+        evidence = {
+            "config": config,
+            "mechanism_limits": config.get("mechanism_limits"),
+            "target_qr": None,
+            "height_m": None,
+            "resolution_m": params["resolution_m"],
+            "inflation_radius_cells": radius_cells,
+            "body_radius_m": radius,
+            "start_world": (START[0], 0),
+            "goal_world": (START[0], 0),
+            "goal_theta_rad": 0.0,
+            "grid": None,
+            "inflated": None,
+            "cargo_decode": None,
+            "arrival_decode": None,
+            "arrival_verify": None,
+            "expected_category": DELIVERY_TARGET_CATEGORY,
+            "plan_info": {},
+            "path_masks": [],
+            "track_masks": [],
+        }
+        # 异常在读取地图/派单前发生时也提供底图，便于统一报告出图。
+        try:
+            grid, res = load_world_map()
+            evidence["grid"] = grid
+            evidence["inflated"] = map_inflate(grid, radius_cells)
+            evidence["resolution_m"] = res
+            evidence["start_world"] = START
+            evidence["goal_world"] = START
+        except (OSError, ValueError, KeyError):
+            pass
+        evidence.update(extra)
+        return evidence
+
+    def finalize(result, evidence):
+        if report_dir is not None:
+            result["report_files"] = save_report(result, evidence, report_dir)
+            result["summary"] = build_summary(result, evidence)
+        return result
+
+    def stopped(reason, **details):
+        result = {"state": "SAFE_STOP", "reason": reason, "logs": [], "track": [],
+                  "path": [], **details}
+        return finalize(result, base_evidence(
+            cargo_decode=details.get("cargo_decode"),
+            arrival_decode=details.get("arrival_decode"),
+            arrival_verify=details.get("arrival_verify"),
+            target_qr=details.get("target_qr"),
+            height_m=details.get("height_m"),
+            plan_info=details.get("plan_info") or {}))
+
+    cargo_qr = decode_qr(cargo_image)
+    if not cargo_qr["success"]:
+        return stopped(cargo_qr["reason"], cargo_decode=cargo_qr)
+    cargo = cargo_qr["content"]
+    if classify_qr(cargo) != "cargo":
+        return stopped("not_cargo_code", cargo=cargo, cargo_decode=cargo_qr)
+    order = config.get("orders", {}).get(cargo)
+    if not isinstance(order, dict):
+        return stopped("destination_not_found", cargo=cargo, cargo_decode=cargo_qr)
+    height_m = order.get("height_m")
+    if not height_allowed(height_m, config.get("mechanism_limits")):
+        return stopped("height_out_of_range", cargo=cargo, height_m=height_m,
+                       cargo_decode=cargo_qr)
+    target_qr = order.get("target_qr")
+    if not isinstance(target_qr, str) or not target_qr:
+        return stopped("target_qr_missing", cargo=cargo, height_m=height_m,
+                       cargo_decode=cargo_qr, target_qr=target_qr)
+    # 类别校验口径来自 B 的 D6 规范：投递目标只认货物码（cargo）。
+    # 接线做成配置驱动：config["expected_category"]="cargo" 时启用；默认 None
+    # 表示暂不启用，符合 B「等 A 把 STN- 投递点码统一后再接」的前置条件。
+    # 类别门控只落在 D 侧 A03 统一入口的包装函数里，不强加到共享 run_mission，
+    # 因此库内 8 点投递（STN- 码）与冻结接口 decode_qr 均不受影响。
+    expected_category = config.get("expected_category")
+    arrival_qr = decode_qr(arrival_image)
+    arrival_verify = verify_qr(arrival_image, target_qr,
+                              expected_category=expected_category)
+    grid, res = load_world_map()
+    if abs(res - params["resolution_m"]) > 1e-9:
+        return stopped("parameter_mismatch", cargo=cargo, height_m=height_m,
+                       cargo_decode=cargo_qr, arrival_decode=arrival_qr,
+                       arrival_verify=arrival_verify, target_qr=target_qr)
+    height, width = len(grid), len(grid[0])
+    # 配置里的 goal_cell 按 A 交付格式存 A03 图像坐标 (列,行)，
+    # 在此唯一入口换算为世界坐标，之后全链路只用世界坐标。
+    goal = order.get("goal_cell")
+    if (not isinstance(goal, (list, tuple)) or len(goal) != 2
+            or any(type(v) is not int for v in goal)
+            or not (0 <= goal[0] < width and 0 <= goal[1] < height)):
+        return stopped("invalid_goal", cargo=cargo, height_m=height_m,
+                       cargo_decode=cargo_qr, arrival_decode=arrival_qr,
+                       arrival_verify=arrival_verify, target_qr=target_qr)
+    theta = order.get("goal_theta_rad")
+    motion_cfg = config.get("motion")
+    if (not isinstance(theta, (int, float)) or not math.isfinite(theta)
+            or not isinstance(motion_cfg, dict)):
+        return stopped("invalid_task_config", cargo=cargo, height_m=height_m,
+                       cargo_decode=cargo_qr, arrival_decode=arrival_qr,
+                       arrival_verify=arrival_verify, target_qr=target_qr)
+    # 全链路统一世界坐标（左下原点、+y 向上）：grid 已由 load_world_map 翻转，
+    # 起终点换算只在 a03_image_cell_to_world 一处完成。
+    inflated_grid = map_inflate(grid, radius_cells)
+    start_world = START
+    goal_world = a03_image_cell_to_world(goal, height)
+    motion = {
+        "wheel_base_m": params["wheel_base_m"],
+        "max_linear_speed_mps": params["max_linear_speed_mps"],
+        "max_angular_speed_radps": params["max_angular_speed_radps"],
+        "dt_s": params["dt_s"],
+        "max_accel_mps2": params["max_accel_mps2"],
+        "qr_max_retries": params["qr_max_retries"],
+        "resolution_m": res,
+        "inflation_radius_cells": radius_cells,
+    }
+    motion.update(motion_cfg)  # 任务级显式覆盖（常规任务留空，供故障注入使用）
+    motion["resolution_m"] = res
+    motion["inflation_radius_cells"] = radius_cells
+
+    def clear(a, b):
+        return swept_circle_clear(grid, res, radius, a, b)
+
+    # 先验证规划中心线的连续车身包络，再进入控制仿真。
+    from .astar import astar_search
+    from .path_analysis import analyze_path
+    path, search = astar_search(inflated_grid, start_world, goal_world)
+    analysis = analyze_path(inflated_grid, path, res)
+    shortest = bfs_steps(inflated_grid, start_world, goal_world)
+    steps = len(path) - 1 if path else None
+    plan_info = {"valid": analysis["valid"], "elapsed_ms": search["elapsed_ms"],
+                 "expanded": search["expanded"], "frontier_peak": search["frontier_peak"],
+                 "bfs_steps": shortest,
+                 "optimal_match": steps is not None and steps == shortest}
+    if not path:
+        return stopped("destination_unreachable", cargo=cargo, height_m=height_m,
+                       cargo_decode=cargo_qr, arrival_decode=arrival_qr,
+                       arrival_verify=arrival_verify, target_qr=target_qr,
+                       plan_info=plan_info)
+    poses = [cell_to_pose(p, res) for p in path]
+    if not all(clear(a, b) for a, b in zip(poses, poses[1:])) or not clear(poses[0], poses[0]):
+        return stopped("planned_body_collision", cargo=cargo, height_m=height_m,
+                       cargo_decode=cargo_qr, arrival_decode=arrival_qr,
+                       arrival_verify=arrival_verify, target_qr=target_qr,
+                       plan_info=plan_info)
+    threshold = config.get("visual", {}).get("max_offset_norm")
+    if not isinstance(threshold, (int, float)) or not 0 <= threshold <= 1:
+        return stopped("visual_threshold_missing", cargo=cargo, height_m=height_m,
+                       cargo_decode=cargo_qr, arrival_decode=arrival_qr,
+                       arrival_verify=arrival_verify, target_qr=target_qr,
+                       plan_info=plan_info)
+
+    def identify(image, expected):
+        return verify_delivery_target(image, expected, threshold,
+                                      expected_category=expected_category)
+
+    result = run_mission(grid, start_world, goal_world, arrival_image, motion,
+                         goal_theta_rad=theta,
+                         expected_payload=target_qr, identify_validator=identify,
+                         motion_validator=clear,
+                         arm_enabled=True,
+                         deploy_checker=partial(check_deploy_safety,
+                                                goal_theta_rad=theta),
+                         accel_limit_mps2=motion.get("max_accel_mps2"))
+    result.update(cargo=cargo, goal_cell=list(goal), height_m=height_m,
+                  body_radius_m=radius, scope="simulation_only")
+    if result["state"] != "DONE":
+        result["reason"] = _failure_reason(result)
+    else:
+        result["reason"] = "simulation_completed"
+    evidence = base_evidence(
+        grid=grid, inflated=inflated_grid, resolution_m=res,
+        start_world=start_world, goal_world=goal_world,
+        goal_theta_rad=theta,
+        cargo_decode=cargo_qr, arrival_decode=arrival_qr,
+        arrival_verify=arrival_verify, target_qr=target_qr, height_m=height_m,
+        plan_info=plan_info,
+        path_masks=path_mask_rows(path, inflated_grid, grid, res, radius),
+        track_masks=track_mask_rows(result["track"], inflated_grid, grid, res, radius))
+    return finalize(result, evidence)

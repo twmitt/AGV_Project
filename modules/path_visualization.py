@@ -5,7 +5,7 @@ import cv2
 import numpy as np
 
 
-def save_path_image(grid, path, start, goal, output, *, inflated=None, resolution_m=0.1):
+def save_path_image(grid, path, start, goal, output, *, inflated=None, resolution_m=0.1, y_down=False):
     if not grid or not grid[0] or any(len(row) != len(grid[0]) for row in grid):
         raise ValueError("地图必须为非空矩形")
     height, width = len(grid), len(grid[0])
@@ -20,11 +20,11 @@ def save_path_image(grid, path, start, goal, output, *, inflated=None, resolutio
 
     def center(p):
         x, y = p
-        return (left + x * cell + cell // 2, top + (height - 1 - y) * cell + cell // 2)
+        return (left + x * cell + cell // 2, top + (y if y_down else height - 1 - y) * cell + cell // 2)
 
     for y, row in enumerate(grid):
         for x, value in enumerate(row):
-            px, py = left + x * cell, top + (height - 1 - y) * cell
+            px, py = left + x * cell, top + (y if y_down else height - 1 - y) * cell
             color = ((65, 72, 84) if value else
                      (152, 205, 255) if inflated is not None and inflated[y][x] else
                      (255, 255, 255))

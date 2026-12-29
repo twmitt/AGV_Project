@@ -50,7 +50,7 @@ def main():
     args = parser.parse_args()
     if args.samples < 1:
         parser.error("样本数必须为正")
-    params = json.loads((ROOT / "parameters.json").read_text(encoding="utf-8-sig"))
+    params = json.loads((ROOT / "config" / "station_params.json").read_text(encoding="utf-8-sig"))
     grid, inflated = station_map.load_map(), station_map.inflate_map(params["inflation_radius_cells"])
     start, goal = station_map.start_goal()
     image, _ = standard_image("AGV-BIN-001")

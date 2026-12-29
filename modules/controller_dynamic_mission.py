@@ -31,7 +31,7 @@ def run_dynamic_mission(pedestrians=None, config=None, out_dir=None, params=None
     out = _FsPath(out_dir) if out_dir else root / "outputs"
     out.mkdir(parents=True, exist_ok=True)
     if params is None:
-        params = json.loads((root / "parameters.json").read_text(encoding="utf-8-sig"))
+        params = json.loads((root / "config" / "station_params.json").read_text(encoding="utf-8-sig"))
     cfg = config or AvoidanceConfig()
     peds = pedestrians if pedestrians is not None else default_pedestrians()
     grid = station_map.load_map()

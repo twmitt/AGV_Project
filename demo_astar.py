@@ -8,7 +8,7 @@ from modules.path_analysis import analyze_path
 from modules.path_visualization import save_path_image
 
 RESOLUTION_M = json.loads(
-    (Path(__file__).resolve().parent / "parameters.json").read_text(encoding="utf-8-sig")
+    (Path(__file__).resolve().parent / "config" / "station_params.json").read_text(encoding="utf-8-sig")
 )["resolution_m"]
 START = (2, 4)
 GOAL = (16, 4)

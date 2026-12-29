@@ -12,7 +12,7 @@
 - 终点 = 取件格口投递点 (12, 5)（绿块）
 - 设施分工：storage_shelf(货架A/B/C, 上架暂存) / pickup_locker(取件格口, 末端交付)
            / workbench(入库分拣打包台, 合并原分拣台与打包工作台)
-- 地图布局：config/station_map.json；参数：parameters.json
+- 地图布局：config/station_map.json；历史 D4 驿站参数：config/station_params.json
 """
 import json
 from pathlib import Path
@@ -21,7 +21,7 @@ from .map_model import map_inflate
 
 ROOT = Path(__file__).resolve().parents[1]
 CFG_PATH = ROOT / "config" / "station_map.json"
-PARAMS_PATH = ROOT / "parameters.json"
+PARAMS_PATH = ROOT / "config" / "station_params.json"
 
 FLOOR = "floor"       # 室内地面，可通行
 OUT = "outside"       # 站外
@@ -88,7 +88,7 @@ def load_map():
 
 
 def inflate_map(R=None):
-    """接口②：障碍膨胀。R 为空时从 parameters.json 读取膨胀半径。"""
+    """接口②：障碍膨胀。R 为空时从 config/station_params.json 读取膨胀半径。"""
     if R is None:
         R = load_parameters()["inflation_radius_cells"]
     return map_inflate(load_map(), R)

@@ -110,7 +110,7 @@ if __name__ == "__main__":
     from modules.actuator import limit_velocity
 
     root = _FsPath(__file__).resolve().parent.parent
-    params = json.loads((root / "parameters.json").read_text(encoding="utf-8-sig"))
+    params = json.loads((root / "config" / "station_params.json").read_text(encoding="utf-8-sig"))
     res, dt = params["resolution_m"], params["dt_s"]
     max_v = params["max_linear_speed_mps"]
     max_omega = params["max_angular_speed_radps"]

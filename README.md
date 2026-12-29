@@ -1,6 +1,6 @@
 # 视觉引导 AGV 包裹投递机器人
 
-纯 Python + OpenCV 二维栅格仿真。任务书 L1 为必做，L2/L3 为选做。当前是协作骨架，完整闭环需 A、C 完成标记为 NotImplementedError 的函数。
+纯 Python + OpenCV 二维栅格仿真。任务书 L1 为必做，L2/L3 为选做。当前主线为成员 A 的 AGV-A03 场景（50×40 格、0.20 m/格、R=2 格=0.40 m），`parameters.json` 为全组 A03 参数源；历史 D4 菜鸟驿站 20×20 场景参数冻结在 `config/station_params.json`。
 
 ## 快速开始
 
@@ -13,13 +13,15 @@ python -m unittest discover -s tests -v
 python evaluate_vision.py --frames 120 --seed 42
 ```
 
-规划基线写入 outputs/path.csv。视觉评测保存 outputs/vision 下的图像及 qr_decode.json。识别率以实际运行结果为准。完整任务在接口实现后运行
+`python main.py` 运行 A03 教学演示，自动在 `outputs/unified_delivery/` 写出彩色路线图、轨迹图、逐点障碍掩码、汇总指标与 `report.md`。D 侧专项回归入口：
 
 ```powershell
-python main.py --mission --image path/to/qr.png
+python tools/validate_d_multi_order.py
+python tools/validate_d_visual_error.py
+python tools/validate_d_radius_sensitivity.py
 ```
 
-结果写入 outputs/mission.json、track.csv、state_log.csv。无轨迹时不会生成 track.csv。
+需指定订单配置与二维码图像时使用 `python main.py --config <json> --cargo-image <png> --arrival-image <png>`；`python main.py --demo` 等价默认教学演示。
 
 ## 分工与文件
 
@@ -35,6 +37,10 @@ python main.py --mission --image path/to/qr.png
 ## 调用约定
 
 统一类型与转换见 modules/contracts.py。网格使用 grid[y][x]，0 通行、1 障碍。网格坐标为整数 (x,y)，世界原点取地图左下角，行索引沿世界 +y 增长，屏幕显示时需翻转行。cell_to_pose 将格点转换为格中心米坐标。航向以 +x 为零，逆时针为正，单位弧度。图像行方向与世界坐标方向不同。
+
+**坐标系（全组共用一套）**：规划、仿真、控制与报告接口统一用上述世界坐标。A 交付的 `config/a03_map_raw.json` 和订单配置里的 `goal_cell` 是 A03 图像坐标（左上原点 (列,行)），仅作为输入格式；换算只在 `modules/d_a03_planning.py` 的 `load_world_map()` / `a03_image_cell_to_world()` 处做一次，`a03_world_cell_to_image()` 用于回写配置与展示，其余代码不再手工翻转。
+
+**二维码类别**：按 B 的 [D6 三类码规范](docs/D6_三类二维码编码规范.md)，投递目标只用货物码 `AGV-BIN-`（cargo），`LMK-` 为定位、`RACK-` 为货架对准。`decode_qr` 是 D4 冻结接口，类别校验由 `d_visual_gate.verify_delivery_target` 独立包装，经 `config["expected_category"]="cargo"` 启用；库内 8 点投递的 `STN-` 码待 A 统一后再接，暂不启用以免误拒。
 
 - map_inflate(grid, radius=1) 返回新二维地图，膨胀区为 1。需约定膨胀核及边界处理，并验证机器人半径。
 - astar_plan(grid, start, goal, output_csv=None) 返回含起终点的格点列表，无路返回空列表。采用四邻域与曼哈顿距离。
@@ -105,12 +111,14 @@ git pull --ff-only origin main
 
 ## 参数来源
 
-运动与虚拟激光参数统一读取 parameters.json。相机规格和 D2 评测范围位于 data/b_sensor_spec.json。运动参数采用成员 B 的 [D2 方案](docs/D2_成员B_参数与扰动方案.md)，轮距 0.16 m，线速度上限 0.20 m/s，角速度上限 1.0 rad/s，采样周期 0.05 s。其依据为团队仿真假设。
+当前主线运动与地图参数统一读取根目录 `parameters.json`（A03 口径：50×40 格、0.20 m/格、膨胀 2 格=0.40 m、轴距 0.37 m、轮距 0.35 m、线速度上限 0.50 m/s、角速度上限 1.0 rad/s、设计加速度 0.30 m/s²、周期 0.05 s、二维码重试 3 次、目标识别率 0.90），依据成员 A 的 AGV-A03 结构与机构设计说明；虚拟激光沿用成员 B 的 [D2 方案](docs/D2_成员B_参数与扰动方案.md)（0.60 m、9 射线、±60°、安全距离 0.20 m），相机规格和 D2 评测范围位于 `data/b_sensor_spec.json`。
+
+历史 D4 菜鸟驿站 20×20 场景（0.10 m/格、R=1、轮距 0.16 m、线速度上限 0.20 m/s）的参数冻结在 `config/station_params.json`，仅供 `modules/station_map.py` 及其配套回归使用，不再作为新场景参数源。
 
 运行彩色路径演示使用 `python demo_astar.py`。视觉评测默认调用 B 的扰动函数，使用 D2 范围。可用 `python evaluate_vision.py --source reference` 运行保留的历史参考实现。详见 [D 模块与 B 方案对齐说明](D模块与B方案对齐说明.md)。
 
-## 室内地图规划
+## 历史 D4 室内地图（仅留档）
 
-运行 `python main.py --map station`。输出位于 `outputs/astar_path.png` 和 `outputs/path.csv`。图片沿用菜鸟驿站室内地表配色（蓝灰=四层存储货架、青绿=取件格口交付柜、橙=入库分拣打包台），橙线为 A* 规划路线，浅红区域为障碍膨胀区。默认 `python main.py` 使用室内地图，可用 `python main.py --map baseline` 显式运行基线示例。
+历史菜鸟驿站入口为 `python legacy_main.py`（支持 `--map station`、`--map baseline`、`--mission --image`），输出位于 `outputs/astar_path.png` 和 `outputs/path.csv`。图片沿用室内地表配色（蓝灰=四层存储货架、青绿=取件格口交付柜、橙=入库分拣打包台），橙线为 A* 规划路线，浅红区域为障碍膨胀区。
 
-室内布局与四层投递点分别由 `config/station_map.json`、`config/station_3d.json` 定义；主入口为南侧正中 3 格门洞。多点巡回投递运行 `PYTHONPATH=_deps python tools/run_delivery_mission.py`。
+室内布局与四层投递点分别由 `config/station_map.json`、`config/station_3d.json` 定义；主入口为南侧正中 3 格门洞。多点巡回投递运行 `python tools/run_delivery_mission.py`。

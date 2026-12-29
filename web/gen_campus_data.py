@@ -1,7 +1,7 @@
 """把成员A的菜鸟驿站室内三维分层地图 + 8个多投递点巡回轨迹导出为前端 js/campus-data.js。
 
 数据来源（均为仓库真实成果）：
-- config/station_map.json / config/station_3d.json / parameters.json
+- config/station_map.json / config/station_3d.json / config/station_params.json
 - modules/station_map.py / modules/station_3d.py
 - outputs/path.csv、outputs/track.csv、outputs/mission.json（单终点基线）
 - outputs/delivery_mission.json、outputs/delivery_track.csv、outputs/delivery_waypoints.csv（多点分层巡回）
