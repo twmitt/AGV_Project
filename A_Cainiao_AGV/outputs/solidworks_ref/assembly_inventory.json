@@ -1,0 +1,171 @@
+[
+  {
+    "key": "HeavyChassis",
+    "component_name": "HeavyChassis-1",
+    "isFixed": true,
+    "box_mm": [
+      -553.0,
+      138.0,
+      -378.0,
+      553.0,
+      490.0,
+      378.0
+    ]
+  },
+  {
+    "key": "SensorPack",
+    "component_name": "SensorPack-1",
+    "isFixed": true,
+    "box_mm": [
+      -360.0,
+      470.0,
+      -282.0,
+      465.0,
+      556.0,
+      212.0
+    ]
+  },
+  {
+    "key": "RuggedWheel_1",
+    "component_name": "RuggedWheel-1",
+    "isFixed": true,
+    "box_mm": [
+      -580.0,
+      0.0,
+      -501.0,
+      -120.0,
+      460.0,
+      -309.0
+    ]
+  },
+  {
+    "key": "RuggedWheel_2",
+    "component_name": "RuggedWheel-2",
+    "isFixed": true,
+    "box_mm": [
+      -580.0,
+      0.0,
+      309.0,
+      -120.0,
+      460.0,
+      501.0
+    ]
+  },
+  {
+    "key": "RuggedWheel_3",
+    "component_name": "RuggedWheel-3",
+    "isFixed": true,
+    "box_mm": [
+      120.0,
+      0.0,
+      -501.0,
+      580.0,
+      460.0,
+      -309.0
+    ]
+  },
+  {
+    "key": "RuggedWheel_4",
+    "component_name": "RuggedWheel-4",
+    "isFixed": true,
+    "box_mm": [
+      120.0,
+      0.0,
+      309.0,
+      580.0,
+      460.0,
+      501.0
+    ]
+  },
+  {
+    "key": "TurretBase",
+    "component_name": "TurretBase-1",
+    "isFixed": true,
+    "box_mm": [
+      -90.0,
+      440.0,
+      -190.0,
+      290.0,
+      810.0,
+      190.0
+    ]
+  },
+  {
+    "key": "UpperArm",
+    "component_name": "UpperArm-1",
+    "isFixed": false,
+    "box_mm": [
+      -767.74,
+      494.0,
+      -128.0,
+      256.0,
+      1400.65,
+      128.0
+    ]
+  },
+  {
+    "key": "Forearm",
+    "component_name": "Forearm-1",
+    "isFixed": false,
+    "box_mm": [
+      -762.74,
+      1125.65,
+      -110.0,
+      78.3,
+      1966.69,
+      110.0
+    ]
+  },
+  {
+    "key": "WristCameraHead",
+    "component_name": "WristCameraHead-1",
+    "isFixed": false,
+    "box_mm": [
+      -125.7,
+      1622.69,
+      -247.0,
+      133.3,
+      1960.69,
+      247.0
+    ]
+  },
+  {
+    "key": "LongFinger_R",
+    "component_name": "LongFinger_R-1",
+    "isFixed": false,
+    "box_mm": [
+      -19.7,
+      1391.69,
+      190.0,
+      56.3,
+      1647.69,
+      219.0
+    ]
+  },
+  {
+    "key": "LongFinger_L",
+    "component_name": "LongFinger_L-1",
+    "isFixed": false,
+    "box_mm": [
+      -19.7,
+      1391.69,
+      -219.0,
+      56.3,
+      1647.69,
+      -190.0
+    ]
+  },
+  {
+    "key": "BigParcel",
+    "component_name": "BigParcel-1",
+    "isFixed": false,
+    "box_mm": [
+      -111.7,
+      1451.69,
+      -110.0,
+      148.3,
+      1612.69,
+      110.0
+    ]
+  }
+]

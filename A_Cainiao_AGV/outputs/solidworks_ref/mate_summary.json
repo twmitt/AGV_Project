@@ -1,0 +1,46 @@
+[
+  {
+    "name": "J2_Shoulder_Cylindrical",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "J2_Shoulder_Axial",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "J3_Elbow_Cylindrical",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "J3_Elbow_Axial",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "J4_Wrist_Cylindrical",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "J4_Wrist_Axial",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "LongFinger_R_Rail",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "LongFinger_R_AntiRotation",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "LongFinger_L_Rail",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "LongFinger_L_AntiRotation",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "BigParcel_Held_Kinematic",
+    "type": "<COMObject <unknown>>"
+  }
+]
