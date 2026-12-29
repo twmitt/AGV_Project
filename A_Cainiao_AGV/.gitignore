@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+*.bmp
+~$*.SLD*
+~$*.docx
+*.swp
+.DS_Store
+.idea/

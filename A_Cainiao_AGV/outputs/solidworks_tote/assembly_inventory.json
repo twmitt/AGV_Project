@@ -1,0 +1,158 @@
+[
+  {
+    "key": "ToteFrame",
+    "component_name": "ToteFrame-1",
+    "isFixed": true,
+    "box_mm": [
+      -318.0,
+      31.18,
+      -205.0,
+      318.0,
+      263.0,
+      205.0
+    ]
+  },
+  {
+    "key": "PowerPack",
+    "component_name": "PowerPack-1",
+    "isFixed": true,
+    "box_mm": [
+      -115.0,
+      92.0,
+      -134.0,
+      115.0,
+      226.0,
+      134.0
+    ]
+  },
+  {
+    "key": "ComputeBoard",
+    "component_name": "ComputeBoard-1",
+    "isFixed": true,
+    "box_mm": [
+      -250.0,
+      260.0,
+      -135.0,
+      -85.0,
+      288.0,
+      135.0
+    ]
+  },
+  {
+    "key": "LiDAR",
+    "component_name": "LiDAR-1",
+    "isFixed": true,
+    "box_mm": [
+      189.0,
+      260.0,
+      -36.0,
+      261.0,
+      305.0,
+      36.0
+    ]
+  },
+  {
+    "key": "Accent",
+    "component_name": "Accent-1",
+    "isFixed": true,
+    "box_mm": [
+      -320.0,
+      140.0,
+      -204.2,
+      320.0,
+      274.0,
+      204.2
+    ]
+  },
+  {
+    "key": "MastFrame",
+    "component_name": "MastFrame-1",
+    "isFixed": true,
+    "box_mm": [
+      -245.0,
+      235.0,
+      -170.0,
+      -65.0,
+      2136.0,
+      170.0
+    ]
+  },
+  {
+    "key": "ToteWheel_1",
+    "component_name": "ToteWheel-1",
+    "isFixed": true,
+    "box_mm": [
+      -250.52,
+      0.0,
+      141.0,
+      -129.48,
+      122.34,
+      209.0
+    ]
+  },
+  {
+    "key": "ToteWheel_2",
+    "component_name": "ToteWheel-2",
+    "isFixed": true,
+    "box_mm": [
+      -250.52,
+      0.0,
+      -209.0,
+      -129.48,
+      122.34,
+      -141.0
+    ]
+  },
+  {
+    "key": "ToteWheel_3",
+    "component_name": "ToteWheel-3",
+    "isFixed": true,
+    "box_mm": [
+      119.48,
+      0.0,
+      141.0,
+      240.52,
+      122.34,
+      209.0
+    ]
+  },
+  {
+    "key": "ToteWheel_4",
+    "component_name": "ToteWheel-4",
+    "isFixed": true,
+    "box_mm": [
+      119.48,
+      0.0,
+      -209.0,
+      240.52,
+      122.34,
+      -141.0
+    ]
+  },
+  {
+    "key": "LiftCarriage",
+    "component_name": "LiftCarriage-1",
+    "isFixed": false,
+    "box_mm": [
+      -170.0,
+      436.0,
+      -202.0,
+      220.0,
+      792.0,
+      186.0
+    ]
+  },
+  {
+    "key": "TransferFork",
+    "component_name": "TransferFork-1",
+    "isFixed": false,
+    "box_mm": [
+      -145.0,
+      458.0,
+      -100.0,
+      220.0,
+      700.0,
+      100.0
+    ]
+  }
+]

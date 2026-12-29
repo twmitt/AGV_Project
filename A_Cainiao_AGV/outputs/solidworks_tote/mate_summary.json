@@ -1,0 +1,18 @@
+[
+  {
+    "name": "Carriage_Lift_Concentric",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "Carriage_Lift_AntiRotation",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "Fork_Extend_Concentric",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "Fork_Extend_AntiRotation",
+    "type": "<COMObject <unknown>>"
+  }
+]

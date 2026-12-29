@@ -1,0 +1,41 @@
+成员A｜AGV-A03 伸缩夹爪抓取式移动操作机器人 —— 结构与选型手算结果
+====================================================================
+一、质量预算与质心（整备33.3 kg + 载荷3.0 kg = 满载36.3 kg；预算，非称重）
+  curb_stowed     m= 33.3kg xCOG=+0.004 m hCOG=0.285 m 前轮线余量=0.176m 后轮线余量=0.194m 侧向余量=0.175m 侧倾阈值≈6.02m/s²
+  gross_stowed    m= 36.3kg xCOG=+0.031 m hCOG=0.310 m 前轮线余量=0.149m 后轮线余量=0.221m 侧向余量=0.175m 侧倾阈值≈5.53m/s²
+  gross_deployed  m= 36.3kg xCOG=+0.060 m hCOG=0.667 m 前轮线余量=0.120m 后轮线余量=0.250m 侧向余量=0.175m 侧倾阈值≈2.57m/s²
+  支撑矩形：后轮轴x=-0.190 m、前轮轴x=+0.180 m、半轮距0.175 m；四轮麦轮名义总法向分配：
+    curb_stowed     后轴总 155.8N（每轮 77.9N） 前轴总 170.9N（每轮 85.4N）
+    gross_stowed    后轴总 143.3N（每轮 71.6N） 前轴总 212.8N（每轮106.4N）
+    gross_deployed  后轴总 115.6N（每轮 57.8N） 前轴总 240.5N（每轮120.2N）
+
+二、四轮全向底盘行驶初算
+  四轮独立、差速/全向控制，轮径122.3mm；F_roll=5.34 N, F_accel=10.89 N, F_grade(5%)=17.78 N
+  平地+加速F=16.23 N；5%坡+加速F=34.01 N；每轮需求转矩：平地0.331 N·m、坡道0.694 N·m（η=0.75）
+  0.80m/s时轮速约124.9 r/min；坡道总牵引功率约36.3 W；概念初选4×24V 50W轮毂电机（每台额定转矩≥0.8N·m），四轮独立驱动；尚未做电机/驱动选型与温升验证
+  麦轮附着系数假设0.40：可用牵引力142.3 N > 需求34.0 N，名义裕度4.18；滚子滑移/横向动力学未验
+
+三、关节臂静载扭矩最不利包络（臂水平、腕部伸缩全伸0.324 m，仅静载×1.5）
+  臂总质量7.5 kg（含转台/上臂/前臂/腕部伸缩夹爪），额定载荷3.0 kg；肩-肘0.30 m、肘-腕0.27 m、腕-夹持中心缩回0.204 m/全伸0.324 m
+  肩关节：静载47.65 N·m → 设计静载71.47 N·m
+  肘关节：静载26.61 N·m → 设计静载39.91 N·m
+  腕关节：静载11.77 N·m → 设计静载17.66 N·m
+  夹爪：开口164→100 mm，每指行程32 mm；μ=0.5、1.5倍安全系数下每指法向力≈44.1 N；夹爪驱动/接触/滑移未验证
+  ！3kg载荷不能照搬20kg·cm级小舵机：肩静载约47.6 N·m，需更大关节模组并进一步做动态/刚度校核
+
+四、一体式三级升降初算（运动学与功率量级，不是可加工定型）
+  3级×300 mm=900 mm，2.1 s同步完成；每级相对母级139.5 mm/s，绝对位移300/600/900 mm
+  全伸肩轴(35,1410)mm；腕部伸缩缩回时夹持中心从(337.7,589.5)到(498.0,1845.0)mm；目标=(498,1845)mm；伸缩全伸再前移120 mm
+  升降等效运动质量12.0 kg，等效静载117.7 N；理想机械功率16.4 W，按η=0.55估算输入约29.9 W
+  ！三级串联同时动作；直线副传动形式（如电动推杆/丝杠，待选型）/保持制动/背隙/冲击/温升/自锁未验证，本项只证明运动学可达与功率量级。
+
+五、能耗/续航粗算
+  单程10.4 m@0.5 m/s：行驶耗电80.1 J，展开静势能变化127.0 J（电耗约169.4 J），合计约249.5 J=0.069 Wh/次
+  电池24V 20Ah LiFePO4（480Wh标称，假设）；控制/视觉假设25W×8h=200Wh，容量主要由值守负载决定，假设需实测。
+
+六、SolidWorks Motion实测
+  算例=01_伸缩夹爪抓取与高位搬运；5.0 s、51帧、10个马达(AEMLinearMotor/AEMLinearMotor/AEMLinearMotor/AEMLinearMotor/AEMLinearMotor/AEMRotationalMotor/AEMRotationalMotor/AEMRotationalMotor/AEMLinearMotor/AEMLinearMotor)；升降位移={'LiftStage1': 300.0, 'LiftStage2': 600.0, 'LiftStage3': 900.0} mm
+  夹爪={'jaw_open_pad_inner_span_mm': 164.0, 'jaw_closed_pad_inner_span_mm': 100.0, 'parcel_width_z_mm': 100.0, 'right_pad_to_parcel_gap_mm': 0.0, 'left_pad_to_parcel_gap_mm': 0.0, 'jaw_R_dz_mm': -32.0, 'jaw_L_dz_mm': 32.0, 'expected_jaw_R_dz_mm': -32.0, 'expected_jaw_L_dz_mm': 32.0}
+  伸缩={'peak_sample_time_s': 3.97, 'stage1_dx_mm': 60.0, 'stage2_dx_relative_to_stage1_mm': 60.0, 'stage2_dx_mm': 120.0, 'carriage_dx_relative_to_wrist_mm': 120.0, 'parcel_extension_dx_vs_final_retracted_mm': 120.0, 'parcel_center_at_peak_mm': [618.0, 1845.5, 0.0], 'parcel_box_at_peak_mm': [548.0, 1800.0, -50.0, 688.0, 1891.0, 50.0], 'parcel_carrier_offset_initial_mm': 73.0, 'parcel_carrier_offset_peak_mm': 73.0, 'expected_stage1_dx_mm': 60.0, 'expected_stage2_dx_mm': 120.0, 'expected_stage2_dx_relative_to_stage1_mm': 60.0, 'expected_parcel_extension_dx_mm': 120.0}
+
+注：质量、摩擦系数、附着、静载系数、升降功率效率与夹爪摩擦为假设；滚子滑移、关节动态/间隙、升降传动/冲击、夹爪夹持、线束和真实驱动器均未验证。Motion中货物由Lock配合随滑架运动，不代表接触/摩擦/夹持力或完整取放闭环。

@@ -1,0 +1,118 @@
+{
+  "config": "D:\\zuoye\\A_Cainiao_AGV\\parameters.json",
+  "scene": "校园菜鸟驿站室内包裹投递场景",
+  "width": 50,
+  "height": 40,
+  "resolution_m_per_cell": 0.2,
+  "physical_size_m": [
+    10.0,
+    8.0
+  ],
+  "radius_cells": 2,
+  "radius_m": 0.4,
+  "start": [
+    14,
+    35
+  ],
+  "goal": [
+    37,
+    6
+  ],
+  "raw_free": 1585,
+  "raw_blocked": 415,
+  "inf_free": 884,
+  "inf_blocked": 1116,
+  "inflation_band_cells": 701,
+  "total": 2000,
+  "start_free": true,
+  "goal_free": true,
+  "reachable": true,
+  "steps": 52,
+  "bfs_distance_m": 10.4,
+  "entrance_checks": [
+    {
+      "cell": [
+        21,
+        39
+      ],
+      "free": true
+    },
+    {
+      "cell": [
+        24,
+        39
+      ],
+      "free": true
+    },
+    {
+      "cell": [
+        28,
+        39
+      ],
+      "free": true
+    },
+    {
+      "cell": [
+        21,
+        39
+      ],
+      "free": true
+    },
+    {
+      "cell": [
+        22,
+        39
+      ],
+      "free": true
+    },
+    {
+      "cell": [
+        23,
+        39
+      ],
+      "free": true
+    },
+    {
+      "cell": [
+        24,
+        39
+      ],
+      "free": true
+    },
+    {
+      "cell": [
+        25,
+        39
+      ],
+      "free": true
+    },
+    {
+      "cell": [
+        26,
+        39
+      ],
+      "free": true
+    },
+    {
+      "cell": [
+        27,
+        39
+      ],
+      "free": true
+    },
+    {
+      "cell": [
+        28,
+        39
+      ],
+      "free": true
+    }
+  ],
+  "obstacle_cells_by_type": {
+    "shelf": 136,
+    "counter": 34,
+    "locker": 38,
+    "staging": 27,
+    "charging": 12
+  }
+}

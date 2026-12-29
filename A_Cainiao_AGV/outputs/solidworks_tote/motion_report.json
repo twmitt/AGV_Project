@@ -1,0 +1,314 @@
+{
+  "robot": "AGV-A04",
+  "motion_study": "01_高料箱升降与伸叉递送",
+  "duration_s": 4.0,
+  "fps": 10.0,
+  "frame_count": 41,
+  "solve_count": 1,
+  "repeatability_note": "只记录一次Motion求解；保存并重开后仍能读到2个线性马达，但未做第二次独立复算，不能据此宣称可重复求解。",
+  "solve_wall_time_s": 60.45,
+  "calculate_return": "True",
+  "motors": [
+    {
+      "name": "升降托台_线性_330点5mm每秒",
+      "type": "AEMLinearMotor",
+      "speed_m_s_input": 0.3305,
+      "speed_input_unit": "m/s（SW2022 AEMLinearMotor实测）",
+      "reverse_input": false,
+      "motor_type_readback": 0,
+      "motion_type_readback": 0,
+      "joint": "Lift_Y",
+      "label": "升降托台",
+      "stroke_mm": 1322.0,
+      "parent": "MastFrame",
+      "child": "LiftCarriage"
+    },
+    {
+      "name": "伸缩货叉_线性_75mm每秒",
+      "type": "AEMLinearMotor",
+      "speed_m_s_input": 0.075,
+      "speed_input_unit": "m/s（SW2022 AEMLinearMotor实测）",
+      "reverse_input": false,
+      "motor_type_readback": 0,
+      "motion_type_readback": 0,
+      "joint": "Fork_X",
+      "label": "伸缩货叉",
+      "stroke_mm": 300.0,
+      "parent": "LiftCarriage",
+      "child": "TransferFork"
+    }
+  ],
+  "initial_boxes_mm": {
+    "MastFrame": [
+      -245.0,
+      235.0,
+      -170.0,
+      -65.0,
+      2136.0,
+      170.0
+    ],
+    "LiftCarriage": [
+      -170.0,
+      436.0,
+      -202.0,
+      220.0,
+      792.0,
+      186.0
+    ],
+    "TransferFork": [
+      -145.0,
+      458.0,
+      -100.0,
+      220.0,
+      700.0,
+      100.0
+    ]
+  },
+  "final_boxes_mm": {
+    "MastFrame": [
+      -245.0,
+      235.0,
+      -170.0,
+      -65.0,
+      2136.0,
+      170.0
+    ],
+    "LiftCarriage": [
+      -170.0,
+      1758.0,
+      -202.0,
+      220.0,
+      2114.0,
+      186.0
+    ],
+    "TransferFork": [
+      155.0,
+      1780.0,
+      -100.0,
+      520.0,
+      2022.0,
+      100.0
+    ]
+  },
+  "initial_transforms": {
+    "MastFrame": [
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "LiftCarriage": [
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "TransferFork": [
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "final_transforms": {
+    "MastFrame": [
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "LiftCarriage": [
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      1.322,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "TransferFork": [
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.3,
+      1.322,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "lift_check": {
+    "dy_min_mm": 1322.0,
+    "dy_max_mm": 1322.0,
+    "expected_mm": 1322.0
+  },
+  "fork_check": {
+    "dx_min_mm": 300.0,
+    "dx_max_mm": 300.0,
+    "dy_follow_mm": 1322.0,
+    "expected_dx_mm": 300.0
+  },
+  "camera_following_lift": {
+    "camera_marker_initial_mm": [
+      210.0,
+      486.0,
+      -147.0
+    ],
+    "camera_marker_final_mm": [
+      210.0,
+      1808.0,
+      -147.0
+    ],
+    "top_camera_marker_initial_mm": [
+      210.0,
+      776.0,
+      -147.0
+    ],
+    "top_camera_marker_final_mm": [
+      210.0,
+      2098.0,
+      -147.0
+    ],
+    "lower_camera_axis_to_qr_example_deg_down": 1.7,
+    "top_camera_to_qr_example_mm": 402.12,
+    "top_camera_axis_to_qr_example_deg_down": 47.82,
+    "top_camera_reads_1p8_target": false
+  },
+  "qr_example": {
+    "target_point_mm": [
+      480.0,
+      1800.0,
+      -147.0
+    ],
+    "distance_m": 0.27,
+    "team_spec_distance_m": [
+      0.15,
+      0.5
+    ]
+  },
+  "stowed_overall_box_mm": {
+    "min_x": -320.0,
+    "min_y": 0.0,
+    "min_z": -209.0,
+    "max_x": 320.0,
+    "max_y": 2136.0,
+    "max_z": 209.0
+  },
+  "lifted_overall_box_mm": {
+    "min_x": -320.0,
+    "min_y": 0.0,
+    "min_z": -209.0,
+    "max_x": 520.0,
+    "max_y": 2136.0,
+    "max_z": 209.0
+  },
+  "asserts_passed": true,
+  "saved_rc": 0,
+  "reopen_check": {
+    "reopened": true,
+    "study_names": [
+      "01_高料箱升降与伸叉递送"
+    ],
+    "feature_types": [
+      "AEMLinearMotor",
+      "AEMLinearMotor"
+    ],
+    "feature_names": [
+      "伸缩货叉_线性_75mm每秒",
+      "升降托台_线性_330点5mm每秒"
+    ],
+    "duration_s": 4.0,
+    "stowed_boxes_mm": {
+      "MastFrame": [
+        -245.0,
+        235.0,
+        -170.0,
+        -65.0,
+        2136.0,
+        170.0
+      ],
+      "LiftCarriage": [
+        -170.0,
+        436.0,
+        -202.0,
+        220.0,
+        792.0,
+        186.0
+      ],
+      "TransferFork": [
+        -145.0,
+        458.0,
+        -100.0,
+        220.0,
+        700.0,
+        100.0
+      ]
+    }
+  },
+  "note": "2个真实AEMLinearMotor同步驱动；升降1322mm与货叉300mm同时开始，仅证明两直线自由度运动学。实际作业必须由C/D先完成托台升到扫码位→相机识别QR成功→货叉前伸的顺序逻辑；本Motion不含识别算法、载荷、动力学、防坠制动或真实结构强度。相机集成在LiftCarriage内，随托台运动；除下层前视相机外，托台顶部新增一台外露双目扫码相机。"
+}
