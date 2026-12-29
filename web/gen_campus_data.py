@@ -95,7 +95,7 @@ def main():
         "delivery_summary": delivery_mission["summary"],
     }
 
-    text = ("/* 自动导出自 D:/zuoye/agv_-project（成员A菜鸟驿站室内三维分层多点巡回投递）\n"
+    text = ("/* 自动导出自本仓库（成员A菜鸟驿站室内三维分层多点巡回投递）\n"
             " * 由 gen_campus_data.py 生成，勿手改。20x20 室内, 4层货架, 8个分层投递点, R=1, 轨迹 "
             + str(len(dtrack)) + " 帧 */\n"
             "window.CAMPUS_DATA = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")

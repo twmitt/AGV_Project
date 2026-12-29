@@ -23,16 +23,28 @@ python tools/validate_d_radius_sensitivity.py
 
 需指定订单配置与二维码图像时使用 `python main.py --config <json> --cargo-image <png> --arrival-image <png>`；`python main.py --demo` 等价默认教学演示。
 
+## D 侧专项验收与回归
+
+| 入口 | 作用 | 产物 / 结论 |
+|---|---|---|
+| `python main.py` | A03 教学演示统一入口 | `outputs/unified_delivery/`：`route_map.png`、`trajectory.png`、`path.csv`、`track.csv`（逐点障碍掩码与车身包络）、`state_log.csv`、`summary.json`、`report.md` |
+| `python tools/validate_d_multi_order.py` | 30 个教学假设订单回归（随机的是测试订单，不代表真实货物目的地）+ 5 类异常注入 | `outputs/d_multi_order/`，30/30 与 5/5 通过 |
+| `python tools/validate_d_visual_error.py` | 36 个图像层偏差用例（左右/上下偏移、旋转、遮挡、错误码），不含物理距离与方向估计 | `outputs/d_visual_error/`，安全不变量 0 违规 |
+| `python tools/validate_d_radius_sensitivity.py` | 车身膨胀半径 0.20 / 0.40 / 0.60 / 0.80 m 单因素敏感性 | [D7 车身膨胀半径敏感性分析](docs/D7_车身膨胀半径敏感性分析.md)，0.20~0.60 m 可达、0.80 m 不可达 |
+| `python tools/validate_d_qr_routes.py`、`python tools/validate_d_a03_planning.py`、`python tools/benchmark_astar.py` | 二维码路由、A03 规划与 A* 重复搜索计时 / BFS 核算 | `outputs/d_a03_planning/`、`outputs/astar_benchmark/` |
+
+以上入口与全量 `python -m unittest discover -s tests` 均可在干净库状态下直接运行。
+
 ## 分工与文件
 
-|成员|负责文件|工作|
+|成员|主要文件|当前状态|
 |---|---|---|
-|A 结构|modules/map_model.py|实现地图膨胀，补充窄通道与死胡同测试|
-|B 传感与驱动|modules/sensor_model.py|实现图像扰动，核对限幅和参数依据|
-|C 控制|modules/controller.py、state_machine.py、simulation.py|实现跟踪、核对状态机并完成闭环联调|
-|D 软件算法|modules/astar.py、vision.py、evaluate_vision.py、tests/|维护 A*、二维码识别、视觉评测和敏感性分析|
+|A 结构与机构|`modules/map_model.py`、`config/a03_map_raw.json`、`config/station_map.json`、`config/station_3d.json`、`tools/solidworks_*.py`|地图膨胀、A03 50×40 栅格与历史驿站布局已实现；伸缩杆行程与机构展开包络待最终确认|
+|B 传感与驱动|`modules/sensor_model.py`、`modules/image_disturbance.py`、`modules/actuator.py`、`data/b_sensor_spec.json`、`docs/D2_*`、`docs/D6_*`|虚拟激光、图像扰动、限幅与 D6 三类二维码规范已实现；相机安装位置与贴码位置待确认|
+|C 控制系统|`modules/controller.py`、`controller_a03.py`、`controller_a03_mission.py`、`state_machine.py`、`simulation.py`、`pedestrian_avoidance.py`|跟踪、状态机、闭环仿真与 A03 控制适配已实现；移动行人避障未接入统一入口|
+|D 软件算法|`modules/astar.py`、`vision.py`、`evaluate_vision.py`、`d_*.py`、`tools/validate_d_*.py`、`tests/test_d_*.py`|A*、二维码识别、统一报告、多订单回归、视觉误差、半径敏感性、类别校验与坐标统一已实现并回归通过|
 
-现有状态机、运动学和限幅提供参考实现，负责成员需自行核对、测试并提交。main.py 是入口，parameters.json 是公共参数。不要互相覆盖负责文件。接口变更先在组内确认。
+四项冻结接口均已实现并通过测试，`main.py` 是当前 A03 统一入口，`parameters.json` 是公共参数源。不要互相覆盖负责文件，接口变更先在组内确认。
 
 ## 调用约定
 
@@ -46,7 +58,7 @@ python tools/validate_d_radius_sensitivity.py
 - astar_plan(grid, start, goal, output_csv=None) 返回含起终点的格点列表，无路返回空列表。采用四邻域与曼哈顿距离。
 - track_step(pose, path, waypoint_index, resolution_m, dt_s, max_v, max_omega, goal_theta_rad=0) 返回 TrackResult，包含速度、路点索引和到达标志。到达时位置误差不超过 0.10 m，航向误差不超过 5°。
 - decode_qr(image) 接受 OpenCV 图像或图片路径，返回 success、content、reason。
-- limit_velocity(command, max_v, max_omega) 返回限幅后的 Velocity。perturb_image(image, seed=..., brightness=..., angle_deg=...) 由 B 实现。
+- limit_velocity(command, max_v, max_omega) 返回限幅后的 Velocity。图像扰动由 B 在 `modules/image_disturbance.py` 实现为 `disturb_image(image, *, seed, brightness=1.0, angle_deg=0.0, blur_kernel=1, occlusion_px=0)`；`modules/sensor_model.py` 的 `perturb_image` 为保留兼容包装。
 - next_state 接受当前 State 和事件，返回下一 State。识别失败累计达到重试上限或超时进入 SAFE_STOP。
 
 调用示例
@@ -62,7 +74,7 @@ pose = cell_to_pose(path[0], 0.1)
 result = decode_qr("qr.png")
 ```
 
-C 联调时参考 modules/simulation.py。未完成的函数会抛出 NotImplementedError，请在保留签名的情况下实现函数体。参数变化同步记录依据。测试至少覆盖任务书 T1–T5，补充随机目标导航、失败注入、手算对标和单因素敏感性分析。当前评测脚本仅覆盖视觉扰动，其他验收数据仍需组员补齐。
+C 联调时参考 `modules/simulation.py`，D 侧 A03 统一任务编排参考 `modules/d_delivery_task.py`。参数变化需同步记录依据。测试已覆盖任务书 T1–T5 的规划、跟踪、视觉与闭环，并补充随机目标导航、失败注入、手算对标与单因素敏感性分析（全量 unittest 全部通过）。物理距离与方向估计、目标高度范围与机构展开包络等仍待 A/B 最终设计后联调。
 
 ## Gitee 协作
 

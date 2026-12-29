@@ -96,7 +96,7 @@ def main():
     (args.output / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2),
                                             encoding="utf-8")
     with (args.output / "summary.csv").open("w", newline="", encoding="utf-8-sig") as f:
-        fields = ["case"] + [key for key in results["campus"] if key != "path"]
+        fields = ["case"] + [key for key in next(iter(results.values())) if key != "path"]
         writer = csv.DictWriter(f, fieldnames=fields)
         writer.writeheader()
         for name, result in results.items():

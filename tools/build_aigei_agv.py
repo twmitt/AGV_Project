@@ -5,7 +5,7 @@
   outputs/agv_aigei_combo.step  （STEP AP214 三角面片实体，供 SolidWorks 打开）
   outputs/agv_aigei_views.png   （彩色三视角渲染图）
 
-来源：D:/zuoye/AGV小车4_爱给网_aigei_com.zip 内
+来源：爱给网 AGV 小车 4 素材包内
       uploads_files_4848948_1. AGV Trolley Carton.stl（爱给网编号 4848948）
 参数来源：tools/agv_params.csv（唯一数据源）
 """
