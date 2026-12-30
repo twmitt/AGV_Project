@@ -67,8 +67,8 @@ def overview():
     xs = [88, 470, 850, 1200, 1555, 1945]
     for (val, txt), xx in zip(specs, xs):
         d.text((xx, 1336), val, font=font(31, True), fill=BLUE); d.text((xx, 1377), txt, font=font(17), fill=MUTED)
-    d.text((80, 1422), "总装：15个顶层组件 / 14个配合 / 12类零件；主模型保存为概念姿态（高位展开、货上车、夹爪开启），两指可沿Z滑动80 mm/指，未做Motion时间轴。货箱仍260×220×160，货台前方预留约115×300 mm。", font=font(19), fill=INK)
-    d.text((80, 1452), "边界：货箱用Lock锁在货台上，只表达“放在自己车上”；没有接触/摩擦/承载/重力/抗倾覆求解。相机FOV/内参为设计标称基线，不是实测标定；LiDAR不计入2个相机模块。", font=font(18), fill=MUTED)
+    d.text((80, 1422), "总装：15个顶层组件 / 14个配合 / 12类零件；主模型保存为概念姿态（高位展开、货上车、夹爪开启），两指可沿Z滑动80 mm/指；动作链另建STOW↔展开Motion算例，取放闭环为运动学规划层。货箱仍260×220×160，货台前方预留约115×300 mm。", font=font(19), fill=INK)
+    d.text((80, 1452), "边界：货箱用Lock锁在货台上，只表达“放在自己车上”；没有接触/摩擦/承载/重力/动力学求解，倾覆为静载手算。相机FOV/内参为设计标称基线，不是实测标定；LiDAR不计入2个相机模块。", font=font(18), fill=MUTED)
     out = OUTD / "A03R2_overview.png"; im.convert("RGB").save(out, optimize=True); return out
 
 

@@ -52,15 +52,16 @@
 - **货台与预留空间**：新货台x=210..610、z=±160，平面**400×320 mm**；货箱后移到x=225..485，前端留约115×300 mm空余区（货台围挡内单箱最大约380×300 mm）。因转台后移，原左后开放计算板移到右后侧并抬到y=490..496坐在裁短的后甲板盖板(x=−382..−200)上；LiDAR底座抬到y=485；下视相机前移到x=+595 mm。
 - **夹爪**：新掌座440×52 mm圆角横梁（橙色长槽+绿色状态灯）；两指各255 mm、直指收尖、圆角指尖、内侧橙色胶垫，开口保持380 mm；两指与掌座用X/Y两个distance配合保留沿Z滑动，单指行程80 mm，收拢后胶垫内侧z=±110 mm正好贴合货箱。
 - **相机**：锁死2个相机模块——腕部`WristCameraHead`（R2主镜头(462,2105,48) mm，读AGV-BIN-/RACK-）+ `DownCamera`（x=595 mm,z=0，光轴竖直向下，光学参考高0.32 m，读LMK-，前移到前防撞梁前方避免遮挡）；原前向相机删除；LiDAR保留、不计入相机。
-- **动作链与层位**：R2主模型保留概念姿态（高位展开、货上车、夹爪开启）；另建 `AGV_Cainiao_A03R2_ActionChain.SLDASM`，4.0 s / 41帧 / **3个真实旋转马达**（J2 −36.585°、J3 +44.259°、J4 −7.674°相对STOW），STOW(140/45/−90°)→展开(103.415/52.674/−90°)，腕轴到(305,2250) mm误差0；反向播放即回STOW。L1–L6 层位关节角表见 `docs/AGV-A03R2_动作链与层位关节角.md` 与 `outputs/solidworks_r2/r2_layer_angles.json`。
+- **动作链与层位**：R2主模型保留概念姿态（高位展开、货上车、夹爪开启）；另建 `AGV_Cainiao_A03R2_ActionChain.SLDASM`，4.0 s / 41帧 / **3个真实旋转马达**（J2 −36.585°、J3 +44.259°、J4 −7.674°相对STOW），STOW(140/45/−90°)→展开(103.415/52.674/−90°)，腕轴到(305,2250) mm误差0；反向播放即回STOW。L1–L6 层位关节角表见 `docs/AGV-A03R2_动作链与层位关节角.md` 与 `outputs/solidworks_r2/r2_layer_angles.json`。**取放闭环**已补为运动学规划层：9 相位 / 8.0 s / 81 帧，货台抓取→举升→转运→L1–L6 放箱→松爪→回收，夹爪 380→220→380 mm、货箱四态状态机，见 `docs/AGV-A03R2_取放闭环动作链.md` 与 `outputs/solidworks_r2/r2_pickplace_plan.json`；本轮同时统一了世界肩 `(10,650)` 与工具 TCP `(+50,−497)` 口径，L6 臂长余量收紧为 **33.02 mm**。
 - **力学与包络**：工程折算质量约 **302.85 kg**（未挖空实心质量上界1283.03 kg），展开/STOW 质心均在四轮支撑多边形内，横向倾覆加速度下限 **4.56 m/s²**；3 kg 指尖载荷下肘/肩静矩 132.33/98.11 N·m，掌座导轨安全系数约15.8。STOW实测最大外廓 `x=−857.7..625, y=0..1966.7, z=±501 mm`，半对角线 **894.78 mm**——**R=0.40 m（R=2格@0.20 m）对R2不保守**，需 R=5格（1.00 m @0.20 m）或 R=9格（0.90 m @0.10 m）；详见 `docs/AGV-A03R2_力学与包络校核.md`。
-- **边界**：Motion 只验证 STOW↔展开关节运动学，货箱全程Lock在货台（运输态），没有从货台抓取/放箱/取货闭环，也无接触/力控/FEA；相机FOV/内参为设计标称，不是实测标定，实机标定规程见 `docs/AGV-A03R2_相机标定规程.md`；下视相机前伸约69 mm，接近障碍需留安全余量。
+- **边界**：SolidWorks Motion 只验证 STOW↔展开关节运动学，货箱全程 Lock 在货台（运输态）；取放闭环是**解析运动学规划层**（FK/IK + 相位/状态机），不驱动 Motion，无接触/摩擦/重力/力控/碰撞/FEA，也未建模夹取力与货架实体避让；相机FOV/内参为设计标称，不是实测标定，实机标定规程见 `docs/AGV-A03R2_相机标定规程.md`；下视相机前伸约69 mm，接近障碍需留安全余量。
 
 **R2模型与图入口**：
 
 - [R2总览实拍](outputs/A03R2_overview.png) · [R2细节实拍](outputs/A03R2_detail.png) · [R2说明文档](docs/AGV-A03R2_概念落地说明.md)
 - [R2 SolidWorks总装](outputs/solidworks_r2/AGV_Cainiao_A03R2.SLDASM) · [STEP](outputs/solidworks_r2/AGV_Cainiao_A03R2.step)
 - [R2动作链装配](outputs/solidworks_r2/AGV_Cainiao_A03R2_ActionChain.SLDASM) · [Motion报告](outputs/solidworks_r2/motion_report.json) · [动画](outputs/solidworks_r2/AGV_A03R2_Motion_Demo.gif) · [L1–L6层位角表](outputs/solidworks_r2/r2_layer_angles.json) · [力学与包络校核](outputs/solidworks_r2/mechanical_check.json)
+- [取放闭环说明](docs/AGV-A03R2_取放闭环动作链.md) · [闭环规划JSON](outputs/solidworks_r2/r2_pickplace_plan.json) · [81帧时间轴CSV](outputs/solidworks_r2/r2_pickplace_timeline.csv) · [时序图](outputs/solidworks_r2/r2_pickplace_sequence.png) · [侧视轨迹图](outputs/solidworks_r2/r2_pickplace_trajectory.png)
 - [R2相机标称参数JSON](parameters_A03R2_cameras.json) · [腕部/下视两套参数对照](docs/AGV-A03R2_相机标称参数_腕部与下视.md) · [相机标定规程](docs/AGV-A03R2_相机标定规程.md)
 
 **相机口径锁死为2个模块**：

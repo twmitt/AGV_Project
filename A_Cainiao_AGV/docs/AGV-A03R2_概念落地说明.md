@@ -73,7 +73,7 @@
 
 - 总装连接：转台Lock到底盘；肩/肘/腕3个关节保留圆柱+轴向配合；两指各自通过X/Y距离配合挂在掌座上并保留沿Z滑动；货台Lock到底盘；货箱Lock到货台；下视相机Lock到货台；SensorPack、四轮固定。转台已整体后移90 mm并锁固。
 - **主模型是概念姿态总装，动作链另建**：`AGV_Cainiao_A03R2.SLDASM` 保存为“高位展开、货上车、夹爪开启”展示姿态；`AGV_Cainiao_A03R2_ActionChain.SLDASM` 建立 4.0 s / 41帧 / 3个旋转马达的 STOW↔展开 Motion 算例，并给出 L1–L6 层位关节角表，详见 `AGV-A03R2_动作链与层位关节角.md`。
-- 货箱在两段装配中均从t=0起Lock在货台上，只代表“放在自己车上”，不是接触/摩擦/承载/重力求解；**尚无从货台抓取、放箱、从车上取货的取放闭环**。
+- 货箱在两段装配中均从t=0起Lock在货台上，只代表“放在自己车上”，不是接触/摩擦/承载/重力求解；**取放闭环已补为运动学规划层**（9相位/8.0 s/81帧，货台抓取→举升→转运→L1–L6放箱→松爪→回收，夹爪380→220→380、货箱四态状态机），见 `AGV-A03R2_取放闭环动作链.md`；但未在SolidWorks Motion中驱动，无接触/松爪/力控/碰撞求解。
 - 已完成质量/质心、四轮倾覆、关节静矩、掌座与长指静载手算及 STOW 包络校核（`AGV-A03R2_力学与包络校核.md`）：**R=0.40 m 对 R2 不保守**，需 R=5格@0.20 m 或 R=9格@0.10 m；但未做 SolidWorks Simulation FEA、关节模组选型或样机称重。相机参数为设计标称，不是实物标定，标定规程见 `AGV-A03R2_相机标定规程.md`。
 - 只改A包；原A03-R、A04和历史交付保留不动。当前R2模型在 `outputs/solidworks_r2` 原位更新为臂后移版。
 - 这次是**转台/臂/货台/计算板/后盖板/下视相机的布局调整与干涉修正**，不改变两段臂长度、腕部相机头光学件、相机模块数；相机仍锁死2台，LiDAR仍不计入。
@@ -87,4 +87,5 @@
 - 模型清单：`outputs/solidworks_r2/assembly_inventory.json`、`mate_summary.json`、`design_checks.json`
 - 相机参数：`parameters_A03R2_cameras.json`、`docs/AGV-A03R2_相机标称参数_腕部与下视.md`、`docs/AGV-A03R2_相机标定规程.md`
 - 动作链/力学：`outputs/solidworks_r2/AGV_Cainiao_A03R2_ActionChain.SLDASM`、`motion_report.json`、`r2_layer_angles.json`、`mechanical_check.json`、`docs/AGV-A03R2_动作链与层位关节角.md`、`docs/AGV-A03R2_力学与包络校核.md`
-- 生成脚本：`scripts/build_r2_agv.py`、`build_r2_motion.py`、`build_r2_mechanical.py`、`build_r2_camera_params.py`、`render_r2_views.py`、`build_r2_figures.py`
+- 取放闭环：`outputs/solidworks_r2/r2_pickplace_plan.json`、`r2_pickplace_timeline.csv`、`r2_pickplace_sequence.png`、`r2_pickplace_trajectory.png`、`docs/AGV-A03R2_取放闭环动作链.md`
+- 生成脚本：`scripts/build_r2_agv.py`、`build_r2_motion.py`、`build_r2_pickplace.py`、`build_r2_mechanical.py`、`build_r2_camera_params.py`、`render_r2_views.py`、`build_r2_figures.py`

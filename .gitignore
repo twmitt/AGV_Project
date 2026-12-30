@@ -18,3 +18,4 @@ run.bat
 A_Cainiao_AGV/outputs/solidworks_r2/AGV_Cainiao_A03R2_Motion.SLDASM
 # 本地编辑器预览元数据
 A_Cainiao_AGV/outputs/*.miora
+A_Cainiao_AGV/outputs/solidworks_r2/*.miora

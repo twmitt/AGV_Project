@@ -1,0 +1,798 @@
+{
+  "robot": "AGV-A03-R2",
+  "artifact": "取放闭环动作链（运动学规划层）",
+  "source": "scripts/build_r2_pickplace.py；与 build_r2_motion.py 同一 FK/IK 与世界坐标口径",
+  "default_layer": "L3",
+  "shelf_surface_y_mm": 900.0,
+  "duration_s": 8.0,
+  "fps": 10.0,
+  "frame_count": 81,
+  "coordinate_frame": {
+    "origin": "地面/车体中线，+X 车头方向，+Y 竖直向上，+Z 车体横向",
+    "shoulder_world_xy_mm": [
+      10.0,
+      650.0
+    ],
+    "upper_arm_mm": 950.0,
+    "forearm_mm": 850.0,
+    "wrist_world_rotation_deg": 0.0,
+    "tool_tcp_definition": "两指指尖中点 = 腕轴 + (50, -497) mm；J4 恒 −90°，工具恒朝 −Y",
+    "jaw_slide_axis": "Z",
+    "jaw_open_inner_mm": 380.0,
+    "jaw_closed_inner_mm": 220.0,
+    "finger_stroke_per_side_mm": 80.0,
+    "cargo_size_mm": [
+      260.0,
+      220.0,
+      160.0
+    ],
+    "cargo_half_height_mm": 80.5
+  },
+  "interpolation": {
+    "space": "世界绝对关节角 (J2,J3,J4)，相邻关键帧间 smoothstep(3u²−2u³)，端点速度0",
+    "jaw": "夹爪开口独立 smoothstep 插值，与关节角解耦",
+    "tcp_and_cargo": "由 FK 正算，不做 TCP 笛卡尔直线插补",
+    "note": "与 Motion 的 3 个 AEMRotationalMotor 同构，C 可直接把 J2/J3/J4 绝对角下发给关节模组"
+  },
+  "phases": [
+    {
+      "phase": "STOW_HOLD",
+      "start_s": 0.0,
+      "end_s": 0.5,
+      "description": "运输待机：STOW 收拢、夹爪开启 380、货箱在货台"
+    },
+    {
+      "phase": "APPROACH_DECK",
+      "start_s": 0.5,
+      "end_s": 1.5,
+      "description": "STOW→货台上方安全位（指尖高于箱顶 94 mm）"
+    },
+    {
+      "phase": "DESCEND",
+      "start_s": 1.5,
+      "end_s": 2.2,
+      "description": "下降到抓取位（指尖到箱底 505 mm），夹爪保持开启"
+    },
+    {
+      "phase": "GRASP",
+      "start_s": 2.2,
+      "end_s": 2.6,
+      "description": "关节角保持，两指各收 80 mm 到胶垫内侧 ±110"
+    },
+    {
+      "phase": "LIFT",
+      "start_s": 2.6,
+      "end_s": 3.4,
+      "description": "举升离台到转运安全位，货箱随爪"
+    },
+    {
+      "phase": "TRANSFER",
+      "start_s": 3.4,
+      "end_s": 5.0,
+      "description": "转运到目标层位，箱底与层板面齐平"
+    },
+    {
+      "phase": "RELEASE",
+      "start_s": 5.0,
+      "end_s": 5.4,
+      "description": "关节角保持，两指各放 80 mm 松爪，货箱留在层板"
+    },
+    {
+      "phase": "RETRACT",
+      "start_s": 5.4,
+      "end_s": 6.8,
+      "description": "空爪退回转运安全位"
+    },
+    {
+      "phase": "RESTOW",
+      "start_s": 6.8,
+      "end_s": 8.0,
+      "description": "回 STOW 收拢态，等待下一次投递"
+    }
+  ],
+  "events": [
+    {
+      "t_s": 2.2,
+      "event": "JAW_CLOSE_START",
+      "detail": "两指开始沿 Z 收拢"
+    },
+    {
+      "t_s": 2.6,
+      "event": "GRASP_COMPLETE",
+      "detail": "胶垫内侧 220 mm，货箱状态 ON_DECK→GRASPED"
+    },
+    {
+      "t_s": 3.4,
+      "event": "DECK_CLEAR",
+      "detail": "货箱完全离开货台，进入 IN_TRANSIT"
+    },
+    {
+      "t_s": 5.0,
+      "event": "SHELF_ARRIVED",
+      "detail": "箱底与目标层板面齐平，等待松爪"
+    },
+    {
+      "t_s": 5.4,
+      "event": "RELEASE_COMPLETE",
+      "detail": "货箱状态 IN_TRANSIT→ON_SHELF，夹爪恢复开启"
+    },
+    {
+      "t_s": 8.0,
+      "event": "RESTOW_COMPLETE",
+      "detail": "一次完整取放闭环结束，车上无货"
+    }
+  ],
+  "cargo_state_machine": [
+    {
+      "state": "ON_DECK",
+      "start_s": 0.0,
+      "end_s": 2.6,
+      "rule": "货箱 Lock 在货台，中心 (355,585.5,0) mm，不随爪"
+    },
+    {
+      "state": "GRASPED",
+      "start_s": 2.6,
+      "end_s": 3.4,
+      "rule": "货箱随爪举升，中心 = TCP + (0,80.5,0) mm"
+    },
+    {
+      "state": "IN_TRANSIT",
+      "start_s": 3.4,
+      "end_s": 5.4,
+      "rule": "货箱随爪转运至层位，中心 = TCP + (0,80.5,0) mm"
+    },
+    {
+      "state": "ON_SHELF",
+      "start_s": 5.4,
+      "end_s": 8.0,
+      "rule": "货箱留在层板，中心 (700,h+80.5,0) mm，车上无货"
+    }
+  ],
+  "waypoints": [
+    {
+      "t_s": 0.0,
+      "phase": "STOW_HOLD",
+      "note": "运输态：臂收拢，夹爪开启，货箱 Lock 在货台",
+      "absolute_angles_deg": [
+        140.0,
+        45.0,
+        -90.0
+      ],
+      "relative_delta_from_stow_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "elbow_xy_mm": [
+        -717.74,
+        1260.65
+      ],
+      "wrist_axis_mm": [
+        -116.7,
+        1861.69,
+        0.0
+      ],
+      "tool_tcp_mm": [
+        -66.7,
+        1364.69,
+        0.0
+      ],
+      "reach_r_mm": 1218.3,
+      "reach_margin_mm": 581.7,
+      "ik_fk_error_mm": 0.0,
+      "jaw_open_mm": 380.0,
+      "finger_stroke_per_side_mm": 0.0,
+      "cargo_state": "ON_DECK",
+      "cargo_center_mm": [
+        355.0,
+        585.5,
+        0.0
+      ]
+    },
+    {
+      "t_s": 0.5,
+      "phase": "STOW_HOLD",
+      "note": "待机结束，准备接近货台",
+      "absolute_angles_deg": [
+        140.0,
+        45.0,
+        -90.0
+      ],
+      "relative_delta_from_stow_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "elbow_xy_mm": [
+        -717.74,
+        1260.65
+      ],
+      "wrist_axis_mm": [
+        -116.7,
+        1861.69,
+        0.0
+      ],
+      "tool_tcp_mm": [
+        -66.7,
+        1364.69,
+        0.0
+      ],
+      "reach_r_mm": 1218.3,
+      "reach_margin_mm": 581.7,
+      "ik_fk_error_mm": 0.0,
+      "jaw_open_mm": 380.0,
+      "finger_stroke_per_side_mm": 0.0,
+      "cargo_state": "ON_DECK",
+      "cargo_center_mm": [
+        355.0,
+        585.5,
+        0.0
+      ]
+    },
+    {
+      "t_s": 1.5,
+      "phase": "APPROACH_DECK",
+      "note": "移到货台上方：指尖高于箱顶 94 mm",
+      "absolute_angles_deg": [
+        124.372501,
+        -12.026904,
+        -90.0
+      ],
+      "relative_delta_from_stow_deg": [
+        -15.627499,
+        -41.399405,
+        57.026904
+      ],
+      "elbow_xy_mm": [
+        -526.34,
+        1434.12
+      ],
+      "wrist_axis_mm": [
+        305.0,
+        1257.0,
+        0.0
+      ],
+      "tool_tcp_mm": [
+        355.0,
+        760.0,
+        0.0
+      ],
+      "reach_r_mm": 674.89,
+      "reach_margin_mm": 1125.11,
+      "ik_fk_error_mm": 0.0,
+      "jaw_open_mm": 380.0,
+      "finger_stroke_per_side_mm": 0.0,
+      "cargo_state": "ON_DECK",
+      "cargo_center_mm": [
+        355.0,
+        585.5,
+        0.0
+      ]
+    },
+    {
+      "t_s": 2.2,
+      "phase": "DESCEND",
+      "note": "下降到抓取位：指尖到箱底 505 mm，指身包住箱体",
+      "absolute_angles_deg": [
+        113.419383,
+        -37.694993,
+        -90.0
+      ],
+      "relative_delta_from_stow_deg": [
+        -26.580617,
+        -56.114376,
+        82.694993
+      ],
+      "elbow_xy_mm": [
+        -367.59,
+        1521.74
+      ],
+      "wrist_axis_mm": [
+        305.0,
+        1002.0,
+        0.0
+      ],
+      "tool_tcp_mm": [
+        355.0,
+        505.0,
+        0.0
+      ],
+      "reach_r_mm": 459.27,
+      "reach_margin_mm": 1340.73,
+      "ik_fk_error_mm": 0.0,
+      "jaw_open_mm": 380.0,
+      "finger_stroke_per_side_mm": 0.0,
+      "cargo_state": "ON_DECK",
+      "cargo_center_mm": [
+        355.0,
+        585.5,
+        0.0
+      ]
+    },
+    {
+      "t_s": 2.6,
+      "phase": "GRASP",
+      "note": "两指各收 80 mm，胶垫内侧 ±110 贴合货箱 ±110",
+      "absolute_angles_deg": [
+        113.419383,
+        -37.694993,
+        -90.0
+      ],
+      "relative_delta_from_stow_deg": [
+        -26.580617,
+        -56.114376,
+        82.694993
+      ],
+      "elbow_xy_mm": [
+        -367.59,
+        1521.74
+      ],
+      "wrist_axis_mm": [
+        305.0,
+        1002.0,
+        0.0
+      ],
+      "tool_tcp_mm": [
+        355.0,
+        505.0,
+        0.0
+      ],
+      "reach_r_mm": 459.27,
+      "reach_margin_mm": 1340.73,
+      "ik_fk_error_mm": 0.0,
+      "jaw_open_mm": 220.0,
+      "finger_stroke_per_side_mm": 80.0,
+      "cargo_state": "GRASPED",
+      "cargo_center_mm": [
+        355.0,
+        585.5,
+        0.0
+      ]
+    },
+    {
+      "t_s": 3.4,
+      "phase": "LIFT",
+      "note": "举升离台：箱底到 1200 mm，货箱随爪",
+      "absolute_angles_deg": [
+        122.994954,
+        17.119968,
+        -90.0
+      ],
+      "relative_delta_from_stow_deg": [
+        -17.005046,
+        -10.874986,
+        27.880032
+      ],
+      "elbow_xy_mm": [
+        -507.34,
+        1446.78
+      ],
+      "wrist_axis_mm": [
+        305.0,
+        1697.0,
+        0.0
+      ],
+      "tool_tcp_mm": [
+        355.0,
+        1200.0,
+        0.0
+      ],
+      "reach_r_mm": 1087.77,
+      "reach_margin_mm": 712.23,
+      "ik_fk_error_mm": 0.0,
+      "jaw_open_mm": 220.0,
+      "finger_stroke_per_side_mm": 80.0,
+      "cargo_state": "GRASPED",
+      "cargo_center_mm": [
+        355.0,
+        1280.5,
+        0.0
+      ]
+    },
+    {
+      "t_s": 5.0,
+      "phase": "TRANSFER",
+      "note": "转运到 L3 层位：箱底与层板面 900 mm 齐平",
+      "absolute_angles_deg": [
+        101.529786,
+        -12.490072,
+        -90.0
+      ],
+      "relative_delta_from_stow_deg": [
+        -38.470214,
+        -19.019859,
+        57.490072
+      ],
+      "elbow_xy_mm": [
+        -179.88,
+        1580.83
+      ],
+      "wrist_axis_mm": [
+        650.0,
+        1397.0,
+        0.0
+      ],
+      "tool_tcp_mm": [
+        700.0,
+        900.0,
+        0.0
+      ],
+      "reach_r_mm": 983.67,
+      "reach_margin_mm": 816.33,
+      "ik_fk_error_mm": 0.0,
+      "jaw_open_mm": 220.0,
+      "finger_stroke_per_side_mm": 80.0,
+      "cargo_state": "IN_TRANSIT",
+      "cargo_center_mm": [
+        700.0,
+        980.5,
+        0.0
+      ]
+    },
+    {
+      "t_s": 5.4,
+      "phase": "RELEASE",
+      "note": "松爪放箱：胶垫回到 380，货箱留在层板，车上无货",
+      "absolute_angles_deg": [
+        101.529786,
+        -12.490072,
+        -90.0
+      ],
+      "relative_delta_from_stow_deg": [
+        -38.470214,
+        -19.019859,
+        57.490072
+      ],
+      "elbow_xy_mm": [
+        -179.88,
+        1580.83
+      ],
+      "wrist_axis_mm": [
+        650.0,
+        1397.0,
+        0.0
+      ],
+      "tool_tcp_mm": [
+        700.0,
+        900.0,
+        0.0
+      ],
+      "reach_r_mm": 983.67,
+      "reach_margin_mm": 816.33,
+      "ik_fk_error_mm": 0.0,
+      "jaw_open_mm": 380.0,
+      "finger_stroke_per_side_mm": 0.0,
+      "cargo_state": "ON_SHELF",
+      "cargo_center_mm": [
+        700.0,
+        980.5,
+        0.0
+      ]
+    },
+    {
+      "t_s": 6.8,
+      "phase": "RETRACT",
+      "note": "空爪退回到转运安全位，避让货架",
+      "absolute_angles_deg": [
+        122.994954,
+        17.119968,
+        -90.0
+      ],
+      "relative_delta_from_stow_deg": [
+        -17.005046,
+        -10.874986,
+        27.880032
+      ],
+      "elbow_xy_mm": [
+        -507.34,
+        1446.78
+      ],
+      "wrist_axis_mm": [
+        305.0,
+        1697.0,
+        0.0
+      ],
+      "tool_tcp_mm": [
+        355.0,
+        1200.0,
+        0.0
+      ],
+      "reach_r_mm": 1087.77,
+      "reach_margin_mm": 712.23,
+      "ik_fk_error_mm": 0.0,
+      "jaw_open_mm": 380.0,
+      "finger_stroke_per_side_mm": 0.0,
+      "cargo_state": "ON_SHELF",
+      "cargo_center_mm": [
+        700.0,
+        980.5,
+        0.0
+      ]
+    },
+    {
+      "t_s": 8.0,
+      "phase": "RESTOW",
+      "note": "回到 STOW 收拢态，等待下一次巡回投递",
+      "absolute_angles_deg": [
+        140.0,
+        45.0,
+        -90.0
+      ],
+      "relative_delta_from_stow_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "elbow_xy_mm": [
+        -717.74,
+        1260.65
+      ],
+      "wrist_axis_mm": [
+        -116.7,
+        1861.69,
+        0.0
+      ],
+      "tool_tcp_mm": [
+        -66.7,
+        1364.69,
+        0.0
+      ],
+      "reach_r_mm": 1218.3,
+      "reach_margin_mm": 581.7,
+      "ik_fk_error_mm": 0.0,
+      "jaw_open_mm": 380.0,
+      "finger_stroke_per_side_mm": 0.0,
+      "cargo_state": "ON_SHELF",
+      "cargo_center_mm": [
+        700.0,
+        980.5,
+        0.0
+      ]
+    }
+  ],
+  "layer_variants": {
+    "L1": {
+      "shelf_surface_y_mm": 300.0,
+      "cargo_center_on_shelf_mm": [
+        700.0,
+        380.5,
+        0.0
+      ],
+      "place_tcp_mm": [
+        700.0,
+        300.0,
+        0.0
+      ],
+      "place_absolute_angles_deg": [
+        73.602876,
+        -64.05954,
+        -90.0
+      ],
+      "place_relative_delta_from_stow_deg": [
+        -66.397124,
+        -42.662417,
+        109.05954
+      ],
+      "place_wrist_axis_mm": [
+        650.0,
+        797.0,
+        0.0
+      ],
+      "place_reach_r_mm": 656.67,
+      "reach_margin_mm": 1143.33,
+      "all_waypoints_reachable": true,
+      "all_frames_reachable": true,
+      "max_frame_reach_r_mm": 1218.3,
+      "frame_reach_margin_mm": 581.7,
+      "ik_fk_max_error_mm": 0.0,
+      "note": "同一时间轴，仅 TRANSFER 终点 TCP.y 换为层板高 300 mm；相位时长不变。"
+    },
+    "L2": {
+      "shelf_surface_y_mm": 600.0,
+      "cargo_center_on_shelf_mm": [
+        700.0,
+        680.5,
+        0.0
+      ],
+      "place_tcp_mm": [
+        700.0,
+        600.0,
+        0.0
+      ],
+      "place_absolute_angles_deg": [
+        92.776082,
+        -36.189167,
+        -90.0
+      ],
+      "place_relative_delta_from_stow_deg": [
+        -47.223918,
+        -33.965249,
+        81.189167
+      ],
+      "place_wrist_axis_mm": [
+        650.0,
+        1097.0,
+        0.0
+      ],
+      "place_reach_r_mm": 780.65,
+      "reach_margin_mm": 1019.35,
+      "all_waypoints_reachable": true,
+      "all_frames_reachable": true,
+      "max_frame_reach_r_mm": 1218.3,
+      "frame_reach_margin_mm": 581.7,
+      "ik_fk_max_error_mm": 0.0,
+      "note": "同一时间轴，仅 TRANSFER 终点 TCP.y 换为层板高 600 mm；相位时长不变。"
+    },
+    "L3": {
+      "shelf_surface_y_mm": 900.0,
+      "cargo_center_on_shelf_mm": [
+        700.0,
+        980.5,
+        0.0
+      ],
+      "place_tcp_mm": [
+        700.0,
+        900.0,
+        0.0
+      ],
+      "place_absolute_angles_deg": [
+        101.529786,
+        -12.490072,
+        -90.0
+      ],
+      "place_relative_delta_from_stow_deg": [
+        -38.470214,
+        -19.019859,
+        57.490072
+      ],
+      "place_wrist_axis_mm": [
+        650.0,
+        1397.0,
+        0.0
+      ],
+      "place_reach_r_mm": 983.67,
+      "reach_margin_mm": 816.33,
+      "all_waypoints_reachable": true,
+      "all_frames_reachable": true,
+      "max_frame_reach_r_mm": 1218.3,
+      "frame_reach_margin_mm": 581.7,
+      "ik_fk_max_error_mm": 0.0,
+      "note": "同一时间轴，仅 TRANSFER 终点 TCP.y 换为层板高 900 mm；相位时长不变。"
+    },
+    "L4": {
+      "shelf_surface_y_mm": 1200.0,
+      "cargo_center_on_shelf_mm": [
+        700.0,
+        1280.5,
+        0.0
+      ],
+      "place_tcp_mm": [
+        700.0,
+        1200.0,
+        0.0
+      ],
+      "place_absolute_angles_deg": [
+        102.256717,
+        8.024298,
+        -90.0
+      ],
+      "place_relative_delta_from_stow_deg": [
+        -37.743283,
+        0.767581,
+        36.975702
+      ],
+      "place_wrist_axis_mm": [
+        650.0,
+        1697.0,
+        0.0
+      ],
+      "place_reach_r_mm": 1227.11,
+      "reach_margin_mm": 572.89,
+      "all_waypoints_reachable": true,
+      "all_frames_reachable": true,
+      "max_frame_reach_r_mm": 1227.11,
+      "frame_reach_margin_mm": 572.89,
+      "ik_fk_max_error_mm": 0.0,
+      "note": "同一时间轴，仅 TRANSFER 终点 TCP.y 换为层板高 1200 mm；相位时长不变。"
+    },
+    "L5": {
+      "shelf_surface_y_mm": 1500.0,
+      "cargo_center_on_shelf_mm": [
+        700.0,
+        1580.5,
+        0.0
+      ],
+      "place_tcp_mm": [
+        700.0,
+        1500.0,
+        0.0
+      ],
+      "place_absolute_angles_deg": [
+        96.545273,
+        28.316617,
+        -90.0
+      ],
+      "place_relative_delta_from_stow_deg": [
+        -43.454727,
+        26.771343,
+        16.683383
+      ],
+      "place_wrist_axis_mm": [
+        650.0,
+        1997.0,
+        0.0
+      ],
+      "place_reach_r_mm": 1491.31,
+      "reach_margin_mm": 308.69,
+      "all_waypoints_reachable": true,
+      "all_frames_reachable": true,
+      "max_frame_reach_r_mm": 1491.31,
+      "frame_reach_margin_mm": 308.69,
+      "ik_fk_max_error_mm": 0.0,
+      "note": "同一时间轴，仅 TRANSFER 终点 TCP.y 换为层板高 1500 mm；相位时长不变。"
+    },
+    "L6": {
+      "shelf_surface_y_mm": 1800.0,
+      "cargo_center_on_shelf_mm": [
+        700.0,
+        1880.5,
+        0.0
+      ],
+      "place_tcp_mm": [
+        700.0,
+        1800.0,
+        0.0
+      ],
+      "place_absolute_angles_deg": [
+        79.154503,
+        57.136239,
+        -90.0
+      ],
+      "place_relative_delta_from_stow_deg": [
+        -60.845497,
+        72.981736,
+        -12.136239
+      ],
+      "place_wrist_axis_mm": [
+        650.0,
+        2297.0,
+        0.0
+      ],
+      "place_reach_r_mm": 1766.98,
+      "reach_margin_mm": 33.02,
+      "all_waypoints_reachable": true,
+      "all_frames_reachable": true,
+      "max_frame_reach_r_mm": 1766.98,
+      "frame_reach_margin_mm": 33.02,
+      "ik_fk_max_error_mm": 0.0,
+      "note": "同一时间轴，仅 TRANSFER 终点 TCP.y 换为层板高 1800 mm；相位时长不变。"
+    }
+  },
+  "timeline_csv": "r2_pickplace_timeline.csv",
+  "figures": [
+    "r2_pickplace_sequence.png",
+    "r2_pickplace_trajectory.png"
+  ],
+  "checks": {
+    "all_frames_reachable": true,
+    "max_reach_r_mm": 1218.3,
+    "arm_reach_limit_mm": 1800.0,
+    "jaw_stroke_matches_design_check": true,
+    "pick_tip_at_cargo_bottom_mm": 505.0,
+    "place_tcp_at_shelf_surface_mm": 900.0,
+    "cargo_on_shelf_center_mm": [
+      700.0,
+      980.5,
+      0.0
+    ],
+    "ik_fk_max_error_mm": 0.0
+  },
+  "boundary": [
+    "这是解析运动学规划层（FK/IK + 相位/状态机），不驱动 SolidWorks Motion；无接触、摩擦、重力、力控、碰撞与货架实体干涉求解。",
+    "R2 主总装与 AGV_Cainiao_A03R2_ActionChain.SLDASM 中货箱仍 Lock 在货台，动作链算例只有 STOW↔展开 3 个旋转马达；本闭环是供 C/D 调用的目标角与状态时序，不是已求解的动力学仿真。",
+    "抓取/放箱靠 AGV-BIN- 货物码与 RACK- 货架对准码 + 腕部相机视觉闭锁，参数仍为设计标称，实机标定见 AGV-A03R2_相机标定规程.md。",
+    "层位站位 x=700 mm 为调用基准；实际站位变化时必须用同一 IK(腕轴x, 腕轴y) 重算角度并复核臂长余量与路径避让。",
+    "两指沿 Z 滑动 80 mm/指在总装配合中已验证（design_checks.json → jaw_slide_test），但本闭环未建模夹取力、摩擦系数与箱体质心偏移。"
+  ],
+  "reproduce": "python scripts/build_r2_pickplace.py [--layer L1..L6]  # 同步刷新 r2_layer_angles.json"
+}

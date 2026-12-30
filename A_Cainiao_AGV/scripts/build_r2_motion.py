@@ -42,10 +42,13 @@ ARM_DURATION = 3.40
 TRACKED = ["UpperArm", "Forearm", "WristCameraHead", "CleanFinger_R", "CleanFinger_L",
            "CargoPlatform", "BigParcel", "DownCamera"]
 
-# 层位调用基准：停靠后货架面距车体坐标 x=700 mm（伸出货台前缘 90 mm），
-# 腕工具朝下(-Y)，指尖与腕轴竖直偏置 FINGER_TIP_DROP = 497 mm。
+# 层位调用基准：停靠后货架面/工具TCP 距车体坐标 x=700 mm（伸出货台前缘 90 mm），
+# 腕工具朝下(-Y)，两指指尖中点(TCP)在腕轴 -Y 方向 FINGER_TIP_DROP = 497 mm、
+# +X 方向 TOOL_DX = 50 mm（FINGER_CX = WX + 50，腕头世界旋转为 0）。
 LAYER_REACH_X = 700.0
 FINGER_TIP_DROP = (B2.WY - B2.FINGER_TOP) + B2.FINGER_LEN  # 242 + 255 = 497 mm
+TOOL_DX = B2.FINGER_CX - B2.WX                              # = 50 mm
+SHOULDER_W = (B2.S[0] + B2.ARM_SHIFT_X, B2.S[1])            # 世界肩 (10,650)；局部肩(100,650)后移90
 LAYER_HEIGHTS = [300.0, 600.0, 900.0, 1200.0, 1500.0, 1800.0]
 
 
@@ -57,8 +60,10 @@ def wrap(deg):
     return deg
 
 
-def ik_angles(tx, ty, s=B2.S, l1=B2.L1, l2=B2.L2):
-    """与 A03-R/A03-R2 一致的肘下分支逆解；返回绝对角 (J2, J3, J4) 与臂长 r。"""
+def ik_angles(tx, ty, s=SHOULDER_W, l1=B2.L1, l2=B2.L2):
+    """与 A03-R/A03-R2 一致的肘下分支逆解；tx/ty 为世界腕轴坐标，s 为世界肩 (10,650)。
+    返回世界绝对角 (J2, J3, J4) 与肩→腕距离 r。早期版本误用局部肩 (100,650)，
+    会与后移 90 mm 后的世界肩差 90 mm，本版已统一为世界坐标。"""
     dx, dy = tx - s[0], ty - s[1]
     r = math.hypot(dx, dy)
     c = (r * r - l1 * l1 - l2 * l2) / (2.0 * l1 * l2)
@@ -88,19 +93,27 @@ def build_layer_table():
               + B2.L2 * math.sin(math.radians(R.STOW[1])))
     rows = []
     for idx, h in enumerate(LAYER_HEIGHTS, start=1):
-        wy = h + FINGER_TIP_DROP
-        tx, ty = LAYER_REACH_X, wy
-        abs_ang, r = ik_angles(tx, ty)
+        tx, ty = LAYER_REACH_X, h                     # 工具TCP（指尖/货箱底接触点）
+        wx, wy = tx - TOOL_DX, ty + FINGER_TIP_DROP  # 对应世界腕轴
+        abs_ang, r = ik_angles(wx, wy)
         rel = relative_deltas(abs_ang)
-        elbow = (B2.S[0] + B2.L1 * math.cos(math.radians(abs_ang[0])) + B2.ARM_SHIFT_X,
-                 B2.S[1] + B2.L1 * math.sin(math.radians(abs_ang[0])))
+        elbow = (SHOULDER_W[0] + B2.L1 * math.cos(math.radians(abs_ang[0])),
+                 SHOULDER_W[1] + B2.L1 * math.sin(math.radians(abs_ang[0])))
+        fk_w = (elbow[0] + B2.L2 * math.cos(math.radians(abs_ang[1])),
+                elbow[1] + B2.L2 * math.sin(math.radians(abs_ang[1])))
+        fk_err = math.hypot(fk_w[0] - wx, fk_w[1] - wy)
+        if fk_err > 0.01:
+            raise RuntimeError("层位 %s IK/FK 不一致: %.3f mm" % ("L%d" % idx, fk_err))
         rows.append({
             "layer": "L%d" % idx,
             "shelf_surface_y_mm": h,
-            "wrist_axis_target_mm": [round(tx, 2), round(ty, 2), 0.0],
+            "tool_tcp_target_mm": [round(tx, 2), round(ty, 2), 0.0],
+            "wrist_axis_target_mm": [round(wx, 2), round(wy, 2), 0.0],
             "finger_tip_target_mm": [round(tx, 2), round(h, 2), 0.0],
             "elbow_xy_mm": [round(v, 2) for v in elbow],
             "reach_r_mm": round(r, 2),
+            "reach_margin_mm": round(B2.L1 + B2.L2 - r, 2),
+            "fk_check_error_mm": round(fk_err, 6),
             "absolute_angles_deg": {
                 "J2_shoulder": round(abs_ang[0], 6),
                 "J3_forearm": round(abs_ang[1], 6),
@@ -115,17 +128,21 @@ def build_layer_table():
     return {
         "robot": "AGV-A03-R2",
         "source": "scripts/build_r2_motion.py（解析FK/IK，与SolidWorks Motion同一臂几何）",
+        "revision_note": "本版统一为世界坐标系：世界肩(10,650)、腕轴→工具TCP偏移(+50,−497) mm；"
+                         "旧版IK误用局部肩(100,650)且把wrist_x=700当成腕轴，导致角度对应世界腕轴x=610。",
         "arm_geometry_mm": {
-            "shoulder_world_xy": [B2.S[0] + B2.ARM_SHIFT_X, B2.S[1]],
+            "shoulder_world_xy": list(SHOULDER_W),
             "upper_arm": B2.L1, "forearm": B2.L2, "arm_shift_x": B2.ARM_SHIFT_X,
             "tool_dir": "-Y（朝下）",
             "finger_tip_drop_below_wrist": FINGER_TIP_DROP,
+            "tool_tcp_offset_from_wrist_mm": [TOOL_DX, -FINGER_TIP_DROP, 0.0],
         },
         "layer_height_basis": "D6 §2 / A_结构与机构设计说明 §2：L1–L6 层板承载面 0.30/0.60/0.90/1.20/1.50/1.80 m",
         "docking_reference": {
-            "wrist_x_mm": LAYER_REACH_X,
-            "note": "以停靠后货架面距车体坐标 x=700 mm（货台前缘 x=610 外 90 mm）为调用基准；"
-                    "实际站位变化时 C 用同一 IK(tx, ty) 重算，不要直接套用角度。",
+            "tool_tcp_x_mm": LAYER_REACH_X,
+            "wrist_x_mm": LAYER_REACH_X - TOOL_DX,
+            "note": "以停靠后货架面/工具TCP距车体坐标 x=700 mm（货台前缘 x=610 外 90 mm）为调用基准，"
+                    "对应腕轴 x=650 mm；实际站位变化时 C 用同一 IK(腕轴x, 腕轴y) 重算，不要直接套用角度。",
         },
         "stow_reference": {
             "absolute_angles_deg": list(R.STOW),
@@ -140,7 +157,9 @@ def build_layer_table():
         "boundary": [
             "这些是运动学目标角，不含碰撞/动力学/力控校验；L1–L6 取放实际站位与货架干涉需 C/D 联调复核。",
             "腕部相机与下视相机参数仍是设计标称值，未做实机标定，不能以层位角表代替视觉对准闭环。",
-            "货箱在 R2 主模型与 Motion 中均 Lock 在货台上（运输态）；从货台抓取到货架的取放闭环尚未在 Motion 中建接触/松爪求解。",
+            "货箱在 R2 主模型与 Motion 中均 Lock 在货台上（运输态）；取放闭环的运动学规划层见 "
+            "outputs/solidworks_r2/r2_pickplace_plan.json 与 docs/AGV-A03R2_取放闭环动作链.md，"
+            "但未在 SolidWorks Motion 中建接触/松爪/重力求解。",
         ],
     }
 
