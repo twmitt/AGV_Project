@@ -6,6 +6,7 @@ outputs/*
 !outputs/.gitkeep
 !outputs/qr_delivery/
 !outputs/qr_delivery/*.png
+!outputs/a_r2_clearance_verdict.json
 .pytest_cache/
 
 .idea/

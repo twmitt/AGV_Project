@@ -1,0 +1,153 @@
+{
+  "scope": "A 侧量化裁决依据，仅静态栅格折叠行驶包络；建议方案待全组确认",
+  "map": {
+    "grid": "50x40",
+    "resolution_m": 0.2,
+    "start": [
+      14,
+      4
+    ],
+    "goal": [
+      37,
+      33
+    ]
+  },
+  "r2_stow": {
+    "length_mm": 1482.7,
+    "width_mm": 1002.0,
+    "half_diagonal_mm": 894.76,
+    "conservative_cells_0_20m": 5,
+    "conservative_cells_0_10m": 9,
+    "rear_x_mm": -857.7,
+    "rear_bumper_x_mm": -548.0,
+    "overhang_mm": 309.7,
+    "overhang_note": "310 mm 是后沿超后防撞梁的超出量，不是应缩短量"
+  },
+  "frozen_map_tolerance": {
+    "rows": [
+      {
+        "cells": 0,
+        "effective_radius_m": 0.0,
+        "reachable": true,
+        "astar_steps": 52
+      },
+      {
+        "cells": 1,
+        "effective_radius_m": 0.2,
+        "reachable": true,
+        "astar_steps": 52
+      },
+      {
+        "cells": 2,
+        "effective_radius_m": 0.4,
+        "reachable": true,
+        "astar_steps": 52
+      },
+      {
+        "cells": 3,
+        "effective_radius_m": 0.6,
+        "reachable": true,
+        "astar_steps": 52
+      },
+      {
+        "cells": 4,
+        "effective_radius_m": 0.8,
+        "reachable": false,
+        "astar_steps": null
+      },
+      {
+        "cells": 5,
+        "effective_radius_m": 1.0,
+        "reachable": false,
+        "astar_steps": null
+      },
+      {
+        "cells": 6,
+        "effective_radius_m": 1.2,
+        "reachable": false,
+        "astar_steps": null
+      },
+      {
+        "cells": 7,
+        "effective_radius_m": 1.4,
+        "reachable": false,
+        "astar_steps": null
+      }
+    ],
+    "max_reachable_cells": 3,
+    "max_reachable_radius_m": 0.6
+  },
+  "route_shorten_stow": {
+    "max_rear_overhang_mm": 309.7,
+    "length_if_shrunk_to_bumper_mm": 1173.0,
+    "half_diagonal_if_shrunk_mm": 771.35,
+    "cells_if_shrunk_to_bumper": 4,
+    "reachable_if_shrunk_to_bumper": false,
+    "length_cap_for_max_cells_mm": 660.3,
+    "shrink_required_mm": 822.4,
+    "shrink_required_exceeds_available": true,
+    "verdict": "不可行：即便收到后防撞梁仍需 4 格膨胀；压到 3 格需车长窄于车宽，物理不成立"
+  },
+  "route_widen_corridor": {
+    "rows": [
+      {
+        "widen_cells_per_side": 0,
+        "added_clear_width_m": 0.0,
+        "reachable": false,
+        "astar_steps": null
+      },
+      {
+        "widen_cells_per_side": 1,
+        "added_clear_width_m": 0.4,
+        "reachable": false,
+        "astar_steps": null
+      },
+      {
+        "widen_cells_per_side": 2,
+        "added_clear_width_m": 0.8,
+        "reachable": true,
+        "astar_steps": 52
+      },
+      {
+        "widen_cells_per_side": 3,
+        "added_clear_width_m": 1.2,
+        "reachable": true,
+        "astar_steps": 52
+      },
+      {
+        "widen_cells_per_side": 4,
+        "added_clear_width_m": 1.6,
+        "reachable": true,
+        "astar_steps": 52
+      },
+      {
+        "widen_cells_per_side": 5,
+        "added_clear_width_m": 2.0,
+        "reachable": true,
+        "astar_steps": 52
+      },
+      {
+        "widen_cells_per_side": 6,
+        "added_clear_width_m": 2.4,
+        "reachable": true,
+        "astar_steps": 52
+      },
+      {
+        "widen_cells_per_side": 7,
+        "added_clear_width_m": 2.8,
+        "reachable": true,
+        "astar_steps": 52
+      }
+    ],
+    "min_widen_cells_per_side": 2,
+    "min_added_clear_width_m": 0.8,
+    "verdict": "可行：通道每侧拓宽 2 格（净宽 +0.80 m）后 R=5 可达，A* 步数与冻结基线一致"
+  },
+  "verdict": "建议采纳「调整通道净宽」：冻结地图最多容忍 3 格（0.60 m），缩短 STOW 后伸不可行；每侧拓宽 2 格（净宽 +0.80 m）后 R=5 可达 52 步。R=2 主线冻结基线不动，全组确认后重跑 D7 并复核展开作业区三维干涉。",
+  "boundaries": [
+    "软件门控 ≠ 安全认证",
+    "相机标称 ≠ 实测标定",
+    "R=2 主线冻结 ≠ R2 实车半径",
+    "取放闭环为解析运动学规划层"
+  ]
+}
