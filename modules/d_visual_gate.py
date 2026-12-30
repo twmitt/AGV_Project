@@ -2,7 +2,8 @@
 from pathlib import Path
 
 # B 的 D6 规范：投递目标只用货物码（cargo）。LMK- 为定位、RACK- 为货架对准，
-# 均不作投递目标；库内 8 点投递的 STN- 码待 A 统一后才纳入类别校验范围。
+# 均不作投递目标；A 已将库内 8 点投递码统一为 AGV-BIN-001~008（旧 STN- 码保留在
+# config/station_3d.json 的 legacy_stn 字段供追溯），全链路启用类别校验。
 DELIVERY_TARGET_CATEGORY = "cargo"
 
 
@@ -16,8 +17,8 @@ def verify_delivery_target(image, expected_payload, max_offset_norm,
     只新增 category_mismatch。返回 dict 供 simulation.run_mission 的
     identify_validator 使用（ok=False 会阻止进入 DROP）。
 
-    边界：本门控只用于 D 侧 A03 统一入口。库内 8 点巡回投递的 STN- 码
-    尚未由 A 统一为三类码，暂不接入，否则会被判 category_mismatch 拒绝。
+    边界：本门控只用于 D 侧 A03 统一入口；库内 8 点投递码已由 A 统一为
+    AGV-BIN-001~008（cargo），可安全启用 expected_category="cargo"。
     """
     from .vision import classify_qr
 
@@ -36,15 +37,15 @@ def verify_delivery_target(image, expected_payload, max_offset_norm,
 
 
 def make_delivery_validator(expected_payload, max_offset_norm=0.15,
-                            expected_category=None):
+                            expected_category=DELIVERY_TARGET_CATEGORY):
     """生成可传给 simulation.run_mission(identify_validator=...) 的到站校验回调。
 
     回调签名 `(image, expected_payload) -> dict`，与 run_mission 现有契约一致；
-    在中心偏差门控之上叠加可选的 D6 类别校验：
-    - 默认 expected_category=None：不启用类别门控，兼容库内 8 点 STN- 投递；
-    - A 已确认将 8 点 STN- 码统一改为 AGV-BIN-*（待其上传），届时调用方传
-      expected_category='cargo' 即可启用「投递目标只认货物码」的门控，
-      无需改动 run_mission 或 decode_qr。
+    在中心偏差门控之上叠加 D6 类别校验：
+    - 默认 expected_category='cargo'：A 已将 8 点投递码统一为 AGV-BIN-001~008，
+      C 侧直接用 `make_delivery_validator(expected_payload)` 即启用「投递目标只认
+      货物码」的门控，无需改动 run_mission 或 decode_qr；
+    - 显式传 expected_category=None 可关闭类别门控（兼容旧配置或测试注入）。
     """
     def validate(image, payload=None):
         target = expected_payload if payload is None else payload
