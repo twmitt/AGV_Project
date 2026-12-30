@@ -1046,7 +1046,7 @@ def render_a03_r2_result(result, out_png, grid=None, inflated=None, params=None,
           f"包络复核：A 要求 R={audit.get('required_radius_cells', 5)} 格({audit.get('required_radius_m', 1.0):.2f} m，"
           f"STOW 半对角 {clr.get('stow_half_diagonal_m', 0.89478):.5f} m)，主线 R=2 基线"
           f"{'可达但非保守' if audit.get('baseline_reachable') else '不可达'}；"
-          f"R=5 {'可达' if audit.get('required_reachable') else '不可达（需缩短后伸310 mm）'}；"
+          f"R=5 {'可达' if audit.get('required_reachable') else '不可达（需缩短 STOW 后伸或拓宽通道）'}；"
           "双相机读 BIN/RACK+LMK，启用 cargo 类别门控，L1–L6 层位角按 4.0 s 动作链调用",
           11, _SUB)
 
