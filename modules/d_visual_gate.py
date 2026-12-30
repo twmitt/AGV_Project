@@ -35,6 +35,24 @@ def verify_delivery_target(image, expected_payload, max_offset_norm,
     return {**align, "category": category}
 
 
+def make_delivery_validator(expected_payload, max_offset_norm=0.15,
+                            expected_category=None):
+    """生成可传给 simulation.run_mission(identify_validator=...) 的到站校验回调。
+
+    回调签名 `(image, expected_payload) -> dict`，与 run_mission 现有契约一致；
+    在中心偏差门控之上叠加可选的 D6 类别校验：
+    - 默认 expected_category=None：不启用类别门控，兼容库内 8 点 STN- 投递；
+    - A 已确认将 8 点 STN- 码统一改为 AGV-BIN-*（待其上传），届时调用方传
+      expected_category='cargo' 即可启用「投递目标只认货物码」的门控，
+      无需改动 run_mission 或 decode_qr。
+    """
+    def validate(image, payload=None):
+        target = expected_payload if payload is None else payload
+        return verify_delivery_target(image, target, max_offset_norm,
+                                      expected_category=expected_category)
+    return validate
+
+
 def visual_alignment(image, expected_payload, max_offset_norm):
     """归一化偏差以图像半宽、半高为单位，不推算物理距离或角度。"""
     import cv2

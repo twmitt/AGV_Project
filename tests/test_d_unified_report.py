@@ -1,6 +1,7 @@
 """D 侧统一报告、多订单回归、视觉误差接口与半径敏感性测试。"""
 import csv
 import json
+import math
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,6 +9,7 @@ from pathlib import Path
 from modules.d_a03_planning import (GOAL, START, a03_image_cell_to_world,
                                     load_world_map)
 from modules.d_delivery_task import run_delivery_task
+from modules.d_unified_report import path_mask_rows, save_report, track_mask_rows
 from modules.d_visual_error import evaluate_visual_errors, shift_image, summarize
 from modules.d_visual_gate import visual_alignment
 from modules.map_model import map_inflate
@@ -64,6 +66,38 @@ class UnifiedReportTests(unittest.TestCase):
             self.assertFalse(summary["checks"]["arrival_qr_ok"])
             self.assertEqual(summary["mechanism"]["release_decision"], "DENY")
             self.assertTrue((Path(folder) / "trajectory.png").is_file())
+
+    def test_report_includes_r2_stow_and_avoidance(self):
+        """D 统一报告可兼容并呈现 C 的 A03-R2 载货姿态与行人避障结果。"""
+        from modules.controller_a03_r2_mission import run_a03_r2_mission
+
+        result, _ = run_a03_r2_mission(draw=False)
+        grid, res = load_world_map()
+        inflated = map_inflate(grid, 2)
+        radius = 0.40
+        evidence = {
+            "grid": grid, "inflated": inflated, "resolution_m": res,
+            "inflation_radius_cells": 2, "body_radius_m": radius,
+            "start_world": START, "goal_world": GOAL,
+            "goal_theta_rad": math.pi / 2, "target_qr": "AGV-BIN-001",
+            "plan_info": {},
+            "path_masks": path_mask_rows(result.get("path", []), inflated, grid, res, radius),
+            "track_masks": track_mask_rows(result["track"], inflated, grid, res, radius),
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder)
+            save_report(result, evidence, out)
+            summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+            r2 = summary["r2_integration"]
+            self.assertTrue(r2["cargo_stow_check"]["ok"])
+            self.assertEqual(r2["avoidance_stats"]["total_collisions"], 0)
+            self.assertGreater(r2["avoidance_stats"]["replan_count"], 0)
+            self.assertTrue(summary["checks"]["cargo_stow_gate"])
+            self.assertTrue(summary["checks"]["avoidance_no_collision"])
+            md = (out / "report.md").read_text(encoding="utf-8")
+            self.assertIn("A03-R2 载货姿态与行人避障（联调扩展）", md)
+            self.assertIn("载货姿态门控", md)
+            self.assertIn("行人避障", md)
 
 
 class MultiOrderTests(unittest.TestCase):

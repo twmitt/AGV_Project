@@ -92,6 +92,12 @@ def build_summary(result, evidence):
     plan = evidence.get("plan_info", {})
     visual = result.get("visual_check") or {}
     deploy = result.get("deploy_check") or {}
+    # C 的 AGV-A03-R2 联调扩展字段：仅在结果里存在时纳入报告，主线报告不变。
+    stow = result.get("cargo_stow_check") or {}
+    avoidance = result.get("avoidance") or {}
+    av_stats = avoidance.get("stats") or {}
+    r2_extra = result.get("a03_r2") or {}
+    has_r2 = bool(stow or avoidance or r2_extra)
     path_masks = evidence.get("path_masks", [])
     track_masks = evidence.get("track_masks", [])
     height_ok = height_allowed(evidence.get("height_m"), evidence.get("mechanism_limits"))
@@ -110,9 +116,12 @@ def build_summary(result, evidence):
     planned_distance_m = max(0, len(path) - 1) * res
     drive_time_s = track[-1]["time_s"] if track else 0.0
 
-    allowed = result["state"] == "DONE" and bool(deploy.get("safe", False))
+    stow_ok = (not stow) or bool(stow.get("ok"))
+    allowed = result["state"] == "DONE" and bool(deploy.get("safe", False)) and stow_ok
     if allowed:
         release_reason = deploy.get("reason", "机构放行")
+    elif stow and not stow_ok:
+        release_reason = stow.get("reason", "载货姿态门控未通过")
     else:
         release_reason = (deploy.get("reason") if deploy and not deploy.get("safe")
                           else result.get("reason", "任务未放行"))
@@ -132,7 +141,10 @@ def build_summary(result, evidence):
         "height_compliant": height_ok,
         "mechanism_release": allowed,
     }
-    return {
+    if has_r2:
+        checks["cargo_stow_gate"] = stow_ok
+        checks["avoidance_no_collision"] = av_stats.get("total_collisions", 0) == 0
+    summary = {
         "state": result["state"],
         "reason": result.get("reason"),
         "scope": "simulation_only",
@@ -203,6 +215,20 @@ def build_summary(result, evidence):
             "二维码为合成图像输入，未连接真实相机与视觉伺服闭环",
         ],
     }
+    if has_r2:
+        summary["r2_integration"] = {
+            "cargo_stow_check": stow or None,
+            "avoidance_stats": ({k: av_stats.get(k) for k in (
+                "total_time_s", "total_collisions", "min_pedestrian_distance_m",
+                "wait_time_s", "replan_count")} if av_stats else None),
+            "goal_theta_rad": r2_extra.get("goal_theta_rad"),
+            "map_source": r2_extra.get("map_source"),
+            "gripper_clearance": r2_extra.get("gripper_clearance"),
+            "compare": r2_extra.get("compare"),
+            "scope": ("联调扩展：兼容 C 的 AGV-A03-R2 载货姿态门控与行人避障结果；"
+                      "软件演示层约束，无机械互锁，不得视作安全认证"),
+        }
+    return summary
 
 
 def _write_csv(path, rows):
@@ -350,9 +376,20 @@ def _render_markdown(summary, files):
         f"- 目标高度 `{mech['height_m']}` m，假设机构范围 `{mech['mechanism_limits']}` → 高度合规 `{mech['height_allowed']}`。",
         f"- 机构判定：**{mech['release_decision']}**，原因：`{mech['release_reason']}`；展开门控详情：`{mech['deploy_check']}`。",
         "",
-        "## 逐项核对",
-        "",
     ]
+    if summary.get("r2_integration"):
+        r2 = summary["r2_integration"]
+        lines += ["## A03-R2 载货姿态与行人避障（联调扩展）", ""]
+        if r2.get("cargo_stow_check"):
+            st = r2["cargo_stow_check"]
+            lines.append(f"- 载货姿态门控：**{'ALLOW' if st.get('ok') else 'DENY'}**，原因：`{st.get('reason')}`；下挂爪净空：`{st.get('clearance')}`。")
+        if r2.get("avoidance_stats"):
+            s = r2["avoidance_stats"]
+            lines.append(f"- 行人避障：总碰撞 {s.get('total_collisions')}，最小行人距 {s.get('min_pedestrian_distance_m')} m，停等 {s.get('wait_time_s')} s，局部重规划 {s.get('replan_count')} 次。")
+        if r2.get("goal_theta_rad") is not None:
+            lines.append(f"- 终点朝北（世界坐标）：`{r2['goal_theta_rad']}` rad；地图来源：`{r2.get('map_source')}`。")
+        lines += [f"- 范围：{r2['scope']}。", ""]
+    lines += ["## 逐项核对", ""]
     for name, ok in checks.items():
         lines.append(f"- [{'x' if ok else ' '}] `{name}`: {'PASS' if ok else 'FAIL'}")
     lines += ["", "## 坐标换算说明", "", summary["coordinate_note"], "", "## 产物清单", ""]

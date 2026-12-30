@@ -88,12 +88,15 @@ def generate(count=30, seed=20261229):
     return {
         "description": ("30 个教学假设订单，仅用于多订单回归测试。正式货物与目的地对应表"
                         "待组长与 A 确认；随机的是测试订单，不代表真实货物目的地。"
-                        "到站目标码按 B 的 D6 规范统一为货物码 AGV-BIN-（cargo）。"),
+                        "到站目标码按 B 的 D6 规范统一为货物码 AGV-BIN-（cargo）；"
+                        "height_m 的六层层高 0.30~1.80 m 依据 A_Cainiao_AGV/parameters.json"
+                        " 的 shelf_system.layer_levels_m，A03/A03-R 运动学可达 >=1.80 m；"
+                        "无真实单据与货物，仅作仿真测试。"),
         "scope": "simulation_only",
         "seed": seed,
         "source_map": "config/a03_map_raw.json（50x40 格，0.20 m/格）",
         "excluded_codes_note": "目标码统一为货物码（cargo）；RACK-B3-L6 在现有 version=1 标准图下被 OpenCV 确定性漏检，仅作视觉漏检边界与异常注入素材，不作投递目标",
-        "_qr_category_source": "按 B 的 D6 规范，投递目标码为货物码 AGV-BIN-（cargo），到站目标码取各订单货物码本身；LMK- 定位、RACK- 货架对准均不作投递目标。expected_category 为本教学回归链路显式启用类别校验，库内 8 点投递的 STN- 码待 A 统一后再接。",
+        "_qr_category_source": "按 B 的 D6 规范，投递目标码为货物码 AGV-BIN-（cargo），到站目标码取各订单货物码本身；LMK- 定位、RACK- 货架对准均不作投递目标。expected_category 为本教学回归链路显式启用类别校验；A 已确认将库内 8 点 STN- 码统一改为 AGV-BIN-*（待上传），届时全链路启用。",
         "expected_category": "cargo",
         "start_cell_a03_image": list(START_A03_IMAGE),
         "dock_candidate_count": len(candidates),

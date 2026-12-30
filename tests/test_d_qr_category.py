@@ -4,8 +4,11 @@ import json
 import unittest
 from pathlib import Path
 
+from modules.d_a03_planning import GOAL, START, load_world_map
 from modules.d_delivery_task import run_delivery_task
-from modules.d_visual_gate import verify_delivery_target
+from modules.d_visual_gate import make_delivery_validator, verify_delivery_target
+from modules.params import active_params
+from modules.simulation import run_mission
 from modules.vision import classify_qr, decode_qr, verify_qr
 from modules.vision_evaluation import standard_image
 
@@ -75,6 +78,26 @@ class CategoryWiringTests(unittest.TestCase):
         cfg.pop("expected_category")
         r = run_delivery_task(self.cargo_img, standard_image("AGV-BIN-001")[0], cfg)
         self.assertEqual(r["state"], "DONE")
+
+    def test_make_delivery_validator_for_c_integration(self):
+        """D 提供的回调可一行接入 run_mission，类别门控按需启用。"""
+        validator = make_delivery_validator("AGV-BIN-001", 0.15)
+        img = standard_image("LMK-A01")[0]
+        self.assertTrue(validator(img, "LMK-A01")["ok"])  # 默认不启用类别
+        strict = make_delivery_validator("AGV-BIN-001", 0.15,
+                                         expected_category="cargo")
+        self.assertFalse(strict(img, "LMK-A01")["ok"])
+        self.assertEqual(strict(img, "LMK-A01")["reason"], "category_mismatch")
+
+        grid, res = load_world_map()
+        params = active_params()
+        result = run_mission(
+            grid, START, GOAL, str(ROOT / "data/qr_dataset/base.png"), params,
+            expected_payload="AGV-BIN-001", identify_validator=strict,
+            arm_enabled=True)
+        self.assertEqual(result["state"], "DONE")
+        self.assertTrue(result["visual_check"]["ok"])
+        self.assertEqual(result["visual_check"]["category"], "cargo")
 
 
 if __name__ == "__main__":
