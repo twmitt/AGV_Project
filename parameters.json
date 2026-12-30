@@ -1,5 +1,12 @@
 {
   "_basis": "当前主线采用成员 A 的 AGV-A03 结构与机构设计说明（50x40 格、0.20 m/格、R=2 格=0.40 m、轴距 0.37 m、轮距 0.35 m、服务速度上限 0.50 m/s、设计加速度 0.30 m/s²）；虚拟激光沿用成员 B 的 D2 方案；历史 D4 菜鸟驿站 20x20 口径冻结在 config/station_params.json",
+  "_r2_scope_note": {
+    "applies_to": "本文件全部数值（33 kg 级质量预算、0.30 m/s² 设计加速度、0.50 m/s 限速、R=2 格=0.40 m）仅用于 A03 主线冻结仿真以保证现有流程可跑通，不代表 AGV-A03-R2 实车参数",
+    "r2_engineering_mass_kg": 302.85,
+    "r2_mass_source": "A_Cainiao_AGV/docs/AGV-A03R2_力学与包络校核.md 的工程折算质量（实心质量上界 1283.03 kg 不作工程依据），属结构复核值，不入本运动参数源",
+    "r2_inflation": "R2 STOW 半对角线 0.89478 m → @0.20 m/格 5 格(1.00 m) 或 @0.10 m/格 9 格(0.90 m)；官方地图 R=2 可达(53 点)、R=5 不可达；缩短 STOW 后伸或拓宽通道的取舍尚未定案",
+    "r2_parameters_source": "A_Cainiao_AGV/parameters.json 的 a03r2_landed_model 段，以及 A_Cainiao_AGV/outputs/solidworks_r2/ 下 design_checks.json / mechanical_check.json / motion_report.json / r2_layer_angles.json / r2_pickplace_plan.json"
+  },
   "sensor_spec_file": "data/b_sensor_spec.json",
   "virtual_laser": {
     "max_range_m": 0.60,

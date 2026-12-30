@@ -500,5 +500,86 @@
       "front_fixed_rgbd": "保留，车头固定不随臂动",
       "wrist_near_range": "新增，随腕/臂/升降但不随伸缩段平移；FOV/俯仰/标定/识别未验证"
     }
+  },
+  "a03r2_landed_model": {
+    "_scope": "AGV-A03-R2 落地模型的实测/设计标称值，仅供 A 侧结构复核与答辩口径；不参与 B/C/D 主线仿真，主线运动参数以仓库根 parameters.json 为准。本段为新增，不改动上方 2026.12.28 的 A03 历史参数。",
+    "model": "AGV-A03-R2",
+    "assembly": {
+      "top_components": 15,
+      "mates": 14,
+      "part_classes": 12
+    },
+    "arm": {
+      "arm_shift_x_mm": -90.0,
+      "shoulder_world_xy_mm": [10.0, 650.0],
+      "upper_arm_mm": 950.0,
+      "forearm_mm": 850.0,
+      "tool_tcp_offset_from_wrist_mm": [50.0, -497.0, 0.0],
+      "layer_heights_mm": [300.0, 600.0, 900.0, 1200.0, 1500.0, 1800.0],
+      "stow_angles_deg": [140.0, 45.0, -90.0],
+      "deploy_angles_deg": [103.414619, 52.674052, -90.0]
+    },
+    "platform": {
+      "size_mm": [400.0, 320.0],
+      "top_y_mm": 505.0
+    },
+    "cargo_mm_xyz": [260.0, 220.0, 160.0],
+    "gripper": {
+      "palm_mm": [440.0, 52.0],
+      "finger_len_mm": 255.0,
+      "open_mm": 380.0,
+      "closed_mm": 220.0,
+      "jaw_slide_each_mm": 80.0
+    },
+    "cameras": {
+      "WristCameraHead": {
+        "center_mm": [462.0, 2105.0, 48.0],
+        "codes": ["AGV-BIN-*", "RACK-*"]
+      },
+      "DownCamera": {
+        "center_mm": [595.0, 320.0, 0.0],
+        "codes": ["LMK-*"],
+        "working_distance_m": 0.32
+      }
+    },
+    "motion": {
+      "duration_s": 4.0,
+      "rotary_motors": 3,
+      "frames": 41
+    },
+    "pickplace": {
+      "phases": 9,
+      "duration_s": 8.0,
+      "frames": 81,
+      "keyframes": 10,
+      "layer": "解析运动学规划层，不驱动 SolidWorks Motion，无接触/摩擦/重力/力控/碰撞"
+    },
+    "mechanical": {
+      "engineering_mass_kg": 302.85,
+      "solid_mass_upper_bound_kg": 1283.03,
+      "stow_half_diagonal_m": 0.89478,
+      "stow_bbox_mm": [1482.70, 1002.00],
+      "stow_rear_x_mm": -857.70,
+      "rear_bumper_x_mm": -548.0,
+      "tipping_accel_stow_mps2": 4.561,
+      "max_height_deployed_mm": 2368.08,
+      "max_height_stow_mm": 1966.69
+    },
+    "inflation": {
+      "baseline_note": "R=2 格(0.40 m)仅为主线冻结仿真基线，不代表 R2 实车保守半径",
+      "required_cells_at_0p20m": 5,
+      "required_cells_at_0p10m": 9,
+      "official_map_baseline_path_points": 53,
+      "official_map_required_reachable": false,
+      "decision_pending": "缩短 STOW 后伸 or 拓宽通道，尚未定案"
+    },
+    "scope_note": "33 kg / 0.30 m/s² 等冻结运动参数属于 A03 主线仿真，不适用于 R2 实车；相机参数为标称值未实测标定；FEA、关节模组选型、低层位轨迹避让复核未做",
+    "evidence": [
+      "outputs/solidworks_r2/design_checks.json",
+      "outputs/solidworks_r2/mechanical_check.json",
+      "outputs/solidworks_r2/motion_report.json",
+      "outputs/solidworks_r2/r2_layer_angles.json",
+      "outputs/solidworks_r2/r2_pickplace_plan.json"
+    ]
   }
 }
