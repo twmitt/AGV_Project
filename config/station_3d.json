@@ -1,5 +1,5 @@
 {
-  "_note": "菜鸟驿站室内三维分层货架与多投递点配置（成员A）。在20x20平面栅格基础上增加高度维z：4层货架(L1~L4, 层高0.25m)，8个分层投递点（6个存储货架上架点 + 2个取件格口交付点），每点有独立AGV停靠格dock_cell、目标格口shelf_cell与投递高度z_m。任务书要求纯软件仿真、不安排实体机械臂，举升/伸缩投递作为高度维调度抽象。",
+  "_note": "菜鸟驿站室内三维分层货架与多投递点配置（成员A）。在20x20平面栅格基础上增加高度维z：4层货架(L1~L4, 层高0.25m)，8个分层投递点（6个存储货架上架点 + 2个取件格口交付点），每点有独立AGV停靠格dock_cell、目标格口shelf_cell与投递高度z_m。任务书要求纯软件仿真、不安排实体机械臂，举升/伸缩投递作为高度维调度抽象。投递点二维码已按D6三类码规范统一为AGV-BIN-001~008货物码，旧STN-码保存在legacy_stn字段供追溯。",
   "vertical": {
     "layers": 4,
     "layer_height_m": 0.25,
@@ -19,15 +19,24 @@
     {"name": "货架C", "facility_type": "storage_shelf", "x0": 3, "x1": 8, "y0": 13, "y1": 14, "layers": 4},
     {"name": "取件格口", "facility_type": "pickup_locker", "x0": 14, "x1": 18, "y0": 2, "y1": 6, "layers": 4}
   ],
+  "qr_spec": {
+    "standard": "docs/D6_三类二维码编码规范.md",
+    "category": "cargo",
+    "prefix": "AGV-BIN-",
+    "format": "AGV-BIN-NNN",
+    "mapping": "D01..D08 -> AGV-BIN-001..AGV-BIN-008",
+    "target_fields": "货架/层位/投递点由 shelf、facility_type、layer、dock_cell、shelf_cell、parcel 承载；legacy_stn 保留旧 STN- 码供追溯",
+    "note": "改为D6货物码后，D侧可对8点启用 expected_category='cargo'，classify_qr 不再返回 unknown / category_mismatch"
+  },
   "delivery_points": [
-    {"id": "D01", "shelf": "货架A", "facility_type": "storage_shelf", "layer": 1, "face": "south", "dock_cell": [5, 6],  "shelf_cell": [5, 4],  "qr": "STN-A-L1-01", "parcel": "包裹-A1-01"},
-    {"id": "D02", "shelf": "货架A", "facility_type": "storage_shelf", "layer": 3, "face": "south", "dock_cell": [7, 6],  "shelf_cell": [7, 4],  "qr": "STN-A-L3-02", "parcel": "包裹-A3-02"},
-    {"id": "D03", "shelf": "货架B", "facility_type": "storage_shelf", "layer": 2, "face": "south", "dock_cell": [5, 11], "shelf_cell": [5, 9],  "qr": "STN-B-L2-03", "parcel": "包裹-B2-03"},
-    {"id": "D04", "shelf": "货架B", "facility_type": "storage_shelf", "layer": 4, "face": "south", "dock_cell": [7, 11], "shelf_cell": [7, 9],  "qr": "STN-B-L4-04", "parcel": "包裹-B4-04"},
-    {"id": "D05", "shelf": "货架C", "facility_type": "storage_shelf", "layer": 1, "face": "south", "dock_cell": [5, 16], "shelf_cell": [5, 14], "qr": "STN-C-L1-05", "parcel": "包裹-C1-05"},
-    {"id": "D06", "shelf": "货架C", "facility_type": "storage_shelf", "layer": 4, "face": "south", "dock_cell": [7, 16], "shelf_cell": [7, 14], "qr": "STN-C-L4-06", "parcel": "包裹-C4-06"},
-    {"id": "D07", "shelf": "取件格口", "facility_type": "pickup_locker", "layer": 2, "face": "west", "dock_cell": [12, 3], "shelf_cell": [14, 3], "qr": "STN-G-L2-07", "parcel": "包裹-G2-07"},
-    {"id": "D08", "shelf": "取件格口", "facility_type": "pickup_locker", "layer": 3, "face": "west", "dock_cell": [12, 5], "shelf_cell": [14, 5], "qr": "STN-G-L3-08", "parcel": "包裹-G3-08"}
+    {"id": "D01", "shelf": "货架A", "facility_type": "storage_shelf", "layer": 1, "face": "south", "dock_cell": [5, 6],  "shelf_cell": [5, 4],  "qr": "AGV-BIN-001", "legacy_stn": "STN-A-L1-01", "parcel": "包裹-A1-01"},
+    {"id": "D02", "shelf": "货架A", "facility_type": "storage_shelf", "layer": 3, "face": "south", "dock_cell": [7, 6],  "shelf_cell": [7, 4],  "qr": "AGV-BIN-002", "legacy_stn": "STN-A-L3-02", "parcel": "包裹-A3-02"},
+    {"id": "D03", "shelf": "货架B", "facility_type": "storage_shelf", "layer": 2, "face": "south", "dock_cell": [5, 11], "shelf_cell": [5, 9],  "qr": "AGV-BIN-003", "legacy_stn": "STN-B-L2-03", "parcel": "包裹-B2-03"},
+    {"id": "D04", "shelf": "货架B", "facility_type": "storage_shelf", "layer": 4, "face": "south", "dock_cell": [7, 11], "shelf_cell": [7, 9],  "qr": "AGV-BIN-004", "legacy_stn": "STN-B-L4-04", "parcel": "包裹-B4-04"},
+    {"id": "D05", "shelf": "货架C", "facility_type": "storage_shelf", "layer": 1, "face": "south", "dock_cell": [5, 16], "shelf_cell": [5, 14], "qr": "AGV-BIN-005", "legacy_stn": "STN-C-L1-05", "parcel": "包裹-C1-05"},
+    {"id": "D06", "shelf": "货架C", "facility_type": "storage_shelf", "layer": 4, "face": "south", "dock_cell": [7, 16], "shelf_cell": [7, 14], "qr": "AGV-BIN-006", "legacy_stn": "STN-C-L4-06", "parcel": "包裹-C4-06"},
+    {"id": "D07", "shelf": "取件格口", "facility_type": "pickup_locker", "layer": 2, "face": "west", "dock_cell": [12, 3], "shelf_cell": [14, 3], "qr": "AGV-BIN-007", "legacy_stn": "STN-G-L2-07", "parcel": "包裹-G2-07"},
+    {"id": "D08", "shelf": "取件格口", "facility_type": "pickup_locker", "layer": 3, "face": "west", "dock_cell": [12, 5], "shelf_cell": [14, 5], "qr": "AGV-BIN-008", "legacy_stn": "STN-G-L3-08", "parcel": "包裹-G3-08"}
   ],
   "meta": {
     "scene_type": "室内静态多层货架分拣与逐层投递（纯软件仿真）",

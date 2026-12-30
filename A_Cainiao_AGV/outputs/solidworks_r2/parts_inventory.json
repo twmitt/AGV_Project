@@ -1,312 +1,5 @@
 [
   {
-    "name": "HeavyChassis",
-    "bbox_mm_xyz": [
-      -553.0,
-      138.0,
-      -378.0,
-      553.0,
-      490.0,
-      378.0
-    ],
-    "body_count": 25,
-    "color": {
-      "ok": true,
-      "expected": [
-        0.133,
-        0.173,
-        0.212
-      ],
-      "actual": [
-        0.133,
-        0.173,
-        0.212
-      ],
-      "error": ""
-    },
-    "body_palette": [
-      {
-        "body": "DeckBolt_08",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "FrontDeckPlate",
-        "color": {
-          "expected": [
-            0.169,
-            0.216,
-            0.263
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "RearBumper",
-        "color": {
-          "expected": [
-            0.125,
-            0.165,
-            0.204
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "HeadLampRing_R",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "RearDeckPlate",
-        "color": {
-          "expected": [
-            0.204,
-            0.255,
-            0.302
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "SideStripe_L",
-        "color": {
-          "expected": [
-            1.0,
-            0.478,
-            0.102
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "DeckBolt_04",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "DeckBolt_03",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "SidePod_L",
-        "color": {
-          "expected": [
-            0.118,
-            0.149,
-            0.188
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "DeckBolt_07",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "SidePod_R",
-        "color": {
-          "expected": [
-            0.118,
-            0.149,
-            0.188
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "DeckBolt_05",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "DeckBolt_02",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "FrontBumper",
-        "color": {
-          "expected": [
-            0.125,
-            0.165,
-            0.204
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "HeadLampRing_L",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "RearStripe",
-        "color": {
-          "expected": [
-            1.0,
-            0.478,
-            0.102
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "FrontStripe",
-        "color": {
-          "expected": [
-            1.0,
-            0.478,
-            0.102
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "SideStripe_R",
-        "color": {
-          "expected": [
-            1.0,
-            0.478,
-            0.102
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "HeadLamp_L",
-        "color": {
-          "expected": [
-            1.0,
-            0.949,
-            0.784
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "HeadLamp_R",
-        "color": {
-          "expected": [
-            1.0,
-            0.949,
-            0.784
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "TopDeck",
-        "color": {
-          "expected": [
-            0.169,
-            0.216,
-            0.263
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "Hull",
-        "color": {
-          "expected": [
-            0.133,
-            0.173,
-            0.212
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "DeckBolt_06",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "DeckBolt_01",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "Belly",
-        "color": {
-          "expected": [
-            0.071,
-            0.094,
-            0.118
-          ],
-          "ok": true
-        }
-      }
-    ],
-    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks_ref\\parts\\HeavyChassis.SLDPRT",
-    "save_return_code": 0,
-    "saved": true,
-    "bytes": 323724
-  },
-  {
     "name": "RuggedWheel",
     "bbox_mm_xyz": [
       -230.0,
@@ -1435,6 +1128,313 @@
     "bytes": 89684
   },
   {
+    "name": "HeavyChassis",
+    "bbox_mm_xyz": [
+      -553.0,
+      138.0,
+      -378.0,
+      553.0,
+      490.0,
+      378.0
+    ],
+    "body_count": 25,
+    "color": {
+      "ok": true,
+      "expected": [
+        0.133,
+        0.173,
+        0.212
+      ],
+      "actual": [
+        0.133,
+        0.173,
+        0.212
+      ],
+      "error": ""
+    },
+    "body_palette": [
+      {
+        "body": "RearBumper",
+        "color": {
+          "expected": [
+            0.125,
+            0.165,
+            0.204
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "SideStripe_L",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "SidePod_R",
+        "color": {
+          "expected": [
+            0.118,
+            0.149,
+            0.188
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_03",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "FrontDeckPlate",
+        "color": {
+          "expected": [
+            0.169,
+            0.216,
+            0.263
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "RearStripe",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_02",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "HeadLamp_L",
+        "color": {
+          "expected": [
+            1.0,
+            0.949,
+            0.784
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "TopDeck",
+        "color": {
+          "expected": [
+            0.169,
+            0.216,
+            0.263
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_04",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "SidePod_L",
+        "color": {
+          "expected": [
+            0.118,
+            0.149,
+            0.188
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "HeadLamp_R",
+        "color": {
+          "expected": [
+            1.0,
+            0.949,
+            0.784
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Belly",
+        "color": {
+          "expected": [
+            0.071,
+            0.094,
+            0.118
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_06",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "FrontBumper",
+        "color": {
+          "expected": [
+            0.125,
+            0.165,
+            0.204
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_07",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "FrontStripe",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "HeadLampRing_L",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "HeadLampRing_R",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_01",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_05",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Hull",
+        "color": {
+          "expected": [
+            0.133,
+            0.173,
+            0.212
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "RearDeckPlate",
+        "color": {
+          "expected": [
+            0.204,
+            0.255,
+            0.302
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "DeckBolt_08",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "SideStripe_R",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      }
+    ],
+    "path": "D:\\zuoye\\agv_-project\\A_Cainiao_AGV\\outputs\\solidworks_r2\\parts\\HeavyChassis.SLDPRT",
+    "save_return_code": 0,
+    "saved": true,
+    "bytes": 331297
+  },
+  {
     "name": "CargoPlatform",
     "bbox_mm_xyz": [
       210.0,
@@ -1461,29 +1461,51 @@
     },
     "body_palette": [
       {
-        "body": "TraySkidMid_L",
+        "body": "CargoTray",
         "color": {
           "expected": [
+            0.114,
             0.165,
-            0.208,
-            0.251
+            0.204
           ],
           "ok": true
         }
       },
       {
-        "body": "FrontSupport_L",
+        "body": "LipSide_L",
         "color": {
           "expected": [
-            0.165,
-            0.208,
-            0.251
+            1.0,
+            0.478,
+            0.102
           ],
           "ok": true
         }
       },
       {
         "body": "TraySkidMid_R",
+        "color": {
+          "expected": [
+            0.165,
+            0.208,
+            0.251
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "FrontSupport_R",
+        "color": {
+          "expected": [
+            0.165,
+            0.208,
+            0.251
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "TraySkidRear_R",
         "color": {
           "expected": [
             0.165,
@@ -1505,7 +1527,29 @@
         }
       },
       {
-        "body": "TraySkidRear_R",
+        "body": "LipSide_R",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "FrontSupport_L",
+        "color": {
+          "expected": [
+            0.165,
+            0.208,
+            0.251
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "TraySkidMid_L",
         "color": {
           "expected": [
             0.165,
@@ -1527,17 +1571,6 @@
         }
       },
       {
-        "body": "LipSide_R",
-        "color": {
-          "expected": [
-            1.0,
-            0.478,
-            0.102
-          ],
-          "ok": true
-        }
-      },
-      {
         "body": "TraySkidRear_L",
         "color": {
           "expected": [
@@ -1547,51 +1580,18 @@
           ],
           "ok": true
         }
-      },
-      {
-        "body": "LipSide_L",
-        "color": {
-          "expected": [
-            1.0,
-            0.478,
-            0.102
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "FrontSupport_R",
-        "color": {
-          "expected": [
-            0.165,
-            0.208,
-            0.251
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "CargoTray",
-        "color": {
-          "expected": [
-            0.114,
-            0.165,
-            0.204
-          ],
-          "ok": true
-        }
       }
     ],
-    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks_r2\\parts\\CargoPlatform.SLDPRT",
+    "path": "D:\\zuoye\\agv_-project\\A_Cainiao_AGV\\outputs\\solidworks_r2\\parts\\CargoPlatform.SLDPRT",
     "save_return_code": 0,
     "saved": true,
-    "bytes": 196109
+    "bytes": 204284
   },
   {
     "name": "SensorPack",
     "bbox_mm_xyz": [
       -480.0,
-      470.0,
+      485.0,
       -282.0,
       432.0,
       556.0,
@@ -1614,7 +1614,40 @@
     },
     "body_palette": [
       {
-        "body": "Fin_04",
+        "body": "Fin_08",
+        "color": {
+          "expected": [
+            0.651,
+            0.698,
+            0.745
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Fin_01",
+        "color": {
+          "expected": [
+            0.651,
+            0.698,
+            0.745
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "HeatsinkBase",
+        "color": {
+          "expected": [
+            0.294,
+            0.349,
+            0.4
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Fin_07",
         "color": {
           "expected": [
             0.651,
@@ -1636,18 +1669,18 @@
         }
       },
       {
-        "body": "Connector_PortC",
+        "body": "LidarBody",
         "color": {
           "expected": [
-            0.769,
-            0.808,
-            0.847
+            0.133,
+            0.173,
+            0.212
           ],
           "ok": true
         }
       },
       {
-        "body": "Fin_08",
+        "body": "Fin_05",
         "color": {
           "expected": [
             0.651,
@@ -1658,12 +1691,23 @@
         }
       },
       {
-        "body": "HeatsinkBase",
+        "body": "Fin_04",
         "color": {
           "expected": [
-            0.294,
-            0.349,
-            0.4
+            0.651,
+            0.698,
+            0.745
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "LidarWindow",
+        "color": {
+          "expected": [
+            0.031,
+            0.051,
+            0.075
           ],
           "ok": true
         }
@@ -1691,7 +1735,7 @@
         }
       },
       {
-        "body": "Connector_PortB",
+        "body": "Connector_PortA",
         "color": {
           "expected": [
             0.769,
@@ -1702,40 +1746,18 @@
         }
       },
       {
-        "body": "LidarBody",
+        "body": "MCU",
         "color": {
           "expected": [
-            0.133,
-            0.173,
-            0.212
+            0.067,
+            0.086,
+            0.106
           ],
           "ok": true
         }
       },
       {
-        "body": "Fin_03",
-        "color": {
-          "expected": [
-            0.651,
-            0.698,
-            0.745
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "LidarWindow",
-        "color": {
-          "expected": [
-            0.031,
-            0.051,
-            0.075
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "Connector_PortA",
+        "body": "Connector_PortC",
         "color": {
           "expected": [
             0.769,
@@ -1757,7 +1779,7 @@
         }
       },
       {
-        "body": "Fin_05",
+        "body": "Fin_03",
         "color": {
           "expected": [
             0.651,
@@ -1768,51 +1790,29 @@
         }
       },
       {
-        "body": "Fin_01",
+        "body": "Connector_PortB",
         "color": {
           "expected": [
-            0.651,
-            0.698,
-            0.745
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "MCU",
-        "color": {
-          "expected": [
-            0.067,
-            0.086,
-            0.106
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "Fin_07",
-        "color": {
-          "expected": [
-            0.651,
-            0.698,
-            0.745
+            0.769,
+            0.808,
+            0.847
           ],
           "ok": true
         }
       }
     ],
-    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks_r2\\parts\\SensorPack.SLDPRT",
+    "path": "D:\\zuoye\\agv_-project\\A_Cainiao_AGV\\outputs\\solidworks_r2\\parts\\SensorPack.SLDPRT",
     "save_return_code": 0,
     "saved": true,
-    "bytes": 179977
+    "bytes": 187343
   },
   {
     "name": "DownCamera",
     "bbox_mm_xyz": [
-      515.0,
+      560.0,
       300.0,
       -48.0,
-      580.0,
+      625.0,
       486.0,
       48.0
     ],
@@ -1832,6 +1832,17 @@
       "error": ""
     },
     "body_palette": [
+      {
+        "body": "CamAccent",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      },
       {
         "body": "CamLensGlass",
         "color": {
@@ -1877,17 +1888,6 @@
         }
       },
       {
-        "body": "CamAccent",
-        "color": {
-          "expected": [
-            1.0,
-            0.478,
-            0.102
-          ],
-          "ok": true
-        }
-      },
-      {
         "body": "CamBezel",
         "color": {
           "expected": [
@@ -1910,10 +1910,10 @@
         }
       }
     ],
-    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks_r2\\parts\\DownCamera.SLDPRT",
+    "path": "D:\\zuoye\\agv_-project\\A_Cainiao_AGV\\outputs\\solidworks_r2\\parts\\DownCamera.SLDPRT",
     "save_return_code": 0,
     "saved": true,
-    "bytes": 151323
+    "bytes": 158545
   },
   {
     "name": "WristCameraHead",
@@ -1942,12 +1942,89 @@
     },
     "body_palette": [
       {
+        "body": "CameraHead",
+        "color": {
+          "expected": [
+            0.133,
+            0.173,
+            0.212
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "WristHub",
+        "color": {
+          "expected": [
+            0.106,
+            0.141,
+            0.176
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "HeadIRLens",
+        "color": {
+          "expected": [
+            0.141,
+            0.322,
+            0.478
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "HeadLED",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "HeadIRRing",
+        "color": {
+          "expected": [
+            0.349,
+            0.404,
+            0.455
+          ],
+          "ok": true
+        }
+      },
+      {
         "body": "HeadAccent",
         "color": {
           "expected": [
             1.0,
             0.478,
             0.102
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "WristRing_L",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "HeadLensRing_R",
+        "color": {
+          "expected": [
+            0.604,
+            0.651,
+            0.702
           ],
           "ok": true
         }
@@ -1975,56 +2052,12 @@
         }
       },
       {
-        "body": "PalmOrangeSlot",
+        "body": "HeadLensGlass_R",
         "color": {
           "expected": [
-            1.0,
-            0.478,
-            0.102
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "CameraHead",
-        "color": {
-          "expected": [
-            0.133,
-            0.173,
-            0.212
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "GripperPalm",
-        "color": {
-          "expected": [
-            0.114,
-            0.153,
-            0.192
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "HeadLED",
-        "color": {
-          "expected": [
-            0.161,
-            0.851,
-            0.604
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "WristHub",
-        "color": {
-          "expected": [
-            0.106,
-            0.141,
-            0.176
+            0.071,
+            0.196,
+            0.302
           ],
           "ok": true
         }
@@ -2041,28 +2074,6 @@
         }
       },
       {
-        "body": "HeadLensGlass_R",
-        "color": {
-          "expected": [
-            0.071,
-            0.196,
-            0.302
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "HeadIRRing",
-        "color": {
-          "expected": [
-            0.349,
-            0.404,
-            0.455
-          ],
-          "ok": true
-        }
-      },
-      {
         "body": "PalmLED",
         "color": {
           "expected": [
@@ -2074,18 +2085,7 @@
         }
       },
       {
-        "body": "HeadLensRing_R",
-        "color": {
-          "expected": [
-            0.604,
-            0.651,
-            0.702
-          ],
-          "ok": true
-        }
-      },
-      {
-        "body": "WristRing_L",
+        "body": "PalmOrangeSlot",
         "color": {
           "expected": [
             1.0,
@@ -2096,21 +2096,21 @@
         }
       },
       {
-        "body": "HeadIRLens",
+        "body": "GripperPalm",
         "color": {
           "expected": [
-            0.141,
-            0.322,
-            0.478
+            0.114,
+            0.153,
+            0.192
           ],
           "ok": true
         }
       }
     ],
-    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks_r2\\parts\\WristCameraHead.SLDPRT",
+    "path": "D:\\zuoye\\agv_-project\\A_Cainiao_AGV\\outputs\\solidworks_r2\\parts\\WristCameraHead.SLDPRT",
     "save_return_code": 0,
     "saved": true,
-    "bytes": 223884
+    "bytes": 232181
   },
   {
     "name": "CleanFinger_R",
@@ -2119,8 +2119,8 @@
       1381.69,
       190.0,
       52.3,
-      1619.69,
-      221.0
+      1641.69,
+      246.0
     ],
     "body_count": 3,
     "color": {
@@ -2138,17 +2138,6 @@
       "error": ""
     },
     "body_palette": [
-      {
-        "body": "FingerCuff",
-        "color": {
-          "expected": [
-            0.745,
-            0.784,
-            0.824
-          ],
-          "ok": true
-        }
-      },
       {
         "body": "FingerBody",
         "color": {
@@ -2170,21 +2159,32 @@
           ],
           "ok": true
         }
+      },
+      {
+        "body": "FingerCuff",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
       }
     ],
-    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks_r2\\parts\\CleanFinger_R.SLDPRT",
+    "path": "D:\\zuoye\\agv_-project\\A_Cainiao_AGV\\outputs\\solidworks_r2\\parts\\CleanFinger_R.SLDPRT",
     "save_return_code": 0,
     "saved": true,
-    "bytes": 85844
+    "bytes": 92897
   },
   {
     "name": "CleanFinger_L",
     "bbox_mm_xyz": [
       -5.7,
       1381.69,
-      -221.0,
+      -246.0,
       52.3,
-      1619.69,
+      1641.69,
       -190.0
     ],
     "body_count": 3,
@@ -2204,6 +2204,17 @@
     },
     "body_palette": [
       {
+        "body": "FingerBody",
+        "color": {
+          "expected": [
+            0.102,
+            0.133,
+            0.169
+          ],
+          "ok": true
+        }
+      },
+      {
         "body": "FingerPad",
         "color": {
           "expected": [
@@ -2224,22 +2235,11 @@
           ],
           "ok": true
         }
-      },
-      {
-        "body": "FingerBody",
-        "color": {
-          "expected": [
-            0.102,
-            0.133,
-            0.169
-          ],
-          "ok": true
-        }
       }
     ],
-    "path": "D:\\zuoye\\A_Cainiao_AGV\\outputs\\solidworks_r2\\parts\\CleanFinger_L.SLDPRT",
+    "path": "D:\\zuoye\\agv_-project\\A_Cainiao_AGV\\outputs\\solidworks_r2\\parts\\CleanFinger_L.SLDPRT",
     "save_return_code": 0,
     "saved": true,
-    "bytes": 84903
+    "bytes": 92300
   }
 ]

@@ -4,6 +4,8 @@ __pycache__/
 venv/
 outputs/*
 !outputs/.gitkeep
+!outputs/qr_delivery/
+!outputs/qr_delivery/*.png
 .pytest_cache/
 
 .idea/
@@ -11,3 +13,8 @@ outputs/*
 _deps/
 run.bat
 环境配置说明.md
+
+# 本地残留：被 SolidWorks 占用的旧版动作链装配，正式文件为 AGV_Cainiao_A03R2_ActionChain.SLDASM
+A_Cainiao_AGV/outputs/solidworks_r2/AGV_Cainiao_A03R2_Motion.SLDASM
+# 本地编辑器预览元数据
+A_Cainiao_AGV/outputs/*.miora

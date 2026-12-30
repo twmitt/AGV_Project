@@ -106,22 +106,22 @@
       }
     },
     "front_down_camera": {
-      "id": "FrontDownwardCamera",
-      "display_name": "车头下视相机（原车头前向相机改为下视）",
+      "id": "DownCamera",
+      "display_name": "车头下视相机",
       "module_count": 1,
       "role": "读地面地标标签 LMK-",
       "mounting": {
-        "position": "车头前缘下方，横向z居中；避开回转台和四轮",
+        "position": "车头前防撞梁前方，横向z居中；避开回转台和四轮",
         "z_m": 0.0,
         "lens_height_above_ground_m": 0.32,
         "lens_height_range_above_ground_m": [
           0.3,
           0.35
         ],
-        "x_m": 0.545,
-        "x_status": "R2总装CAD：x=+545 mm，位于前甲板货台前缘下方；z=0；安装参考点y=320 mm。仍非实物外参实测值。",
+        "x_m": 0.595,
+        "x_status": "R2总装CAD：x=+595 mm，前移到前防撞梁(x=470..548)前方；z=0；光学参考点y=320 mm。仍非实物外参实测值。",
         "lens_front_glass_height_above_ground_m": 0.3,
-        "clearance_note": "R2总装CAD复核：z居中，位于前缘下方、前防撞梁上方，避开四轮/回转台/货台两侧支脚；镜头设计高0.32 m（前玻璃面y=0.30 m），允许调节0.30–0.35 m。"
+        "clearance_note": "R2总装CAD复核：相机机身x=565..625与前饰条x<=553留12mm间隙，组件对前饰条最小间隙7mm；垂直光轴与0.32m标称地面视场(x=427..763mm)无车体/防撞梁遮挡；相机前伸约69mm，接近障碍需留安全余量。镜头设计高0.32 m（前玻璃面y=0.30 m），允许调节0.30–0.35 m。"
       },
       "optical_axis": {
         "nominal_world_vector_xyz": [
@@ -226,10 +226,20 @@
       "note": "本文件只给相机标称参数；LiDAR的具体型号、位置与外参不在本次标定范围。"
     }
   },
+  "calibration_plan": {
+    "procedure_doc": "docs/AGV-A03R2_相机标定规程.md",
+    "status": "pending_physical_modules",
+    "required_steps": [
+      "棋盘格内参+畸变标定（≥15视角，重投影RMS≤0.5 px目标/≤1.0 px上限）",
+      "下视相机外参PnP复核（位置偏差≤5 mm，地面LMK-定位≤0.05 m）",
+      "腕部相机在STOW/展开/L1–L6各姿态的外参一致性复核（平移≤2 mm，旋转≤1°）",
+      "用D6三类码复测解码后回填measured=true与实测参数"
+    ]
+  },
   "verification_boundary": [
     "这是设计标称基线，不是实测标定：fx/fy/cx/cy由名义FOV+640×480计算，k1..k3=0是设计零基线。",
-    "需在真实相机模组/镜头选定后做棋盘格内参+畸变标定，并在R2总装完成后测外参（腕部随臂、下视相对车体/地面）。",
-    "R2下视相机的设计安装位置已按总装定为x=+545 mm、z=0、y=320 mm；模型光轴竖直向下（前倾0°），待实物标定后回填最终外参。",
+    "需在真实相机模组/镜头选定后做棋盘格内参+畸变标定，并在R2总装完成后测外参（腕部随臂、下视相对车体/地面）；详见docs/AGV-A03R2_相机标定规程.md。",
+    "R2下视相机的设计安装位置已按总装定为x=+595 mm、z=0、y=320 mm（前移到前防撞梁前方以避免遮挡）；模型光轴竖直向下（前倾0°），待实物标定后回填最终外参。",
     "FOV/分辨率/像素格式按团队口径锁定；实际模组若不同，先更新本文件再用于识别/坐标换算。"
   ]
 }

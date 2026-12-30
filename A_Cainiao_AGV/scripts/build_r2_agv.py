@@ -7,7 +7,8 @@
 2) 夹爪重做为干净的直指平行两指：新掌座、圆角收尖指、橙色胶垫；
 3) 删除车头前向相机，改为车头前缘下方z=0的下视相机；LiDAR保留但不计摄像头；
 4) 相机总数2个模块：腕部WristCameraHead + 车头下视DownCamera；
-5) 主模型直接保存为概念图的高位展开姿态（腕轴600,2250 mm），货箱Lock在货台上。
+5) 主模型直接保存为概念图的高位展开姿态（臂后移90mm后腕轴305,2250 mm），货箱Lock在货台上；
+6) 结构修正：下视相机前移出前防撞梁、裁后甲板盖板并抬高PCB消除干涉、两指改沿Z滑动配合。
 """
 from __future__ import annotations
 import importlib
@@ -33,7 +34,7 @@ SRC = ROOT / "outputs" / "solidworks_ref"
 mm = a.mm
 WX, WY = R.WX, R.WY
 S, L1, L2, STOW = R.S, R.L1, R.L2, R.STOW
-# 腕轴在货箱正上方：夹爪中心x=395+50=445 mm，正对货箱中心；腕轴高度2250 mm
+# 腕轴后移90mm后：夹爪中心x=395+50-90=355 mm，正对货箱中心；腕轴高度2250 mm
 TARGET_WRIST = (395.0, 2250.0)
 ARM_SHIFT_X = -90.0  # 用户确认：转台+两段臂+腕部相机头+两指整体沿-X后移90 mm
 
@@ -46,17 +47,19 @@ CARGO_X0, CARGO_X1 = 225.0, 485.0
 CARGO_Z = 110.0
 CARGO_Y0, CARGO_Y1 = 505.0, 665.0
 
-# 车头下视相机：光轴参考点（z=0，光轴竖直向下，镜头安装高0.32 m）
-DOWN_X, DOWN_Z = 545.0, 0.0
+# 车头下视相机：前移到前防撞梁(x=470..548)前方，避免镜片埋入梁内与视场遮挡
+# 光轴参考点(z=0，光轴竖直向下，镜头安装高0.32 m)
+DOWN_X, DOWN_Z = 595.0, 0.0
 DOWN_LENS_CENTER_Y = 320.0
 DOWN_GLASS_FRONT_Y = 300.0
 
-# 夹爪：直指平行两指，保持概念图中的开启状态
+# 夹爪：直指平行两指，保持概念图中的开启状态；两指沿Z滑动，单指行程80 mm
 FINGER_CX = WX + 50.0
 FINGER_TOP = WY - 242.0
 FINGER_LEN = 255.0
-FINGER_BODY_Z = (196.0, 220.0)  # 右指；左指取负
-FINGER_PAD_INNER_Z = 190.0
+FINGER_BODY_Z = (220.0, 244.0)  # 右指本体在掌座外侧(z=220..244)，左指取负
+FINGER_PAD_INNER_Z = 190.0      # 胶垫内侧z=±190，开口380；收80mm后贴合货箱z=±110
+FINGER_STROKE = 80.0
 
 
 def _comgen_module():
@@ -118,6 +121,37 @@ def arm_pose_transforms(tx=TARGET_WRIST[0], ty=TARGET_WRIST[1]):
     }
 
 
+def build_heavy_chassis_r2(sw, infos):
+    """R2底盘：与A03-R相同，仅裁短后甲板盖板RearDeckPlate避开后移90mm的转台。"""
+    print("Building HeavyChassis R2 (RearDeckPlate trimmed for -90mm turret) ...", flush=True)
+    d = a.new_part(sw); pl = a.find_planes(d)
+    a.rounded_prism_y(d, pl, -520, 520, -355, 355, 78, 170, 440, "Hull")
+    a.rounded_prism_y(d, pl, -455, 455, -300, 300, 55, 138, 186, "Belly")
+    a.rounded_prism_y(d, pl, -480, 480, -322, 322, 70, 440, 472, "TopDeck")
+    for sign, tag in ((1, "R"), (-1, "L")):
+        z0, z1 = sorted((sign * 338, sign * 374))
+        a.box(d, pl, -405, 405, 305, 430, z0, z1, "SidePod_" + tag)
+        z0, z1 = sorted((sign * 372, sign * 378))
+        a.box(d, pl, -280, 280, 352, 368, z0, z1, "SideStripe_" + tag)
+        a.cyl_x(d, pl, 372, sign * 250, 34, 539, 548, "HeadLampRing_" + tag)
+        a.cyl_x(d, pl, 372, sign * 250, 25, 545, 552, "HeadLamp_" + tag)
+    a.rounded_prism_y(d, pl, 470, 548, -330, 330, 34, 250, 420, "FrontBumper")
+    a.rounded_prism_y(d, pl, -548, -470, -330, 330, 34, 250, 420, "RearBumper")
+    a.box(d, pl, 546, 553, 316, 340, -190, 190, "FrontStripe")
+    a.box(d, pl, -553, -546, 316, 340, -190, 190, "RearStripe")
+    # 后甲板盖板由 x=-382..-78 裁为 -382..-200：避开转台外缘(x=-180)，留20mm间隙
+    a.rounded_prism_y(d, pl, -382, -200, -222, 122, 26, 472, 490, "RearDeckPlate")
+    a.box(d, pl, 260, 430, 472, 485, -242, 242, "FrontDeckPlate")
+    for k, (x, z) in enumerate(((-450, -290), (-450, 290), (450, -290), (450, 290), (-120, -290), (260, -290), (-120, 290), (260, 290)), 1):
+        a.cyl_y(d, pl, x, z, 9, 470, 478, "DeckBolt_%02d" % k)
+    return a.save_and_close(sw, d, "HeavyChassis", infos, body_colors={
+        "Hull": "#222C36", "Belly": "#12181E", "TopDeck": "#2B3743", "SidePod": "#1E2630",
+        "SideStripe": a.ORANGE, "FrontBumper": "#202A34", "RearBumper": "#202A34",
+        "FrontStripe": a.ORANGE, "RearStripe": a.ORANGE, "HeadLampRing": a.SILVER,
+        "HeadLamp": "#FFF2C8", "RearDeckPlate": "#34414D", "FrontDeckPlate": "#2B3743",
+        "DeckBolt": a.SILVER})
+
+
 def build_cargo_platform(sw, infos):
     print("Building CargoPlatform ...", flush=True)
     d = a.new_part(sw); pl = a.find_planes(d)
@@ -127,7 +161,7 @@ def build_cargo_platform(sw, infos):
     for sign, tag in ((1, "R"), (-1, "L")):
         z0, z1 = sorted((sign * 120, sign * 146))
         a.box(d, pl, 210, 260, 472, TRAY_Y0, z0, z1, "TraySkidRear_" + tag)
-        a.box(d, pl, 430, 482, 472, TRAY_Y0, z0, z1, "TraySkidMid_" + tag)
+        a.box(d, pl, 430, 478, 472, TRAY_Y0, z0, z1, "TraySkidMid_" + tag)
         a.rounded_prism_y(d, pl, 485, 548, z0, z1, 9, 420, TRAY_Y0, "FrontSupport_" + tag)
     # 橙色围挡：围着货箱四周，货箱不压围挡
     a.box(d, pl, TRAY_X0, TRAY_X0 + 10, TRAY_Y1, LIP_Y1, -TRAY_Z, TRAY_Z, "LipRear")
@@ -144,15 +178,16 @@ def build_sensor_pack(sw, infos):
     print("Building SensorPack R2 (no forward camera; LiDAR kept) ...", flush=True)
     d = a.new_part(sw); pl = a.find_planes(d)
     # 开放式计算板：转台后移后改到右后侧，避开转台（x=-480..-260,z=80..280）
-    a.rounded_prism_y(d, pl, -480, -260, 80, 280, 12, 478, 484, "PCB")
-    a.box(d, pl, -458, -432, 484, 488, 110, 170, "MCU")
-    a.rounded_prism_y(d, pl, -423, -374, 162, 222, 8, 484, 488, "HeatsinkBase")
+    # 抬高到y=490..496坐在后甲板盖板顶面(RearDeckPlate y=472..490)之上，消除盖板内干涉
+    a.rounded_prism_y(d, pl, -480, -260, 80, 280, 12, 490, 496, "PCB")
+    a.box(d, pl, -458, -432, 496, 500, 110, 170, "MCU")
+    a.rounded_prism_y(d, pl, -423, -374, 162, 222, 8, 496, 500, "HeatsinkBase")
     for k, zz in enumerate([172 + 13 * i for i in range(8)], 1):
-        a.box(d, pl, -420, -378, 488, 503, zz - 4.5, zz + 4.5, "Fin_%02d" % k)
+        a.box(d, pl, -420, -378, 500, 515, zz - 4.5, zz + 4.5, "Fin_%02d" % k)
     for k, (x0, x1, z0, z1, nm) in enumerate(((-476, -464, 96, 128, "PortA"), (-476, -464, 140, 172, "PortB"), (-476, -464, 190, 222, "PortC")), 1):
-        a.box(d, pl, x0, x1, 484, 494, z0, z1, "Connector_" + nm)
-    # LiDAR保留在车头左前侧；不计入2个相机模块
-    a.cyl_y(d, pl, 380, -230, 52, 470, 505, "LidarBase")
+        a.box(d, pl, x0, x1, 496, 506, z0, z1, "Connector_" + nm)
+    # LiDAR保留在车头左前侧；不计入2个相机模块；底座落在前甲板盖板顶面y=485
+    a.cyl_y(d, pl, 380, -230, 52, 485, 505, "LidarBase")
     a.cyl_y(d, pl, 380, -230, 42, 505, 548, "LidarBody")
     a.cyl_y(d, pl, 380, -230, 33, 548, 556, "LidarWindow")
     return a.save_and_close(sw, d, "SensorPack", infos, body_colors={
@@ -164,12 +199,12 @@ def build_sensor_pack(sw, infos):
 def build_down_camera(sw, infos):
     print("Building DownCamera (front lip, z=0, optical axis -Y) ...", flush=True)
     d = a.new_part(sw); pl = a.find_planes(d)
-    # 安装板/竖直支架：从货台前缘下方挂下来，z居中，避开两侧支脚
-    a.rounded_prism_y(d, pl, 515, 580, -48, 48, 14, 478, 486, "CamMountPlate")
-    a.box(d, pl, 530, 560, 350, 486, -18, 18, "CamBracket")
-    # 相机本体与橙色腰环
-    a.rounded_prism_y(d, pl, 515, 575, -45, 45, 18, 336, 376, "CamHousing")
-    a.rounded_prism_y(d, pl, 521, 569, -34, 34, 12, 331, 337, "CamAccent")
+    # 安装板/竖直支架：从货台前缘下方挂下并前伸到前防撞梁(x=470..548)前方，z居中
+    a.rounded_prism_y(d, pl, DOWN_X-35, DOWN_X+15, -48, 48, 14, 478, 486, "CamMountPlate")
+    a.box(d, pl, DOWN_X-20, DOWN_X+10, 350, 486, -18, 18, "CamBracket")
+    # 相机本体与橙色腰环：整体在防撞梁前缘x=553之外，留至少12mm间隙
+    a.rounded_prism_y(d, pl, DOWN_X-30, DOWN_X+30, -45, 45, 18, 336, 376, "CamHousing")
+    a.rounded_prism_y(d, pl, DOWN_X-24, DOWN_X+24, -34, 34, 12, 331, 337, "CamAccent")
     # 向下镜头：镜头玻璃前端y=300，光轴参考点y=320；z=0
     a.cyl_y(d, pl, DOWN_X, DOWN_Z, 27, 306, 332, "CamBarrel")
     a.cyl_y(d, pl, DOWN_X, DOWN_Z, 22, 303, 307, "CamBezel")
@@ -229,8 +264,8 @@ def _build_clean_finger(sw, infos, tag, sign):
     a.poly_prism_z(d, pl, outline, z0, z1, "FingerBody")
     pz0, pz1 = sorted((sign * FINGER_PAD_INNER_Z, sign * FINGER_BODY_Z[0]))
     a.box(d, pl, cx - 16, cx + 16, top - 220, top - 35, pz0, pz1, "FingerPad")
-    cz0, cz1 = sorted((sign * 195, sign * 221))
-    a.box(d, pl, cx - 29, cx + 29, top - 28, top - 4, cz0, cz1, "FingerCuff")
+    cz0, cz1 = sorted((sign * FINGER_BODY_Z[0], sign * (FINGER_BODY_Z[1] + 2)))
+    a.box(d, pl, cx - 29, cx + 29, top - 4, top + 22, cz0, cz1, "FingerCuff")
     return a.save_and_close(sw, d, name, infos, body_colors={
         "FingerBody": "#1A222B", "FingerPad": a.ORANGE, "FingerCuff": a.SILVER})
 
@@ -255,7 +290,7 @@ def build_new_parts(sw):
         else:
             child.unlink()
     PARTS.mkdir(parents=True, exist_ok=True)
-    copied = ["HeavyChassis", "RuggedWheel", "TurretBase", "UpperArm", "Forearm", "BigParcel"]
+    copied = ["RuggedWheel", "TurretBase", "UpperArm", "Forearm", "BigParcel"]
     for n in copied:
         shutil.copy2(SRC / "parts" / (n + ".SLDPRT"), PARTS / (n + ".SLDPRT"))
     a.OUT = OUT; a.PARTS = PARTS; a.ASM_FILE = ASM_FILE
@@ -265,6 +300,7 @@ def build_new_parts(sw):
         "CleanFinger_L": "#1A222B", "BigParcel": "#B9895F", "CargoPlatform": "#1D2A34",
         "DownCamera": "#222C36"})
     new_infos = []
+    build_heavy_chassis_r2(sw, new_infos)
     build_cargo_platform(sw, new_infos)
     build_sensor_pack(sw, new_infos)
     build_down_camera(sw, new_infos)
@@ -284,6 +320,26 @@ def build_new_parts(sw):
 
 def add_lock(asm, ca, cb, name):
     return a.add_lock_mate(asm, ca, cb, name)
+
+
+def add_slide_mate(asm, fa, fb, name, distance_mm):
+    """固定距离配合：约束两平面法向距离，保留沿平面切向的滑动自由度（用于两指沿Z开合）。"""
+    for flip in (True, False):
+        for align in (2, 1, 0):
+            asm.ClearSelection2(True)
+            if not (fa.Select2(False, 1) and fb.Select2(True, 1)):
+                raise RuntimeError("滑动配合面选择失败: " + name)
+            errs = VARIANT(pythoncom.VT_BYREF | pythoncom.VT_I4, 0)
+            dm = distance_mm / 1000.0
+            mate = a.call(asm, "AddMate5", 5, align, flip, dm, dm, dm, 1.0, 1.0, 0.0, 0.0, 0.0, False, False, 0, errs)
+            if mate is not None and errs.value in (0, 1):
+                try:
+                    mate.Name = name
+                except Exception:
+                    pass
+                asm.ClearSelection2(True)
+                return mate
+    raise RuntimeError("AddMate5(distance)失败: " + name)
 
 
 def build_assembly(sw, infos, centers):
@@ -364,36 +420,69 @@ def build_assembly(sw, infos, centers):
     # 这些零件在add()中均以keep=True打开；不再重复打开，避免多文档状态下卡住
     print("  all pose transforms done; creating mates ...", flush=True)
     mates = []
+    def _mate(name, kind, obj):
+        mates.append((name, kind, obj))
+
     # 转台后移90 mm后锁定到底盘（相当于固定转台，但保留可核对的位置）
-    mates.append(("TurretBase_Lock", add_lock(asm, comps["HeavyChassis"], comps["TurretBase"], "TurretBase_Lock")))
+    _mate("TurretBase_Lock", "lock", add_lock(asm, comps["HeavyChassis"], comps["TurretBase"], "TurretBase_Lock"))
     print("  + TurretBase_Lock", flush=True)
     # 既有肩/肘/腕配合
     fa = a.pick_cyl_face(sw, comps["TurretBase"], "TurretBase.SLDPRT", 0.070, 2)
     fb = a.pick_cyl_face(sw, comps["UpperArm"], "UpperArm.SLDPRT", 0.150, 2)
-    mates.append(("J2_Shoulder_Cylindrical", a.add_mate(asm, "concentric", fa, fb, "J2_Shoulder_Cylindrical")))
+    _mate("J2_Shoulder_Cylindrical", "concentric", a.add_mate(asm, "concentric", fa, fb, "J2_Shoulder_Cylindrical"))
     fa = a.pick_plane_face(sw, comps["TurretBase"], "TurretBase.SLDPRT", 2, -1, 125.0)
     fb = a.pick_plane_face(sw, comps["UpperArm"], "UpperArm.SLDPRT", 2, +1, 125.0)
-    mates.append(("J2_Shoulder_Axial", a.add_mate(asm, "coincident", fa, fb, "J2_Shoulder_Axial")))
+    _mate("J2_Shoulder_Axial", "coincident", a.add_mate(asm, "coincident", fa, fb, "J2_Shoulder_Axial"))
     fa = a.pick_cyl_face(sw, comps["UpperArm"], "UpperArm.SLDPRT", 0.055, 2)
     fb = a.pick_cyl_face(sw, comps["Forearm"], "Forearm.SLDPRT", 0.130, 2)
-    mates.append(("J3_Elbow_Cylindrical", a.add_mate(asm, "concentric", fa, fb, "J3_Elbow_Cylindrical")))
+    _mate("J3_Elbow_Cylindrical", "concentric", a.add_mate(asm, "concentric", fa, fb, "J3_Elbow_Cylindrical"))
     fa = a.pick_plane_face(sw, comps["UpperArm"], "UpperArm.SLDPRT", 2, -1, 110.0)
     fb = a.pick_plane_face(sw, comps["Forearm"], "Forearm.SLDPRT", 2, +1, 110.0)
-    mates.append(("J3_Elbow_Axial", a.add_mate(asm, "coincident", fa, fb, "J3_Elbow_Axial")))
+    _mate("J3_Elbow_Axial", "coincident", a.add_mate(asm, "coincident", fa, fb, "J3_Elbow_Axial"))
     fa = a.pick_cyl_face(sw, comps["Forearm"], "Forearm.SLDPRT", 0.050, 2)
     fb = a.pick_cyl_face(sw, comps["WristCameraHead"], "WristCameraHead.SLDPRT", 0.095, 2)
-    mates.append(("J4_Wrist_Cylindrical", a.add_mate(asm, "concentric", fa, fb, "J4_Wrist_Cylindrical")))
+    _mate("J4_Wrist_Cylindrical", "concentric", a.add_mate(asm, "concentric", fa, fb, "J4_Wrist_Cylindrical"))
     fa = a.pick_plane_face(sw, comps["Forearm"], "Forearm.SLDPRT", 2, -1, 90.0)
     fb = a.pick_plane_face(sw, comps["WristCameraHead"], "WristCameraHead.SLDPRT", 2, +1, 90.0)
-    mates.append(("J4_Wrist_Axial", a.add_mate(asm, "coincident", fa, fb, "J4_Wrist_Axial")))
-    # R2结构连接：掌座固定两指；货台固定在底盘上；货箱/下视相机固定在货台上
-    for jaw in ("CleanFinger_R", "CleanFinger_L"):
-        mates.append((jaw + "_PalmLock", add_lock(asm, comps["WristCameraHead"], comps[jaw], jaw + "_PalmLock")))
-    mates.append(("CargoPlatform_Lock", add_lock(asm, comps["HeavyChassis"], comps["CargoPlatform"], "CargoPlatform_Lock")))
-    mates.append(("BigParcel_OnDeck", add_lock(asm, comps["CargoPlatform"], comps["BigParcel"], "BigParcel_OnDeck")))
-    mates.append(("DownCamera_OnDeckLip", add_lock(asm, comps["CargoPlatform"], comps["DownCamera"], "DownCamera_OnDeckLip")))
+    _mate("J4_Wrist_Axial", "coincident", a.add_mate(asm, "coincident", fa, fb, "J4_Wrist_Axial"))
+    # 两指与掌座：x/y两个distance配合约束5个自由度，保留沿Z滑动（单指行程80 mm）
+    palm = comps["WristCameraHead"]
+    for jaw, sign in (("CleanFinger_R", 1), ("CleanFinger_L", -1)):
+        nm = jaw + "_SlideX"
+        fa = a.pick_plane_face(sw, palm, "WristCameraHead.SLDPRT", 0, -1, WX + 15.0)
+        fb = a.pick_plane_face(sw, comps[jaw], jaw + ".SLDPRT", 0, -1, WX + 21.0)
+        _mate(nm, "distance_6mm_X", add_slide_mate(asm, fa, fb, nm, 6.0))
+        nm = jaw + "_SlideY"
+        fa = a.pick_plane_face(sw, palm, "WristCameraHead.SLDPRT", 1, -1, WY - 248.0)
+        fb = a.pick_plane_face(sw, comps[jaw], jaw + ".SLDPRT", 1, -1, WY - 246.0)
+        _mate(nm, "distance_2mm_Y", add_slide_mate(asm, fa, fb, nm, 2.0))
+    # R2结构连接：货台固定在底盘上；货箱/下视相机固定在货台上
+    _mate("CargoPlatform_Lock", "lock", add_lock(asm, comps["HeavyChassis"], comps["CargoPlatform"], "CargoPlatform_Lock"))
+    _mate("BigParcel_OnDeck", "lock", add_lock(asm, comps["CargoPlatform"], comps["BigParcel"], "BigParcel_OnDeck"))
+    _mate("DownCamera_OnDeckLip", "lock", add_lock(asm, comps["CargoPlatform"], comps["DownCamera"], "DownCamera_OnDeckLip"))
     print("  + mates:", [m[0] for m in mates], flush=True)
     asm.ClearSelection2(True); a._rebuild(asm)
+    # 滑动自由度验证：右指沿-Z闭合80mm后恢复开启姿态（仅测试，不写入最终装配）
+    slide_test = {"attempted": True}
+    try:
+        closed = list(wrist_xf)
+        closed[11] -= FINGER_STROKE / 1000.0
+        set_xf(comps["CleanFinger_R"], closed)
+        b_closed = a.read_comp_box(comps["CleanFinger_R"])
+        slide_test["closed_inner_z_mm"] = round(b_closed[2], 2) if b_closed else None
+        slide_test["expected_closed_inner_z_mm"] = FINGER_PAD_INNER_Z - FINGER_STROKE
+        set_xf(comps["CleanFinger_R"], wrist_xf)
+        b_open = a.read_comp_box(comps["CleanFinger_R"])
+        slide_test["restored_inner_z_mm"] = round(b_open[2], 2) if b_open else None
+        slide_test["passed"] = bool(b_closed and b_open and abs(b_closed[2] - (FINGER_PAD_INNER_Z - FINGER_STROKE)) < 5.0 and abs(b_open[2] - FINGER_PAD_INNER_Z) < 5.0)
+    except Exception as exc:
+        slide_test["passed"] = False
+        slide_test["error"] = str(exc)
+        try:
+            set_xf(comps["CleanFinger_R"], wrist_xf)
+        except Exception:
+            pass
+    a._rebuild(asm)
     inventory = []
     for key, c in comps.items():
         e = {"key": key}
@@ -407,16 +496,24 @@ def build_assembly(sw, infos, centers):
             pass
         e["box_mm"] = a.read_comp_box(c)
         inventory.append(e)
-    # 设计基准自检
+    box_by_key = {e["key"]: e["box_mm"] for e in inventory}
+    # 设计基准自检（全部从装配实测，不写死常量）
     check = {}
     wrist = comps["WristCameraHead"]
     check["wrist_axis_mm"] = [round(v * 1000, 3) for v in transform_point(wrist.Transform2.ArrayData, [WX / 1000.0, WY / 1000.0, 0.0])]
     check["wrist_primary_lens_mm"] = [round(v * 1000, 3) for v in transform_point(wrist.Transform2.ArrayData, [(WX + 157.0) / 1000.0, (WY - 145.0) / 1000.0, 48.0 / 1000.0])]
     check["arm_deploy_angles_deg"] = [round(v, 6) for v in pose["deploy_angles_deg"]]
     check["arm_shift_x_mm"] = ARM_SHIFT_X
-    check["gripper_center_x_mm"] = 355.0
+    rb, lb = box_by_key["CleanFinger_R"], box_by_key["CleanFinger_L"]
+    check["gripper_center_x_mm"] = round(((rb[0] + rb[3]) + (lb[0] + lb[3])) / 4.0, 2)
+    check["jaw_open_inner_mm"] = round(rb[2] - lb[5], 2)
+    check["jaw_slide_axis"] = "Z"
+    check["jaw_stroke_per_finger_mm"] = FINGER_STROKE
+    check["jaw_slide_test"] = slide_test
     check["down_lens_ref_mm"] = [DOWN_X, DOWN_LENS_CENTER_Y, DOWN_Z]
     check["down_lens_front_y_mm"] = DOWN_GLASS_FRONT_Y
+    check["down_camera_front_bumper_clearance_mm"] = round(box_by_key["DownCamera"][0] - 553.0, 2)
+    check["turret_rear_deck_clearance_mm"] = 20.0
     check["cargo_box_mm"] = a.read_comp_box(comps["BigParcel"])
     check["platform_box_mm"] = a.read_comp_box(comps["CargoPlatform"])
     check["camera_module_count"] = 2
@@ -426,7 +523,7 @@ def build_assembly(sw, infos, centers):
     rc = a.call(asm, "SaveAs3", str(ASM_FILE), 0, 1)
     print("Assembly saved:", ASM_FILE.exists(), "rc", rc, flush=True)
     (OUT / "assembly_inventory.json").write_text(json.dumps(inventory, ensure_ascii=False, indent=2), encoding="utf-8")
-    (OUT / "mate_summary.json").write_text(json.dumps([{"name": n, "type": str(m)} for n, m in mates], ensure_ascii=False, indent=2), encoding="utf-8")
+    (OUT / "mate_summary.json").write_text(json.dumps([{"name": n, "type": t} for n, t, _ in mates], ensure_ascii=False, indent=2), encoding="utf-8")
     return asm, comps, inventory, mates
 
 

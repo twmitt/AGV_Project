@@ -212,7 +212,7 @@
         ]
       ],
       "purpose": "前向二维码/RGB识别；停车后先校验目标投递点/格口身份，再允许升降/伸臂/投放",
-      "qr_target": "目标投递点/格口的身份二维码（例如团队station_3d.json中的STN-A-L1-01），不是AGV自身ID",
+      "qr_target": "目标投递点/格口的身份二维码（D6货物码，例如团队station_3d.json中的AGV-BIN-001），不是AGV自身ID",
       "team_workflow": "START→PLAN→DRIVE→IDENTIFY→DROP→DONE；到位后固定相机识别，qr_success后进入DROP；识别失败重试，超过qr_max_retries=3进入SAFE_STOP",
       "team_sources": [
         "modules/vision.py: decode_qr(image)",

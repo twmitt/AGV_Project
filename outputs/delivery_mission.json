@@ -64,8 +64,8 @@
         5,
         4
       ],
-      "qr": "STN-A-L1-01",
-      "qr_content_decoded": "STN-A-L1-01",
+      "qr": "AGV-BIN-001",
+      "qr_content_decoded": "AGV-BIN-001",
       "path": [
         [
           10,
@@ -155,8 +155,8 @@
         7,
         4
       ],
-      "qr": "STN-A-L3-02",
-      "qr_content_decoded": "STN-A-L3-02",
+      "qr": "AGV-BIN-002",
+      "qr_content_decoded": "AGV-BIN-002",
       "path": [
         [
           5,
@@ -190,8 +190,8 @@
         5,
         9
       ],
-      "qr": "STN-B-L2-03",
-      "qr_content_decoded": "STN-B-L2-03",
+      "qr": "AGV-BIN-003",
+      "qr_content_decoded": "AGV-BIN-003",
       "path": [
         [
           7,
@@ -269,8 +269,8 @@
         7,
         9
       ],
-      "qr": "STN-B-L4-04",
-      "qr_content_decoded": "STN-B-L4-04",
+      "qr": "AGV-BIN-004",
+      "qr_content_decoded": "AGV-BIN-004",
       "path": [
         [
           5,
@@ -304,8 +304,8 @@
         5,
         14
       ],
-      "qr": "STN-C-L1-05",
-      "qr_content_decoded": "STN-C-L1-05",
+      "qr": "AGV-BIN-005",
+      "qr_content_decoded": "AGV-BIN-005",
       "path": [
         [
           7,
@@ -383,8 +383,8 @@
         7,
         14
       ],
-      "qr": "STN-C-L4-06",
-      "qr_content_decoded": "STN-C-L4-06",
+      "qr": "AGV-BIN-006",
+      "qr_content_decoded": "AGV-BIN-006",
       "path": [
         [
           5,
@@ -418,8 +418,8 @@
         14,
         3
       ],
-      "qr": "STN-G-L2-07",
-      "qr_content_decoded": "STN-G-L2-07",
+      "qr": "AGV-BIN-007",
+      "qr_content_decoded": "AGV-BIN-007",
       "path": [
         [
           7,
@@ -517,8 +517,8 @@
         14,
         5
       ],
-      "qr": "STN-G-L3-08",
-      "qr_content_decoded": "STN-G-L3-08",
+      "qr": "AGV-BIN-008",
+      "qr_content_decoded": "AGV-BIN-008",
       "path": [
         [
           12,
