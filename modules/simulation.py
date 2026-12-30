@@ -41,7 +41,8 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
                 pedestrians=None, avoidance_config=None, expected_payload=None,
                 start_pose=None, arm_enabled=False, deploy_checker=None,
                 accel_limit_mps2=None, identify_validator=None, motion_validator=None,
-                cargo_stow_checker=None, pickplace_executor=None):
+                cargo_stow_checker=None, pickplace_executor=None,
+                landmark_servo=None, lidar_feedback=None):
     """返回状态日志和轨迹。时间为仿真秒数，异常由调用者记录。
 
     pedestrians 可选：传入 Pedestrian 列表后启用移动行人动态避障（安全停等 +
@@ -57,6 +58,11 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
     pickplace_executor 可选：ARM_DEPLOY 阶段执行取放闭环逐帧指令与事件门控（回调签名
     (pose, last_cmd, ped_poses) -> (ok, reason[, detail])），只有展开安全与取放闭环同时
     通过才放行 DROP，否则 SAFE_STOP；结果中附加 pickplace_execution。默认 None 保持既有流。
+    landmark_servo 可选：IDENTIFY 阶段下视地标位姿闭环回调，签名
+    (image, pose) -> (ok, reason, detail)；不合格触发识别重试/SAFE_STOP，结果附加 landmark_check。
+    lidar_feedback 可选：DRIVE 每拍与 ARM_DEPLOY 的 LiDAR 扇区观测回调，签名
+    (pose, ped_poses) -> (ok, reason, detail)；近距行人触发停等、遮挡触发安全停车，
+    结果附加 lidar_check 与 lidar_steps。两者均默认 None，不改变冻结流。
     """
     res = params["resolution_m"]
     dt = params["dt_s"]
@@ -81,6 +87,9 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
     visual_check = None
     cargo_stow_check = None
     pickplace_execution = None
+    landmark_check = None
+    lidar_check = None
+    lidar_steps = []
     if pedestrians:
         cfg = avoidance_config or AvoidanceConfig()
         fleet = PedestrianFleet(pedestrians, res, dt, cfg)
@@ -94,6 +103,7 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
             if pedestrians and path:
                 dynamic = DynamicAvoidance(fleet, inflated, goal, cfg)
         elif state == State.DRIVE:
+            ped_poses = []
             # 移动行人先按弧长推进（遇静止 AGV 礼让），再记录位置与碰撞
             if dynamic is not None:
                 ped_poses = fleet.step(pose)
@@ -143,6 +153,27 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
                     wait_steps += 1
                 if safe_stop:
                     events["timeout"] = True
+            if lidar_feedback is not None:
+                ld_ok, ld_reason, ld_detail = lidar_feedback(pose, ped_poses)
+                lidar_check = ld_detail
+                # LiDAR 承担紧急近距制动与净空门控；常规停等/重规划仍由 DynamicAvoidance
+                # 负责，二者协同而非互相取代，保证既有动态避障回归口径不变。
+                emergency_m = (0.5 * cfg.wait_trigger_m if dynamic is not None else 0.30)
+                ped_d = ld_detail.get("min_pedestrian_distance_m")
+                if not ld_ok:
+                    events["timeout"] = True
+                    avoid_action, avoid_reason = "LIDAR_BLOCKED", ld_reason
+                elif (not events.get("arrived") and not braking and ped_d is not None
+                      and ped_d <= emergency_m):
+                    cmd = Velocity()
+                    avoid_action, avoid_reason = "LIDAR_EMERGENCY", "LiDAR 前向行人紧急制动"
+                lidar_steps.append({
+                    "time_s": round(elapsed, 3), "action": avoid_action,
+                    "lidar_clear": bool(ld_ok),
+                    "min_obstacle_distance_m": ld_detail.get("min_obstacle_distance_m"),
+                    "min_pedestrian_distance_m": ped_d,
+                    "reason": avoid_reason,
+                })
             if accel_limit_mps2 is not None:
                 limited_v = limit_acceleration(prev_v, cmd.v_mps, dt, accel_limit_mps2)
                 cmd = Velocity(limited_v, cmd.omega_radps)
@@ -183,6 +214,11 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
             if identify_validator is not None:
                 visual_check = identify_validator(image, expected_payload)
                 qr_ok = qr_ok and bool(visual_check.get("ok", False))
+            if landmark_servo is not None:
+                lm_ok, lm_reason, lm_detail = landmark_servo(image, pose)
+                landmark_check = {"ok": bool(lm_ok), "reason": lm_reason,
+                                  **(lm_detail or {})}
+                qr_ok = qr_ok and bool(lm_ok)
             if not qr_ok:
                 retries += 1
             events.update(qr_success=qr_ok, retries=retries,
@@ -206,6 +242,14 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
                 deploy_check["safe"] = bool(safe)
                 if not pp_ok:
                     deploy_check["reason"] = f"{reason}；取放闭环门控拒绝：{pp_reason}"
+            if lidar_feedback is not None:
+                ld_ok, ld_reason, ld_detail = lidar_feedback(pose, ped_poses)
+                lidar_check = ld_detail
+                deploy_check["lidar_clear"] = bool(ld_ok)
+                safe = bool(safe) and bool(ld_ok)
+                deploy_check["safe"] = bool(safe)
+                if not ld_ok:
+                    deploy_check["reason"] = f"{deploy_check['reason']}；LiDAR 净空拒绝：{ld_reason}"
             events["arm_enabled"] = True
             events["deploy_safe"] = bool(safe)
         nxt = next_state(state, **events)
@@ -220,6 +264,11 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
         out["cargo_stow_check"] = cargo_stow_check
     if pickplace_executor is not None:
         out["pickplace_execution"] = pickplace_execution
+    if landmark_servo is not None:
+        out["landmark_check"] = landmark_check
+    if lidar_feedback is not None:
+        out["lidar_check"] = lidar_check
+        out["lidar_steps"] = lidar_steps
     if dynamic is not None:
         out["avoidance"] = {
             "pedestrians": [{"pid": p.pid, "waypoints": list(p.waypoints),
@@ -259,56 +308,70 @@ def _write_evidence(result, out_dir):
 
 
 if __name__ == "__main__":
-    """PyCharm 直接运行：用 A 的室内地图、B 的冻结参数、D 的标准二维码跑通端到端基线。"""
+    """PyCharm 直接运行：A03-R2 官方地图 + 地标位姿闭环 + LiDAR 观测端到端基线。"""
+    from functools import partial
     import numpy as np
-    from modules import station_map
-    from modules.vision_evaluation import standard_image
+    from modules.controller_a03 import A03_SPEC, check_deploy_safety
+    from modules.controller_a03_r2 import A03R2_SPEC, r2_params
+    from modules.controller_r2_perception import (
+        make_landmark_servo_callback, make_lidar_feedback_callback,
+    )
+    from modules.d_a03_planning import GOAL, START, load_world_map
+    from modules.d_visual_gate import make_delivery_validator
 
     root = _FsPath(__file__).resolve().parent.parent
-    params = json.loads((root / "config" / "station_params.json").read_text(encoding="utf-8-sig"))
+    spec = A03R2_SPEC
+    params = r2_params(spec)
     out = root / "outputs"
-    grid = station_map.load_map()
-    start, goal = station_map.start_goal()
+    grid, _ = load_world_map()
+    inflated = map_inflate(grid, spec.inflation_radius_cells)
     qr = root / "data" / "qr_dataset" / "base.png"
-    if not qr.is_file():
-        out.mkdir(exist_ok=True)
-        qr = out / "campus_qr.png"
-        img, _ = standard_image("AGV-BIN-001")
-        cv2_ok = False
-        try:
-            import cv2
-            cv2_ok = bool(cv2.imwrite(str(qr), img))
-        except ImportError:
-            cv2_ok = False
-        if not cv2_ok:
-            raise RuntimeError("未找到标准二维码图片，且无法生成 outputs/campus_qr.png")
+    landmark = root / "data" / "qr_dataset_pose" / "frame_013_rotation_0.png"
+    if not qr.is_file() or not landmark.is_file():
+        raise FileNotFoundError("未找到 AGV-A03-R2 标准二维码或地标帧")
 
-    result = run_mission(grid, start, goal, str(qr), params)
+    qr_content = "AGV-BIN-001"
+    result = run_mission(
+        grid, START, GOAL, str(qr), params,
+        goal_theta_rad=spec.goal_theta_rad,
+        expected_payload=qr_content,
+        identify_validator=make_delivery_validator(qr_content, expected_category="cargo"),
+        landmark_servo=make_landmark_servo_callback(str(landmark)),
+        lidar_feedback=make_lidar_feedback_callback(
+            grid, res=spec.resolution_m, inflated=inflated),
+        arm_enabled=True,
+        deploy_checker=partial(check_deploy_safety, spec=A03_SPEC,
+                               goal_theta_rad=spec.goal_theta_rad),
+        accel_limit_mps2=spec.design_accel_mps2,
+    )
+    result["goal_theta_rad"] = spec.goal_theta_rad
     _write_evidence(result, out)
     track = result["track"]
     collisions = sum(bool(row["collision"]) for row in track)
     last = track[-1]
-    target = cell_to_pose(goal, params["resolution_m"])
+    target = cell_to_pose(GOAL, params["resolution_m"])
     pos_err = math.hypot(last["x_m"] - target.x_m, last["y_m"] - target.y_m)
-    heading_err = math.degrees(abs((last["theta_rad"] + math.pi) % (2 * math.pi) - math.pi))
-    print(f"状态={result['state']} 路径点={len(result['path'])} 轨迹步数={len(track)} "
-          f"碰撞={collisions} 耗时={last['time_s']:.2f}s")
+    heading_err = math.degrees(abs((last["theta_rad"] - spec.goal_theta_rad + math.pi)
+                                   % (2 * math.pi) - math.pi))
+    print(f"AGV-A03-R2 状态={result['state']} 路径点={len(result['path'])} "
+          f"轨迹步数={len(track)} 碰撞={collisions} 耗时={last['time_s']:.2f}s")
     print(f"位置误差={pos_err:.4f}m(≤0.10) 航向误差={heading_err:.3f}°(≤5)")
+    print(f"地标闭环={result['landmark_check']['ok']}  "
+          f"LiDAR 净空={result['lidar_check']['lidar_clear']}  "
+          f"最小障碍距={result['lidar_check']['min_obstacle_distance_m']} m")
     print(f"证据已写出：{out / 'mission.json'}、{out / 'track.csv'}、{out / 'state_log.csv'}")
 
-    # 控制结果可视化：与 run_mission 使用同一膨胀地图，自动输出中文仪表盘
     from modules.controller_visualization import render_dashboard
     dash = render_dashboard(result, out / "controller_result_dashboard.png",
-                            grid=grid,
-                            inflated=map_inflate(grid, params["inflation_radius_cells"]),
-                            params=params, start=start, goal=goal)
+                            grid=grid, inflated=inflated,
+                            params=params, start=START, goal=GOAL)
     print(f"可视化已写出：{dash['image']}（对接精度={'PASS' if dash['pass'] else 'FAIL'}）")
 
-    # 异常分支自检：空白二维码重试达上限后进入 SAFE_STOP
-    blank = run_mission(grid, start, goal,
-                        np.zeros((300, 300, 3), dtype=np.uint8), params)
+    blank = run_mission(grid, START, GOAL,
+                        np.zeros((480, 640, 3), dtype=np.uint8), params)
     blank_attempts = sum(row["state"] == State.IDENTIFY for row in blank["logs"])
     print(f"异常分支：空白二维码 -> {blank['state']}，识别重试 {blank_attempts} 次")
     assert result["state"] == "DONE" and collisions == 0
     assert pos_err <= 0.10 and heading_err <= 5.0
+    assert result["landmark_check"]["ok"] and result["lidar_check"]["lidar_clear"]
     assert blank["state"] == "SAFE_STOP" and blank_attempts == params["qr_max_retries"]

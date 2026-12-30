@@ -1,12 +1,13 @@
-"""C 负责控制结果可视化：把轨迹、误差收敛、速度/轮速与状态机流转画成中文高清图。
+"""C 负责控制结果可视化：把轨迹、误差收敛、感知闭环与状态机流转画成中文高清图。
 
 只依赖项目已有的 Pillow + numpy，不新增第三方库；不修改 A/B/D 任何模块。
-PyCharm 中右键直接运行本文件即可生成：
-- outputs/controller_result_dashboard.png：正式任务综合仪表盘（地图轨迹 + 误差 + 速度 + 状态机）
-- outputs/controller_random_targets.png：固定种子随机目标多轨迹验证图（T2 直观佐证）
-
-数据来源为 C 的 run_mission() / outputs/mission.json，字段与 D4 冻结口径一致：
-track.csv 的 time_s/x_m/y_m/theta_rad/v_mps/omega_radps/left_mps/right_mps/collision。
+默认使用 AGV-A03-R2 最新落地模型与官方世界坐标地图。
+PyCharm 中右键直接运行本文件即可一键输出五张中文图：
+- outputs/controller_result_dashboard.png：综合仪表盘（地图轨迹 + 误差 + 速度 + 状态机）
+- outputs/controller_random_targets.png：固定种子随机目标多轨迹验证图
+- outputs/controller_dynamic_avoidance.png：A03-R2 动态避障与 LiDAR 观测图
+- outputs/controller_r2_perception.png：下视地标位姿伺服 + LiDAR 扇区感知闭环图
+- outputs/controller_a03_r2_result.png：A03-R2 载货姿态、位置/航向收敛与取放闭环图
 """
 import json
 import math
@@ -20,19 +21,19 @@ except ImportError as exc:  # pragma: no cover - 项目 .venv 已安装 Pillow
     raise RuntimeError("可视化需要 Pillow，请使用项目 .venv 解释器运行") from exc
 
 try:
-    from . import station_map
     from .astar import astar_plan
     from .actuator import limit_velocity, velocity_to_wheels
     from .contracts import Pose, Velocity, cell_to_pose
     from .controller import track_step, integrate_pose
+    from .map_model import map_inflate
     from .simulation import run_mission
 except ImportError:  # 在 PyCharm 中直接右键运行本文件时无父包，回退为绝对导入
     sys.path.insert(0, str(_FsPath(__file__).resolve().parent.parent))
-    from modules import station_map
     from modules.astar import astar_plan
     from modules.actuator import limit_velocity, velocity_to_wheels
     from modules.contracts import Pose, Velocity, cell_to_pose
     from modules.controller import track_step, integrate_pose
+    from modules.map_model import map_inflate
     from modules.simulation import run_mission
 
 # 统一配色（浅色背景，打印/投屏均清晰）
@@ -95,6 +96,19 @@ def _panel(draw, box, title, subtitle=""):
         _text(draw, (x + w - 16, y + 15), subtitle, 12, _SUB, anchor="ra")
     draw.line([(x + 14, y + 42), (x + w - 14, y + 42)], fill=_GRID, width=1)
     return x + 14, y + 50, w - 28, h - 62
+
+
+def _r2_defaults():
+    """AGV-A03-R2 最新落地模型默认地图与参数（世界坐标）。"""
+    from modules.controller_a03_r2 import A03R2_SPEC, r2_params
+    from modules.d_a03_planning import GOAL, START, load_world_map
+    from modules.map_model import map_inflate
+
+    spec = A03R2_SPEC
+    params = r2_params(spec)
+    grid, _ = load_world_map()
+    inflated = map_inflate(grid, spec.inflation_radius_cells)
+    return grid, inflated, params, START, GOAL
 
 
 def _draw_map(draw, box, result, grid, inflated, params, start, goal):
@@ -254,15 +268,13 @@ def _draw_state_timeline(draw, box, logs, t_max):
 def render_dashboard(result, out_png, grid=None, inflated=None, params=None,
                      start=None, goal=None):
     """把单次 run_mission 结果渲染为综合仪表盘 PNG，返回指标字典。"""
-    root = _FsPath(__file__).resolve().parent.parent
-    if params is None:
-        params = json.loads((root / "config" / "station_params.json").read_text(encoding="utf-8-sig"))
-    if grid is None:
-        grid = station_map.load_map()
-    if inflated is None:
-        inflated = station_map.inflate_map(params["inflation_radius_cells"])
+    _g, _inf, _p, _s, _goal_default = _r2_defaults()
+    params = params if params is not None else _p
+    grid = grid if grid is not None else _g
+    inflated = inflated if inflated is not None else map_inflate(
+        grid, params["inflation_radius_cells"])
     if start is None or goal is None:
-        start, goal = station_map.start_goal()
+        start, goal = _s, _goal_default
 
     res = params["resolution_m"]
     track = result.get("track") or []
@@ -270,7 +282,7 @@ def render_dashboard(result, out_png, grid=None, inflated=None, params=None,
     path = result.get("path") or []
     state = result.get("state", "UNKNOWN")
     goal_pose = cell_to_pose(goal, res)
-    goal_theta = 0.0  # D4 冻结默认目标朝向
+    goal_theta = float(result.get("goal_theta_rad", 0.0))  # 兼容 D4 默认 0 与 R2 朝北 +π/2
 
     ts = [r["time_s"] for r in track]
     pos_err = [math.hypot(r["x_m"] - goal_pose.x_m, r["y_m"] - goal_pose.y_m) for r in track]
@@ -470,15 +482,13 @@ def render_dynamic_avoidance(result, out_png, grid=None, inflated=None, params=N
     """把带移动行人的 run_mission 结果渲染为动态避障综合图，返回指标字典。"""
     from .pedestrian_avoidance import AvoidanceConfig
 
-    root = _FsPath(__file__).resolve().parent.parent
-    if params is None:
-        params = json.loads((root / "config" / "station_params.json").read_text(encoding="utf-8-sig"))
-    if grid is None:
-        grid = station_map.load_map()
-    if inflated is None:
-        inflated = station_map.inflate_map(params["inflation_radius_cells"])
+    _g, _inf, _p, _s, _goal_default = _r2_defaults()
+    params = params if params is not None else _p
+    grid = grid if grid is not None else _g
+    inflated = inflated if inflated is not None else map_inflate(
+        grid, params["inflation_radius_cells"])
     if start is None or goal is None:
-        start, goal = station_map.start_goal()
+        start, goal = _s, _goal_default
     cfg = config or AvoidanceConfig()
     avoidance = result.get("avoidance") or {}
     stats = avoidance.get("stats", {})
@@ -557,16 +567,15 @@ def render_dynamic_avoidance(result, out_png, grid=None, inflated=None, params=N
 
 def render_random_targets(out_png, count=4, seed=20261225, params=None):
     """固定种子随机目标跟踪可视化：2×2 小地图 + 误差汇总，验证 T2 多目标精度。"""
-    root = _FsPath(__file__).resolve().parent.parent
-    if params is None:
-        params = json.loads((root / "config" / "station_params.json").read_text(encoding="utf-8-sig"))
+    _g, _inf, _p, _s, _ = _r2_defaults()
+    params = params if params is not None else _p
     res = params["resolution_m"]
     dt = params["dt_s"]
     max_v = params["max_linear_speed_mps"]
     max_omega = params["max_angular_speed_radps"]
-    grid = station_map.load_map()
-    inflated = station_map.inflate_map(params["inflation_radius_cells"])
-    start, _ = station_map.start_goal()
+    grid = _g
+    inflated = map_inflate(grid, params["inflation_radius_cells"])
+    start = _s
     H, W = len(inflated), len(inflated[0])
     rng = random.Random(seed)
     candidates = [(x, y) for y in range(H) for x in range(W)
@@ -665,198 +674,6 @@ def _draw_mini_map(draw, box, grid, inflated, start, goal, path, traj, title, su
 
 
 _STATE_COLORS["ARM_DEPLOY"] = (234, 124, 45)  # AGV-A03 展开作业安全门控
-
-
-def render_a03_result(result, out_png, grid=None, inflated=None, params=None,
-                      start=None, goal=None, spec=None, cfg=None):
-    """AGV-A03 综合可视化：50×40 场景 + 四轮麦克纳姆 + 展开作业安全门控 + 动态避障。"""
-    from modules.controller_a03 import (
-        A03_SPEC, A03_GOAL_THETA_RAD, a03_validation_grid, a03_params,
-        a03_avoidance_config, deploy_zone_samples, track_result_to_mecanum,
-    )
-
-    spec = spec or A03_SPEC
-    params = params or a03_params(spec)
-    grid = grid or a03_validation_grid(spec)
-    inflated = inflated if inflated is not None else grid
-    start = start or spec.start_cell
-    goal = goal or spec.goal_cell
-    cfg = cfg or a03_avoidance_config(spec)
-    track = result["track"]
-    logs = result["logs"]
-    avoidance = result.get("avoidance", {})
-    stats = avoidance.get("stats", {})
-    deploy = result.get("deploy_check", {})
-    res = params["resolution_m"]
-
-    W, H = 1800, 1220
-    img = Image.new("RGB", (W, H), _BG)
-    draw = ImageDraw.Draw(img)
-
-    def _legend(box, series, unit=""):
-        """在卡片标题行右侧绘制紧凑图例，避免被绘图区白底覆盖。"""
-        cx, cy, cw, _ = box
-        items = [f"● {name} {vals[-1]:.3f}{unit}" for name, _, vals in series]
-        total = sum(draw.textlength(s, font=_font(11, True)) + 12 for s in items)
-        lx = cx + cw - 16 - total
-        for (_, color, _), label in zip(series, items):
-            _text(draw, (lx, cy + 15), label, 11, color, True)
-            lx += draw.textlength(label, font=_font(11, True)) + 12
-    draw.rectangle([0, 0, W, 88], fill=(30, 58, 95))
-    _text(draw, (28, 15), "AGV-A03 现代改型 · 全向底盘控制与展开作业安全门控", 27, _CARD, True)
-    _text(draw, (28, 55),
-          "成员A 50×40 / 0.20 m/格 / R=2（0.40 m）· 四轮麦克纳姆 · 满载33 kg · 加速度≤0.30 m/s²",
-          13, (203, 213, 225))
-    _text(draw, (W - 28, 34), "C 控制模块 · 可复现验证", 14, (203, 213, 225), anchor="rm")
-
-    last = track[-1] if track else {"x_m": 0.0, "y_m": 0.0, "theta_rad": 0.0}
-    goal_pose = cell_to_pose(goal, res)
-    pos_err = math.hypot(last["x_m"] - goal_pose.x_m, last["y_m"] - goal_pose.y_m)
-    head_err = math.degrees(abs(_wrap_angle(last["theta_rad"] - A03_GOAL_THETA_RAD)))
-    collisions = sum(1 for row in track if row["collision"])
-    ok = (result["state"] == "DONE" and collisions == 0 and pos_err <= 0.10
-          and head_err <= 5.0 and bool(deploy.get("safe")))
-
-    cards = [
-        ("任务终态", result["state"], "DONE 达标", _TOL if ok else _ERR_POS),
-        ("到位精度", f"{pos_err:.4f} m / {head_err:.2f}°", "≤0.10 m / ≤5°", _TRACK),
-        ("动态碰撞", str(collisions), "行人 + 静态均 0", _TOL if collisions == 0 else _ERR_POS),
-        ("最小行人距", f"{stats.get('min_pedestrian_distance_m', '-')} m",
-         f"停等 {stats.get('wait_time_s', 0):.2f}s · 重规划 {stats.get('replan_count', 0)} 次", _OMEGA),
-        ("展开作业门控", "允许展开" if deploy.get("safe") else "禁止/SAFE_STOP",
-         "停稳 + 作业区前方无人", _VEL if deploy.get("safe") else _ERR_POS),
-        ("满载与加速度", "33 kg · 0.30 m/s²", "轮距0.35 / 轴距0.37 m", _PATH),
-    ]
-    card_w = (W - 40 - 5 * 12) // 6
-    for i, (label, value, sub, color) in enumerate(cards):
-        cx = 20 + i * (card_w + 12)
-        draw.rounded_rectangle([cx, 102, cx + card_w, 212], radius=10, fill=_CARD,
-                               outline=_BORDER, width=1)
-        draw.rectangle([cx, 102, cx + card_w, 107], fill=color)
-        _text(draw, (cx + 14, 116), label, 12, _SUB, True)
-        _text(draw, (cx + 14, 140), value, 18, color, True)
-        _text(draw, (cx + 14, 180), sub, 11, _SUB)
-
-    # ① 地图 + 路径 + 轨迹 + 行人 + 展开作业区
-    x, y, w, h = _panel(draw, (20, 226, 900, 620),
-                        "① 50×40 场景 · 行驶圆与展开作业包络",
-                        "橙=规划路径  蓝=实际轨迹  紫=行人  橙框=展开作业区")
-    gh, gw = len(grid), len(grid[0])
-    cell = max(8, min((w - 16) // gw, (h - 44) // gh))
-    ox = x + (w - cell * gw) // 2
-    oy = y + (h - 40 - cell * gh) // 2
-
-    def pc(gx, gy):
-        return ox + (gx + 0.5) * cell, oy + (gh - 1 - gy + 0.5) * cell
-
-    def pm(x_m, y_m):
-        return ox + (x_m / res) * cell, oy + (gh - y_m / res) * cell
-
-    for gy in range(gh):
-        for gx in range(gw):
-            x0, y0 = ox + gx * cell, oy + (gh - 1 - gy) * cell
-            color = _OBSTACLE if grid[gy][gx] else (_INFLATE if inflated[gy][gx] else _FREE)
-            draw.rectangle([x0, y0, x0 + cell - 1, y0 + cell - 1], fill=color)
-    path = result.get("path", [])
-    if len(path) >= 2:
-        pts = [pc(*c) for c in path]
-        draw.line(pts, fill=_PATH, width=2)
-    if len(track) >= 2:
-        pts = [pm(row["x_m"], row["y_m"]) for row in track]
-        draw.line(pts, fill=_TRACK, width=3)
-    for history in avoidance.get("pedestrian_tracks", []):
-        if len(history) >= 2:
-            pts = [pm(row["x_m"], row["y_m"]) for row in history]
-            draw.line(pts, fill=_OMEGA, width=2)
-        if history:
-            px, py = pm(history[-1]["x_m"], history[-1]["y_m"])
-            draw.ellipse([px - 5, py - 5, px + 5, py + 5], fill=_OMEGA, outline=_CARD, width=1)
-    # 终点展开作业区（前伸 357 mm，宽 418 mm）与行驶安全圆（0.40 m）
-    zone = deploy_zone_samples(goal_pose, spec, A03_GOAL_THETA_RAD)
-    zx0, zy0 = pm(min(p[0] for p in zone), max(p[1] for p in zone))
-    zx1, zy1 = pm(max(p[0] for p in zone), min(p[1] for p in zone))
-    draw.rectangle([zx0, zy0, zx1, zy1], fill=(254, 215, 170), outline=_PATH, width=2)
-    gx0, gy0 = pc(*start)
-    draw.ellipse([gx0 - 7, gy0 - 7, gx0 + 7, gy0 + 7], fill=_TRACK, outline=_CARD, width=2)
-    _text(draw, (gx0, gy0 - 14), "S", 13, _TRACK, True, anchor="mb")
-    gx1, gy1 = pc(*goal)
-    draw.ellipse([gx1 - 7, gy1 - 7, gx1 + 7, gy1 + 7], fill=_TOL, outline=_CARD, width=2)
-    _text(draw, (gx1, gy1 - 14), "G", 13, _TOL, True, anchor="mb")
-    r_px = (spec.design_radius_m / res) * cell
-    draw.ellipse([gx1 - r_px, gy1 - r_px, gx1 + r_px, gy1 + r_px],
-                 outline=_PATH, width=1)
-    _text(draw, (x + 16, y + h - 26),
-          f"原始障碍={sum(map(sum, grid))} 格  R={spec.inflation_radius_cells} 格（{spec.design_radius_m} m）"
-          f"  A* 路径={len(path)} 点  展开前伸={spec.deploy_forward_ext_m * 1000:.0f} mm",
-          11, _SUB)
-
-    ts = [row["time_s"] for row in track]
-    # ② 四轮麦克纳姆轮速
-    wheel_names = ("FL", "FR", "RL", "RR")
-    wheel_colors = (_TRACK, _WHEEL_R, _VEL, _OMEGA)
-    wheel_vals = {k: [] for k in wheel_names}
-    for row in track:
-        wv = track_result_to_mecanum(row["v_mps"], row["omega_radps"], spec)
-        for k in wheel_names:
-            wheel_vals[k].append(wv[k])
-    vmax = max(0.6, max(abs(v) for vals in wheel_vals.values() for v in vals) * 1.15)
-    wheel_series = [(k, c, wheel_vals[k]) for k, c in zip(wheel_names, wheel_colors)]
-    _draw_series_panel(
-        draw, (936, 226, 844, 300), "② 四轮麦克纳姆轮速（m/s）",
-        "由冻结 Velocity(v, ω) 映射到 FL/FR/RL/RR",
-        ts, wheel_series, -vmax, vmax, y_fmt="{:.2f}", unit="",
-    )
-    _legend((936, 226, 844, 300), wheel_series)
-
-    # ③ 线速度与加速度限幅（5 拍滑动平均，消除限幅振荡锯齿）
-    v_vals = [row["v_mps"] for row in track]
-    raw_acc = [0.0] + [abs((b["v_mps"] - a["v_mps"]) / max(b["time_s"] - a["time_s"], 1e-6))
-                       for a, b in zip(track, track[1:])]
-    acc_vals = [sum(raw_acc[max(0, i - 4):i + 1]) / len(raw_acc[max(0, i - 4):i + 1])
-                for i in range(len(raw_acc))]
-    series_va = [("v", _VEL, v_vals), ("|a|", _ERR_POS, acc_vals)]
-    _draw_series_panel(
-        draw, (936, 540, 844, 306), "③ 线速度(m/s)与|加速度|(m/s²)",
-        "满载 33 kg · 加速度限幅 0.30 m/s²",
-        ts, series_va, 0.0, max(0.65, spec.max_service_speed_mps * 1.3),
-        tol=spec.design_accel_mps2, tol_label="0.30 上限",
-        y_fmt="{:.2f}", unit="",
-    )
-    _legend((936, 540, 844, 306), series_va)
-
-    # ④ 最小行人距离
-    steps = avoidance.get("steps", [])
-    dts = [row["time_s"] for row in steps]
-    dvals = [row["min_ped_distance_m"] for row in steps
-             if isinstance(row.get("min_ped_distance_m"), (int, float))]
-    if len(dts) != len(dvals):
-        dts = [row["time_s"] for row in steps
-               if isinstance(row.get("min_ped_distance_m"), (int, float))]
-    safe_limit = spec.design_radius_m + 0.12 + cfg.safety_margin_m
-    dist_series = [("最小距离", _ERR_POS, dvals)]
-    _draw_series_panel(
-        draw, (20, 860, 880, 300), "④ AGV—行人最小距离（行驶圆 0.40 m）",
-        f"安全阈值 {safe_limit:.2f} m · 接触 {spec.design_radius_m + 0.12:.2f} m",
-        dts, dist_series,
-        0.0, max(1.2, safe_limit * 1.8), tol=safe_limit, inner=spec.design_radius_m + 0.12,
-        y_fmt="{:.2f}", unit=" m", tol_label="安全线", inner_label="接触线",
-    )
-    _legend((20, 860, 880, 300), dist_series, unit=" m")
-    _draw_state_timeline(draw, (916, 860, 864, 300), logs, max(ts[-1], 1e-6) if ts else 1.0)
-    _text(draw, (20, 1180),
-          "依据：成员A《AGV-A03结构与机构设计说明》§3.2/§4.4/§5.2/§7.6；"
-          "展开门控为软件演示层约束，无机械互锁，不得视作安全认证。图源：outputs/a03_mission.json",
-          11, _SUB)
-
-    img.save(out_png)
-    return {
-        "state": result["state"], "steps": len(track), "path_len": len(path),
-        "collisions": collisions, "elapsed_s": ts[-1] if ts else 0.0,
-        "position_error_m": pos_err, "heading_error_deg": head_err,
-        "deploy_safe": bool(deploy.get("safe")),
-        "min_ped_distance_m": stats.get("min_pedestrian_distance_m"),
-        "ok": ok, "image": str(out_png),
-    }
 
 
 def render_a03_r2_result(result, out_png, grid=None, inflated=None, params=None,
@@ -1077,6 +894,117 @@ def render_a03_r2_result(result, out_png, grid=None, inflated=None, params=None,
     }
 
 
+def render_r2_perception(result, out_png, spec=None):
+    """AGV-A03-R2 地标位姿闭环与 LiDAR 扇区感知可视化。"""
+    from modules.controller_r2_perception import R2PerceptionSpec
+
+    spec = spec or R2PerceptionSpec()
+    r2 = result.get("a03_r2", {})
+    perc = r2.get("perception", {})
+    lm = perc.get("landmark_closed_loop", {})
+    ld = perc.get("lidar_scan", {})
+    samples = [s for s in lm.get("samples", []) if s.get("ok")]
+    W, H = 1800, 960
+    img = Image.new("RGB", (W, H), _BG)
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([0, 0, W, 88], fill=(30, 58, 95))
+    _text(draw, (28, 15), "AGV-A03-R2 感知闭环 · 下视地标位姿伺服 + LiDAR 扇区观测", 27, _CARD, True)
+    _text(draw, (28, 55),
+          "下视相机 (0.595, 0.320, 0.0) m 读 LMK- · solvePnP 位姿闭环 · "
+          "LiDAR (0.380, 0.548, -0.230) m 低于货台 70 mm · 冻结接口未改动",
+          13, (203, 213, 225))
+    _text(draw, (W - 28, 34), "C 陈席熠 · AGV-A03-R2 最新落地模型", 14, (203, 213, 225), anchor="rm")
+
+    # ① 地标位姿误差逐帧收敛
+    x, y, w, h = _panel(draw, (20, 108, 860, 500),
+                        "① 下视地标 LMK-* 位姿闭环收敛",
+                        "红=伺服前  绿=伺服后  虚线=0.10 m 到位阈值")
+    if samples:
+        gx, gy, gw, gh = x + 40, y + 20, w - 60, h - 60
+        max_err = max(0.01, max(s["position_error_m"] for s in samples))
+        scale = gh * 0.82
+        draw.line([(gx, gy + gh - scale * 0.10 / max_err),
+                   (gx + gw, gy + gh - scale * 0.10 / max_err)],
+                  fill=_TOL, width=1)
+        for step in range(5):
+            yy = gy + gh - scale * step / 4
+            draw.line([(gx, yy), (gx + gw, yy)], fill=_GRID, width=1)
+            _text(draw, (gx - 8, yy), f"{max_err * step / 4:.4f}", 11, _SUB, anchor="rm")
+        for key, color in (("position_error_m", _ERR_POS), ("position_error_after_m", _VEL)):
+            pts = [(gx + gw * i / max(1, len(samples) - 1),
+                    gy + gh - scale * s[key] / max_err)
+                   for i, s in enumerate(samples)]
+            draw.line(pts, fill=color, width=2)
+        _text(draw, (gx, gy + gh + 8), "100 帧 B 扰动地标集（亮度/旋转/模糊/遮挡）", 11, _SUB)
+
+    # ② LiDAR 前向扇区
+    x, y, w, h = _panel(draw, (900, 108, 880, 500),
+                        "② 车头 LiDAR 前向扇区观测",
+                        f"FOV {ld.get('fov_deg', 180):.0f}° · {ld.get('ray_count', 0)} 射线 · 量程 {ld.get('max_range_m', 3.0):.1f} m")
+    cx, cy = x + w // 2, y + h - 55
+    radius = min(w // 2 - 70, h - 110)
+    max_range = ld.get("max_range_m") or 3.0
+    for frac in (0.25, 0.50, 0.75, 1.0):
+        r = radius * frac
+        draw.arc([cx - r, cy - r, cx + r, cy + r], 180, 360, fill=_GRID, width=1)
+        _text(draw, (cx + 6, cy - r), f"{max_range * frac:.1f}m", 10, _SUB)
+    for deg in (-90, -45, 0, 45, 90):
+        rad = math.radians(deg)
+        ex, ey = cx + radius * math.sin(rad), cy - radius * math.cos(rad)
+        draw.line([(cx, cy), (ex, ey)], fill=_GRID, width=1)
+    for ray in ld.get("rays", []):
+        rad = math.radians(ray["angle_deg"])
+        dist = min(ray["range_m"], max_range)
+        rr = radius * dist / max_range
+        ex, ey = cx + rr * math.sin(rad), cy - rr * math.cos(rad)
+        color = _ERR_POS if ray["hit"] == "pedestrian" else (
+            _OBSTACLE if ray["hit"] == "wall" else _INFLATE)
+        draw.line([(cx, cy), (ex, ey)], fill=color, width=2)
+        if ray["hit"] != "none":
+            draw.ellipse([ex - 3, ey - 3, ex + 3, ey + 3], fill=color)
+    draw.ellipse([cx - 6, cy - 6, cx + 6, cy + 6], fill=_TRACK)
+    _text(draw, (cx, cy + 14), "R2 车头 LiDAR", 11, _SUB, anchor="mt")
+
+    # ③ 关键指标卡
+    cards = [
+        ("地标解码率", f"{lm.get('decode_ok', 0)}/{lm.get('frames', 0)}",
+         f"{lm.get('decode_rate', 0) * 100:.1f}% · 98/100 D6 口径"),
+        ("位姿有效率", f"{lm.get('pose_valid', 0)}/{lm.get('frames', 0)}",
+         f"最大角度误差 {lm.get('max_ang_err_deg', 0):.3f}°"),
+        ("伺服收敛", f"{lm.get('max_pos_err_m', 0):.4f} → {lm.get('max_pos_err_after_m', 0):.4f} m",
+         f"角度 {lm.get('max_ang_err_deg', 0):.2f}° → {lm.get('max_ang_err_after_deg', 0):.2f}°"),
+        ("LiDAR 净空", "通过" if ld.get("lidar_clear") else "遮挡拒绝",
+         f"最小障碍距 {ld.get('min_obstacle_distance_m', '-')} m"),
+    ]
+    cw = (W - 40 - 3 * 16) // 4
+    for i, (title, value, sub) in enumerate(cards):
+        bx = 20 + i * (cw + 16)
+        draw.rounded_rectangle([bx, 628, bx + cw, 780], radius=10,
+                               fill=_CARD, outline=_BORDER, width=1)
+        _text(draw, (bx + 16, 644), title, 14, _SUB)
+        _text(draw, (bx + 16, 678), value, 24, _INK, True)
+        _text(draw, (bx + 16, 736), sub, 12, _SUB)
+
+    ok = (bool(lm.get("convergence_pass")) and bool(ld.get("lidar_clear"))
+          and bool(result.get("landmark_check", {}).get("ok"))
+          and bool(result.get("deploy_check", {}).get("lidar_clear")))
+    draw.rounded_rectangle([20, 800, W - 20, 930], radius=10,
+                           fill=_CARD, outline=_BORDER, width=1)
+    _text(draw, (40, 818), "闭环结论", 17, _INK, True)
+    _text(draw, (40, 852),
+          "下视地标 solvePnP 相对位姿按 R2 相机安装位映射到车体/世界坐标，形成 IDENTIFY 阶段位姿伺服门控；"
+          "LiDAR 前向扇区驱动 DRIVE 近距停等与 ARM_DEPLOY 净空门控，为 check_cargo_stow.lidar_clear 提供观测来源。",
+          13, _SUB)
+    _text(draw, (40, 892),
+          "判定：地标伺服收敛 + LiDAR 净空通过 + 冻结接口未改动；"
+          "设计标称相机参数，实物标定与力控/碰撞求解仍为后续边界。图源：outputs/a03_r2_mission.json",
+          11, _SUB)
+    _text(draw, (W - 40, 818), "PASS" if ok else "FAIL", 22,
+          _TOL if ok else _ERR_POS, True, anchor="ra")
+    img.save(out_png)
+    return {"ok": ok, "image": str(out_png), "landmark": lm, "lidar": ld}
+
+
 if __name__ == "__main__":
     """PyCharm 直接右键运行：读取/生成最新任务证据并输出两张中文可视化图。"""
     root = _FsPath(__file__).resolve().parent.parent
@@ -1086,12 +1014,12 @@ if __name__ == "__main__":
         result = json.loads(mission_file.read_text(encoding="utf-8"))
         source = "outputs/mission.json（最新端到端结果）"
     else:
-        params = json.loads((root / "config" / "station_params.json").read_text(encoding="utf-8-sig"))
-        grid = station_map.load_map()
-        start, goal = station_map.start_goal()
+        from modules.controller_a03_r2 import A03R2_SPEC
+        grid, _, params, start, goal = _r2_defaults()
         result = run_mission(grid, start, goal,
-                             str(root / "data" / "qr_dataset" / "base.png"), params)
-        source = "现场运行 run_mission()"
+                             str(root / "data" / "qr_dataset" / "base.png"), params,
+                             goal_theta_rad=A03R2_SPEC.goal_theta_rad)
+        source = "现场运行 AGV-A03-R2 run_mission()"
     dash = render_dashboard(result, out_dir / "controller_result_dashboard.png")
     print(f"数据源：{source}")
     print(f"综合仪表盘：{dash['image']}")
@@ -1117,16 +1045,6 @@ if __name__ == "__main__":
           f"判定={'PASS' if dyn['ok'] else 'FAIL'}")
     assert dyn["ok"], "移动行人动态避障未达标"
 
-    # AGV-A03 结构改型图：全向底盘 + 展开作业安全门控 + 动态避障
-    from modules.controller_a03_mission import run_a03_mission
-    a03_res, a03 = run_a03_mission()
-    a03_stats = a03_res["avoidance"]["stats"]
-    print(f"A03 结构改型图：{a03['image']}")
-    print(f"状态={a03['state']} 碰撞={a03['collisions']} 最小行人距={a03_stats['min_pedestrian_distance_m']} m "
-          f"停等={a03_stats['wait_time_s']:.2f}s 重规划={a03_stats['replan_count']} 次 "
-          f"展开门控={a03_res['deploy_check']['reason']} 判定={'PASS' if a03['ok'] else 'FAIL'}")
-    assert a03["ok"], "AGV-A03 全向底盘与展开门控未达标"
-
     # AGV-A03-R2 改装方案图：官方地图 + 位置/航向收敛 + 载货姿态门控
     from modules.controller_a03_r2_mission import run_a03_r2_mission
     r2_res, r2 = run_a03_r2_mission()
@@ -1136,3 +1054,14 @@ if __name__ == "__main__":
           f"停等={r2_stats['wait_time_s']:.2f}s 重规划={r2_stats['replan_count']} 次 "
           f"载货门控={r2_res['cargo_stow_check']['reason']} 判定={'PASS' if r2['ok'] else 'FAIL'}")
     assert r2["ok"], "AGV-A03-R2 载货姿态与收敛验证未达标"
+
+    # AGV-A03-R2 感知闭环图：下视地标位姿伺服 + LiDAR 前向扇区
+    perc = render_r2_perception(r2_res, out_dir / "controller_r2_perception.png")
+    lm_sum = perc["landmark"]
+    ld_sum = perc["lidar"]
+    print(f"R2 感知闭环图：{perc['image']}")
+    print(f"地标 {lm_sum['decode_ok']}/{lm_sum['frames']} 解码，"
+          f"伺服前/后最大位置误差 {lm_sum['max_pos_err_m']} / {lm_sum['max_pos_err_after_m']} m；"
+          f"LiDAR 净空={ld_sum['lidar_clear']} 最小障碍距={ld_sum['min_obstacle_distance_m']} m "
+          f"判定={'PASS' if perc['ok'] else 'FAIL'}")
+    assert perc["ok"], "AGV-A03-R2 地标闭环或 LiDAR 净空未达标"

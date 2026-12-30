@@ -42,6 +42,10 @@ try:
     from .d_a03_planning import START, GOAL, load_world_map
     from .d_visual_gate import make_delivery_validator
     from .pedestrian_avoidance import Pedestrian
+    from .controller_r2_perception import (
+        LandmarkServo, R2Lidar, make_landmark_servo_callback,
+        make_lidar_feedback_callback, perception_audit,
+    )
     from .simulation import run_mission
     from .controller_visualization import render_a03_r2_result
 except ImportError:  # PyCharm 直接右键运行时无父包，回退为绝对导入
@@ -64,6 +68,10 @@ except ImportError:  # PyCharm 直接右键运行时无父包，回退为绝对�
     from modules.d_a03_planning import START, GOAL, load_world_map
     from modules.d_visual_gate import make_delivery_validator
     from modules.pedestrian_avoidance import Pedestrian
+    from modules.controller_r2_perception import (
+        LandmarkServo, R2Lidar, make_landmark_servo_callback,
+        make_lidar_feedback_callback, perception_audit,
+    )
     from modules.simulation import run_mission
     from modules.controller_visualization import render_a03_r2_result
 
@@ -97,9 +105,27 @@ def run_a03_r2_mission(pedestrians=None, config=None, out_dir=None,
     deploy_checker = partial(check_deploy_safety, spec=A03_SPEC,
                              goal_theta_rad=spec.goal_theta_rad)
 
+    # A03-R2 感知闭环：下视地标 LMK-* 位姿伺服 + 车头 LiDAR 前向扇区观测
+    landmark_img = root / "data" / "qr_dataset_pose" / "frame_013_rotation_0.png"
+    if not landmark_img.is_file():
+        raise FileNotFoundError(f"未找到 R2 地标帧：{landmark_img}")
+    servo = LandmarkServo()
+    landmark_servo = make_landmark_servo_callback(str(landmark_img), servo=servo)
+    lidar = R2Lidar()
+    lidar_state = {"clear": True}
+
+    def lidar_feedback(pose, ped_poses):
+        frame = lidar.scan(grid, pose, ped_poses, inflated=inflated, res=spec.resolution_m)
+        ok, reason, dist = lidar.clearance_gate(frame)
+        lidar_state["clear"] = bool(ok)
+        detail = {k: v for k, v in frame.items() if k != "obstacle_grid"}
+        detail["min_distance_m"] = dist
+        return ok, reason, detail
+
     def cargo_stow_checker(v_mps, accel_mps2):
         return check_cargo_stow(
-            CargoStowState(speed_mps=v_mps, accel_mps2=accel_mps2), spec)
+            CargoStowState(speed_mps=v_mps, accel_mps2=accel_mps2,
+                           lidar_clear=lidar_state["clear"]), spec)
 
     # ARM_DEPLOY 阶段按 A 的 81 帧逐帧下发关节角与夹爪开口，事件门控通过才放行 DROP
     pickplace_layer = (pickplace_plan().get("default_layer") or "L3").upper()
@@ -121,6 +147,8 @@ def run_a03_r2_mission(pedestrians=None, config=None, out_dir=None,
         motion_validator=partial(r2_motion_guard, dt_s=spec.dt_s, spec=spec),
         cargo_stow_checker=cargo_stow_checker,
         pickplace_executor=pickplace_executor,
+        landmark_servo=landmark_servo,
+        lidar_feedback=lidar_feedback,
     )
     pp_audit = pickplace_audit(spec)
     result["a03_r2"] = {
@@ -156,6 +184,8 @@ def run_a03_r2_mission(pedestrians=None, config=None, out_dir=None,
             "layer_clearance_audit": layer_clearance_audit(spec=spec),
         },
         "qr_category_policy": "A 已将 8 点 STN- 统一为 AGV-BIN-001..008，R2 启用 expected_category='cargo'",
+        "perception": perception_audit(servo.closed_loop_audit(), result.get("lidar_check")),
+        "landmark_check": result.get("landmark_check"),
         "compare": [
             {"item": a, "a03_r": b, "a03_r2": c, "reason": d}
             for a, b, c, d in r2_compare_table(spec)
@@ -200,6 +230,12 @@ if __name__ == "__main__":
           f"耗时={stats['total_time_s']:.2f}s  碰撞={stats['total_collisions']}")
     print(f"最小行人距={stats['min_pedestrian_distance_m']} m  "
           f"安全停等={stats['wait_time_s']:.2f}s  局部重规划={stats['replan_count']} 次")
+    perc = result["a03_r2"]["perception"]["landmark_closed_loop"]
+    print(f"地标闭环：{perc['decode_ok']}/{perc['frames']} 解码，{perc['pose_valid']} 帧位姿有效，"
+          f"伺服前/后最大位置误差 {perc['max_pos_err_m']} / {perc['max_pos_err_after_m']} m")
+    print(f"LiDAR 扇区：{result['a03_r2']['perception']['lidar_scan']['ray_count']} 条射线，"
+          f"净空={result['a03_r2']['perception']['lidar_scan']['lidar_clear']}，"
+          f"最小障碍距={result['a03_r2']['perception']['lidar_scan']['min_obstacle_distance_m']} m")
     print(f"载货姿态门控：ok={stow['ok']}  {stow['reason']}")
     print(f"展开门控：safe={deploy['safe']}  {deploy['reason']}")
     print(f"终点位置误差={pos_err:.4f} m（≤0.10）  航向误差={head_err:.3f}°（≤5°）")
@@ -209,6 +245,9 @@ if __name__ == "__main__":
     assert stats["total_collisions"] == 0, "A03-R2 动态避障出现碰撞"
     assert stow["ok"], "A03-R2 载货姿态门控未通过"
     assert deploy["safe"], "A03-R2 展开作业安全门控未通过"
+    assert result["landmark_check"]["ok"], "A03-R2 地标位姿闭环未通过"
+    assert deploy["lidar_clear"], "A03-R2 LiDAR 净空门控未通过"
+    assert perc["convergence_pass"], "A03-R2 地标伺服未收敛"
     pp_exec = result.get("pickplace_execution") or {}
     assert deploy.get("pickplace_ok") and pp_exec.get("executed_frames") == A03R2_SPEC.pickplace_frame_count, \
         "A03-R2 取放闭环逐帧执行或门控未通过"

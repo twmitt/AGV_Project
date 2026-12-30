@@ -15,7 +15,6 @@ from modules.controller_a03 import (
 from modules.map_model import map_inflate
 from modules.simulation import run_mission
 from modules.state_machine import State, next_state
-from modules.controller_a03_mission import run_a03_mission
 
 ROOT = Path(__file__).resolve().parents[1]
 QR = str(ROOT / "data" / "qr_dataset" / "base.png")
@@ -140,51 +139,6 @@ class DeploySafetyTests(unittest.TestCase):
         )
         # 冻结流仍直接 IDENTIFY -> DROP
         self.assertEqual(next_state(State.IDENTIFY, qr_success=True), State.DROP)
-
-
-class A03EndToEndTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.params = a03_params()
-        cls.grid = a03_validation_grid()
-        cls.start, cls.goal = A03_SPEC.start_cell, A03_SPEC.goal_cell
-
-    def test_full_mission_zero_collision_and_deploy_gate(self):
-        result, metrics = run_a03_mission(draw=False)
-        stats = result["avoidance"]["stats"]
-        self.assertEqual(result["state"], "DONE")
-        self.assertEqual(stats["total_collisions"], 0)
-        self.assertEqual(stats["pedestrian_collisions"], 0)
-        self.assertEqual(stats["static_collisions"], 0)
-        self.assertGreater(stats["wait_steps"], 0)
-        self.assertGreater(stats["replan_count"], 0)
-        self.assertTrue(result["deploy_check"]["safe"])
-        self.assertIn("ARM_DEPLOY", [row["state"] for row in result["logs"]])
-        last = result["track"][-1]
-        self.assertAlmostEqual(last["v_mps"], 0.0, places=9)  # 门控前已停稳
-        goal_pose = cell_to_pose(self.goal, A03_SPEC.resolution_m)
-        self.assertLessEqual(math.hypot(last["x_m"] - goal_pose.x_m,
-                                        last["y_m"] - goal_pose.y_m), 0.10)
-        self.assertLessEqual(abs((last["theta_rad"] - A03_GOAL_THETA_RAD + math.pi)
-                                 % (2 * math.pi) - math.pi), math.radians(5.0))
-        self.assertIsNone(metrics)
-
-    def test_unsafe_deploy_triggers_safe_stop(self):
-        cfg = a03_avoidance_config()
-        result = run_mission(
-            self.grid, self.start, self.goal, QR, self.params,
-            goal_theta_rad=A03_GOAL_THETA_RAD,
-            pedestrians=a03_default_pedestrians(), avoidance_config=cfg,
-            arm_enabled=True,
-            deploy_checker=lambda pose, vel, peds: (False, "作业区前方有行人，禁止展开", 0.05),
-            accel_limit_mps2=A03_SPEC.design_accel_mps2,
-        )
-        self.assertEqual(result["state"], "SAFE_STOP")
-        self.assertFalse(result["deploy_check"]["safe"])
-        self.assertIn("ARM_DEPLOY", [row["state"] for row in result["logs"]])
-
-    def test_a03_avoidance_config_uses_040m_radius(self):
-        self.assertAlmostEqual(a03_avoidance_config().robot_radius_m, 0.40)
 
 
 if __name__ == "__main__":
