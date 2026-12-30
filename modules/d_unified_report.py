@@ -79,6 +79,30 @@ def track_mask_rows(track, inflated, grid, res, radius):
     return rows
 
 
+def _pickplace_brief(pickplace):
+    """把 C 的 arm_pickplace 动作链（约 10 KB）提炼为报告摘要，避免整块写入 summary。"""
+    if not pickplace:
+        return None
+    audit = pickplace.get("audit") or {}
+    gates = pickplace.get("gate_checks") or {}
+    return {
+        "source": audit.get("source"),
+        "consistent": bool(audit.get("consistent")),
+        "phases": len(pickplace.get("phases") or []),
+        "events": len(pickplace.get("events") or []),
+        "cargo_states": len(pickplace.get("cargo_state_machine") or []),
+        "waypoints": len(pickplace.get("waypoints") or []),
+        "layer_variants": len(pickplace.get("layer_variants") or {}),
+        "duration_s": audit.get("duration_s"),
+        "frame_count": audit.get("frame_count"),
+        "min_frame_reach_margin_mm": audit.get("min_frame_reach_margin_mm"),
+        "ik_fk_max_error_mm": audit.get("ik_fk_max_error_mm"),
+        "gate_checks": dict(gates),
+        "gate_all_pass": bool(gates) and all(gates.values()),
+        "boundary": audit.get("boundary"),
+    }
+
+
 def build_summary(result, evidence):
     """汇总规划、运动、视觉、机构与放行判定。"""
     path = result.get("path", [])
@@ -97,6 +121,7 @@ def build_summary(result, evidence):
     avoidance = result.get("avoidance") or {}
     av_stats = avoidance.get("stats") or {}
     r2_extra = result.get("a03_r2") or {}
+    pickplace_brief = _pickplace_brief(r2_extra.get("arm_pickplace"))
     has_r2 = bool(stow or avoidance or r2_extra)
     path_masks = evidence.get("path_masks", [])
     track_masks = evidence.get("track_masks", [])
@@ -144,6 +169,10 @@ def build_summary(result, evidence):
     if has_r2:
         checks["cargo_stow_gate"] = stow_ok
         checks["avoidance_no_collision"] = av_stats.get("total_collisions", 0) == 0
+        # 取放闭环是 C 本轮新增字段，仅在结果里存在时才补充核对项，旧结果不因此判 FAIL。
+        if pickplace_brief:
+            checks["pickplace_audit_consistent"] = pickplace_brief["consistent"]
+            checks["pickplace_gate_checks"] = pickplace_brief["gate_all_pass"]
     summary = {
         "state": result["state"],
         "reason": result.get("reason"),
@@ -225,7 +254,8 @@ def build_summary(result, evidence):
             "map_source": r2_extra.get("map_source"),
             "gripper_clearance": r2_extra.get("gripper_clearance"),
             "compare": r2_extra.get("compare"),
-            "scope": ("联调扩展：兼容 C 的 AGV-A03-R2 载货姿态门控与行人避障结果；"
+            "arm_pickplace": pickplace_brief,
+            "scope": ("联调扩展：兼容 C 的 AGV-A03-R2 载货姿态门控、行人避障与取放闭环动作链结果；"
                       "软件演示层约束，无机械互锁，不得视作安全认证"),
         }
     return summary
@@ -388,6 +418,21 @@ def _render_markdown(summary, files):
             lines.append(f"- 行人避障：总碰撞 {s.get('total_collisions')}，最小行人距 {s.get('min_pedestrian_distance_m')} m，停等 {s.get('wait_time_s')} s，局部重规划 {s.get('replan_count')} 次。")
         if r2.get("goal_theta_rad") is not None:
             lines.append(f"- 终点朝北（世界坐标）：`{r2['goal_theta_rad']}` rad；地图来源：`{r2.get('map_source')}`。")
+        if r2.get("arm_pickplace"):
+            ap = r2["arm_pickplace"]
+            lines += ["### R2 取放闭环（联调扩展）", ""]
+            lines.append(
+                f"- 动作链一致性：**{'PASS' if ap['consistent'] else 'FAIL'}**"
+                f"（来源 `{ap['source']}`）：{ap['phases']} 相位 / {ap['events']} 事件 / "
+                f"{ap['cargo_states']} 货箱状态 / {ap['waypoints']} 航点 / "
+                f"{ap['layer_variants']} 层变体，{ap['duration_s']} s / {ap['frame_count']} 帧。")
+            lines.append(
+                f"- 状态切换门控：`{ap['gate_checks']}` → "
+                f"**{'ALL PASS' if ap['gate_all_pass'] else 'FAIL'}**；"
+                f"最小帧可达裕量 {ap['min_frame_reach_margin_mm']} mm，"
+                f"IK/FK 最大误差 {ap['ik_fk_max_error_mm']} mm。")
+            lines.append(f"- 边界：{ap['boundary']}。")
+            lines.append("")
         lines += [f"- 范围：{r2['scope']}。", ""]
     lines += ["## 逐项核对", ""]
     for name, ok in checks.items():

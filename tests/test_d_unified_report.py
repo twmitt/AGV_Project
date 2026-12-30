@@ -94,10 +94,21 @@ class UnifiedReportTests(unittest.TestCase):
             self.assertGreater(r2["avoidance_stats"]["replan_count"], 0)
             self.assertTrue(summary["checks"]["cargo_stow_gate"])
             self.assertTrue(summary["checks"]["avoidance_no_collision"])
+            # C 本轮新增的 arm_pickplace 动作链以摘要形式纳入，不整块写入 summary。
+            ap = r2["arm_pickplace"]
+            self.assertTrue(ap["consistent"])
+            self.assertEqual((ap["phases"], ap["events"], ap["cargo_states"], ap["waypoints"]),
+                             (9, 6, 4, 10))
+            self.assertEqual(ap["layer_variants"], 6)
+            self.assertTrue(ap["gate_all_pass"])
+            self.assertTrue(summary["checks"]["pickplace_audit_consistent"])
+            self.assertTrue(summary["checks"]["pickplace_gate_checks"])
             md = (out / "report.md").read_text(encoding="utf-8")
             self.assertIn("A03-R2 载货姿态与行人避障（联调扩展）", md)
             self.assertIn("载货姿态门控", md)
             self.assertIn("行人避障", md)
+            self.assertIn("R2 取放闭环", md)
+            self.assertIn("状态切换门控", md)
 
 
 class MultiOrderTests(unittest.TestCase):
