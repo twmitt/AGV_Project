@@ -29,10 +29,12 @@ try:
         track_result_to_mecanum,
     )
     from .controller_a03_r2 import (
-        A03R2_SPEC, CargoStowState, camera_roles, check_cargo_stow, gripper_clearance,
-        r2_compare_table, r2_motion_guard, r2_params,
+        A03R2_SPEC, CargoStowState, arm_motion_timeline, camera_roles,
+        check_cargo_stow, gripper_clearance, inflation_audit, layer_angle_table,
+        layer_joint_angles, r2_compare_table, r2_motion_guard, r2_params,
     )
     from .d_a03_planning import START, GOAL, load_world_map
+    from .d_visual_gate import make_delivery_validator
     from .pedestrian_avoidance import Pedestrian
     from .simulation import run_mission
     from .controller_visualization import render_a03_r2_result
@@ -46,10 +48,12 @@ except ImportError:  # PyCharm 直接右键运行时无父包，回退为绝对�
         track_result_to_mecanum,
     )
     from modules.controller_a03_r2 import (
-        A03R2_SPEC, CargoStowState, camera_roles, check_cargo_stow, gripper_clearance,
-        r2_compare_table, r2_motion_guard, r2_params,
+        A03R2_SPEC, CargoStowState, arm_motion_timeline, camera_roles,
+        check_cargo_stow, gripper_clearance, inflation_audit, layer_angle_table,
+        layer_joint_angles, r2_compare_table, r2_motion_guard, r2_params,
     )
     from modules.d_a03_planning import START, GOAL, load_world_map
+    from modules.d_visual_gate import make_delivery_validator
     from modules.pedestrian_avoidance import Pedestrian
     from modules.simulation import run_mission
     from modules.controller_visualization import render_a03_r2_result
@@ -88,12 +92,17 @@ def run_a03_r2_mission(pedestrians=None, config=None, out_dir=None,
         return check_cargo_stow(
             CargoStowState(speed_mps=v_mps, accel_mps2=accel_mps2), spec)
 
+    # A 已将 8 个投递点 STN- 码统一为 AGV-BIN-001..008，启用 D 的 cargo 类别门控
+    qr_content = "AGV-BIN-001"
+    identify_validator = make_delivery_validator(qr_content, expected_category="cargo")
     result = run_mission(
         grid, start, goal, str(qr), params,
         goal_theta_rad=spec.goal_theta_rad,
+        expected_payload=qr_content,
         pedestrians=peds, avoidance_config=cfg,
         arm_enabled=True, deploy_checker=deploy_checker,
         accel_limit_mps2=spec.design_accel_mps2,
+        identify_validator=identify_validator,
         motion_validator=partial(r2_motion_guard, dt_s=spec.dt_s, spec=spec),
         cargo_stow_checker=cargo_stow_checker,
     )
@@ -101,12 +110,18 @@ def run_a03_r2_mission(pedestrians=None, config=None, out_dir=None,
         "goal_theta_rad": spec.goal_theta_rad,
         "map_source": "config/a03_map_raw.json（A 官方地图，经 d_a03_planning.load_world_map 翻转）",
         "model_source": "A_Cainiao_AGV/outputs/solidworks_r2/design_checks.json（A 已建模）",
+        "motion_source": "A_Cainiao_AGV/outputs/solidworks_r2/r2_layer_angles.json（4.0 s / 41 帧）",
+        "mechanical_source": "A_Cainiao_AGV/outputs/solidworks_r2/mechanical_check.json",
         "start_world": list(start), "goal_world": list(goal),
         "cargo_stow": result.get("cargo_stow_check"),
         "deploy_check": result.get("deploy_check"),
+        "visual_check": result.get("visual_check"),
         "gripper_clearance": gripper_clearance(spec),
         "camera_roles": camera_roles(spec),
-        "qr_category_policy": "三类码按 classify_qr；STN- 兼容口径暂不启用类别校验",
+        "inflation_audit": inflation_audit(grid, spec, start=start, goal=goal),
+        "arm_layer_table": layer_angle_table(),
+        "arm_motion_timeline": arm_motion_timeline(spec),
+        "qr_category_policy": "A 已将 8 点 STN- 统一为 AGV-BIN-001..008，R2 启用 expected_category='cargo'",
         "compare": [
             {"item": a, "a03_r": b, "a03_r2": c, "reason": d}
             for a, b, c, d in r2_compare_table(spec)
