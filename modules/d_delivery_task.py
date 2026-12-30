@@ -115,10 +115,11 @@ def run_delivery_task(cargo_image, arrival_image, config, report_dir=None):
         return stopped("target_qr_missing", cargo=cargo, height_m=height_m,
                        cargo_decode=cargo_qr, target_qr=target_qr)
     # 类别校验口径来自 B 的 D6 规范：投递目标只认货物码（cargo）。
-    # 接线做成配置驱动：config["expected_category"]="cargo" 时启用；默认 None
-    # 表示暂不启用，符合 B「等 A 把 STN- 投递点码统一后再接」的前置条件。
-    # 类别门控只落在 D 侧 A03 统一入口的包装函数里，不强加到共享 run_mission，
-    # 因此库内 8 点投递（STN- 码）与冻结接口 decode_qr 均不受影响。
+    # 接线做成配置驱动：现行演示/30 单配置均显式 expected_category="cargo"；
+    # A 已将库内 8 点投递码统一为 AGV-BIN-001~008，与三类码口径一致。
+    # 显式省略或置 None 时关闭类别门控（仅用于兼容旧配置与测试注入）；
+    # 类别门控只落在 D 侧 A03 统一入口的包装函数里，不改共享 run_mission
+    # 与 D4 冻结接口 decode_qr。
     expected_category = config.get("expected_category")
     arrival_qr = decode_qr(arrival_image)
     arrival_verify = verify_qr(arrival_image, target_qr,

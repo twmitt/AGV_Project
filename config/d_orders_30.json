@@ -4,7 +4,7 @@
   "seed": 20261229,
   "source_map": "config/a03_map_raw.json（50x40 格，0.20 m/格）",
   "excluded_codes_note": "目标码统一为货物码（cargo）；RACK-B3-L6 在现有 version=1 标准图下被 OpenCV 确定性漏检，仅作视觉漏检边界与异常注入素材，不作投递目标",
-  "_qr_category_source": "按 B 的 D6 规范，投递目标码为货物码 AGV-BIN-（cargo），到站目标码取各订单货物码本身；LMK- 定位、RACK- 货架对准均不作投递目标。expected_category 为本教学回归链路显式启用类别校验；A 已确认将库内 8 点 STN- 码统一改为 AGV-BIN-*（待上传），届时全链路启用。",
+  "_qr_category_source": "按 B 的 D6 规范，投递目标码为货物码 AGV-BIN-（cargo），到站目标码取各订单货物码本身；LMK- 定位、RACK- 货架对准均不作投递目标。expected_category 为本教学回归链路显式启用类别校验；A 已将库内 8 点投递码统一为 AGV-BIN-001~008（cargo，旧 STN- 码留 legacy_stn 追溯），8 点验证、30 单与演示链路全链路启用 cargo 门控。",
   "expected_category": "cargo",
   "start_cell_a03_image": [
     14,

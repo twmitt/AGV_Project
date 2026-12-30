@@ -1,13 +1,16 @@
 {
   "delivery_count": 8,
   "passed": 8,
+  "expected_category": "cargo",
   "wrong_qr_safe_stop": true,
+  "category_mismatch_safe_stop": true,
   "path_mask_points": 76,
   "track_mask_samples": 1366,
   "deliveries": [
     {
       "id": "D01",
       "qr": "AGV-BIN-001",
+      "category": "cargo",
       "layer": 1,
       "z_m": 0.25,
       "start": [
@@ -32,6 +35,7 @@
     {
       "id": "D02",
       "qr": "AGV-BIN-002",
+      "category": "cargo",
       "layer": 3,
       "z_m": 0.75,
       "start": [
@@ -56,6 +60,7 @@
     {
       "id": "D03",
       "qr": "AGV-BIN-003",
+      "category": "cargo",
       "layer": 2,
       "z_m": 0.5,
       "start": [
@@ -80,6 +85,7 @@
     {
       "id": "D04",
       "qr": "AGV-BIN-004",
+      "category": "cargo",
       "layer": 4,
       "z_m": 1.0,
       "start": [
@@ -104,6 +110,7 @@
     {
       "id": "D05",
       "qr": "AGV-BIN-005",
+      "category": "cargo",
       "layer": 1,
       "z_m": 0.25,
       "start": [
@@ -128,6 +135,7 @@
     {
       "id": "D06",
       "qr": "AGV-BIN-006",
+      "category": "cargo",
       "layer": 4,
       "z_m": 1.0,
       "start": [
@@ -152,6 +160,7 @@
     {
       "id": "D07",
       "qr": "AGV-BIN-007",
+      "category": "cargo",
       "layer": 2,
       "z_m": 0.5,
       "start": [
@@ -176,6 +185,7 @@
     {
       "id": "D08",
       "qr": "AGV-BIN-008",
+      "category": "cargo",
       "layer": 3,
       "z_m": 0.75,
       "start": [
@@ -198,5 +208,5 @@
       "passed": true
     }
   ],
-  "scope": "逐段导航与二维码编号核对；高度使用配置校验，未模拟机械机构或视觉位姿闭环。"
+  "scope": "逐段导航与二维码编号/类别（cargo）核对；高度使用配置校验，未模拟机械机构或视觉位姿闭环。"
 }

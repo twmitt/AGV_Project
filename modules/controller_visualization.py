@@ -886,7 +886,7 @@ def render_a03_r2_result(result, out_png, grid=None, inflated=None, params=None,
     draw.rectangle([0, 0, W, 88], fill=(30, 58, 95))
     _text(draw, (28, 15), "AGV-A03-R2 改装方案 · 低重心载货姿态与收敛验证", 27, _CARD, True)
     _text(draw, (28, 55),
-          "臂后移90 mm · 400×320 mm前甲板货台 · 260×220×160 mm货箱 · 夹爪开口380 mm · 双相机+LiDAR不计入",
+          "臂后移90 mm · 400×320货台 · 260×220×160货箱 · 夹爪380 mm · 下视595 mm · L1–L6层位角 · R=5格包络复核",
           13, (203, 213, 225))
     _text(draw, (W - 28, 34), "C 控制模块 · 对齐A的A03-R2 SolidWorks落地模型", 14, (203, 213, 225), anchor="rm")
 
@@ -1036,15 +1036,18 @@ def render_a03_r2_result(result, out_png, grid=None, inflated=None, params=None,
         _text(draw, (cols[2], ry), new[:44], 11, _INK)
         _text(draw, (cols[3], ry), why[:28], 11, _SUB)
     clr = stow.get("clearance", {})
+    audit = result.get("a03_r2", {}).get("inflation_audit", {})
     _text(draw, (36, 1378),
-          f"载货姿态门控：{stow.get('reason', '-')}  |  臂后移 {clr.get('arm_shift_x_m', -0.09)*1000:+.0f} mm，"
-          f"开口 {clr.get('gripper_opening_m', 0.38)*1000:.0f} mm（货箱余量 {clr.get('gripper_cargo_margin_m', 0.16)*1000:.0f} mm），"
-          f"LiDAR 低于货台底 {clr.get('lidar_clearance_below_platform_m', 0.07)*1000:.0f} mm，"
-          f"2相机+LiDAR不计入，行驶圆保守保持 {spec.design_radius_m} m",
+          f"载货门控：{stow.get('reason', '-')}  |  开口 {clr.get('gripper_opening_m', 0.38)*1000:.0f} mm，"
+          f"LiDAR 低于货台 {clr.get('lidar_clearance_below_platform_m', 0.07)*1000:.0f} mm，"
+          f"工程折算 {clr.get('engineering_mass_kg', 302.85):.2f} kg / STOW 倾覆下限 {clr.get('tipping_accel_stow_mps2', 4.561)} m/s²",
           11, _SUB)
     _text(draw, (36, 1396),
-          "双相机分工：腕部 WristCameraHead 读 AGV-BIN-/RACK-；车头下视 DownCamera(0.32 m) 读 LMK-；"
-          "STN- 投递点码按兼容口径暂不启用类别校验",
+          f"包络复核：A 要求 R={audit.get('required_radius_cells', 5)} 格({audit.get('required_radius_m', 1.0):.2f} m，"
+          f"STOW 半对角 {clr.get('stow_half_diagonal_m', 0.89478):.5f} m)，主线 R=2 基线"
+          f"{'可达但非保守' if audit.get('baseline_reachable') else '不可达'}；"
+          f"R=5 {'可达' if audit.get('required_reachable') else '不可达（需缩短后伸310 mm）'}；"
+          "双相机读 BIN/RACK+LMK，启用 cargo 类别门控，L1–L6 层位角按 4.0 s 动作链调用",
           11, _SUB)
 
     _text(draw, (20, 1416),
