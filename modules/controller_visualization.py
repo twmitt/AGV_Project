@@ -886,9 +886,9 @@ def render_a03_r2_result(result, out_png, grid=None, inflated=None, params=None,
     draw.rectangle([0, 0, W, 88], fill=(30, 58, 95))
     _text(draw, (28, 15), "AGV-A03-R2 改装方案 · 低重心载货姿态与收敛验证", 27, _CARD, True)
     _text(draw, (28, 55),
-          "货物平放内嵌货架板(260×220 mm) · 下挂爪255→185 mm · 臂收拢待命双爪张开 · 官方世界坐标地图",
+          "臂后移90 mm · 400×320 mm前甲板货台 · 260×220×160 mm货箱 · 夹爪开口380 mm · 双相机+LiDAR不计入",
           13, (203, 213, 225))
-    _text(draw, (W - 28, 34), "C 控制模块 · 方案示意，尚未重建三维模型", 14, (203, 213, 225), anchor="rm")
+    _text(draw, (W - 28, 34), "C 控制模块 · 对齐A的A03-R2 SolidWorks落地模型", 14, (203, 213, 225), anchor="rm")
 
     last = track[-1] if track else {"x_m": 0.0, "y_m": 0.0, "theta_rad": 0.0}
     goal_pose = cell_to_pose(goal, res)
@@ -905,7 +905,7 @@ def render_a03_r2_result(result, out_png, grid=None, inflated=None, params=None,
         ("最小行人距", f"{stats.get('min_pedestrian_distance_m', '-')} m",
          f"停等 {stats.get('wait_time_s', 0):.2f}s · 重规划 {stats.get('replan_count', 0)} 次", _OMEGA),
         ("载货姿态门控", "允许行驶" if stow.get("ok") else "禁止/SAFE_STOP",
-         "臂收拢 · 双爪张开 · 货物在槽", _VEL if stow.get("ok") else _ERR_POS),
+         "臂STOW · 双爪张开380 mm · 货在货台", _VEL if stow.get("ok") else _ERR_POS),
         ("展开作业门控", "允许展开" if deploy.get("safe") else "禁止/SAFE_STOP",
          "停稳 + 作业区前方无人", _VEL if deploy.get("safe") else _ERR_POS),
     ]
@@ -1021,8 +1021,8 @@ def render_a03_r2_result(result, out_png, grid=None, inflated=None, params=None,
 
     # ⑥ 改装对照清单 + 载货姿态门控结论
     _panel(draw, (20, 1174, 1760, 230),
-           "⑥ A03-R → A03-R2 改装对照与载货姿态门控",
-           "依据成员A改装方案图（方案示意，尚未重建三维模型）")
+           "⑥ A03-R → A03-R2 落地模型对照与载货姿态门控",
+           "依据成员A SolidWorks 模型 design_checks.json 与确认方案（臂后移90 mm/货台400×320 mm）")
     cols = [36, 175, 610, 1220]
     _text(draw, (cols[0], 1226), "改动项", 12, _INK, True)
     _text(draw, (cols[1], 1226), "现 A03-R", 12, _INK, True)
@@ -1036,11 +1036,15 @@ def render_a03_r2_result(result, out_png, grid=None, inflated=None, params=None,
         _text(draw, (cols[2], ry), new[:44], 11, _INK)
         _text(draw, (cols[3], ry), why[:28], 11, _SUB)
     clr = stow.get("clearance", {})
-    _text(draw, (36, 1382),
-          f"载货姿态门控：{stow.get('reason', '-')}  |  "
-          f"下挂爪 {clr.get('legacy_length_m', 0.255)*1000:.0f}→{clr.get('new_length_m', 0.185)*1000:.0f} mm，"
-          f"爪端 z={clr.get('legacy_tip_z_m', -0.06)*1000:+.0f}→{clr.get('new_tip_z_m', 0.01)*1000:+.0f} mm，"
-          f"改善 {clr.get('clearance_gain_m', 0.07)*1000:.0f} mm；行驶圆保守保持 {spec.design_radius_m} m",
+    _text(draw, (36, 1378),
+          f"载货姿态门控：{stow.get('reason', '-')}  |  臂后移 {clr.get('arm_shift_x_m', -0.09)*1000:+.0f} mm，"
+          f"开口 {clr.get('gripper_opening_m', 0.38)*1000:.0f} mm（货箱余量 {clr.get('gripper_cargo_margin_m', 0.16)*1000:.0f} mm），"
+          f"LiDAR 低于货台底 {clr.get('lidar_clearance_below_platform_m', 0.07)*1000:.0f} mm，"
+          f"2相机+LiDAR不计入，行驶圆保守保持 {spec.design_radius_m} m",
+          11, _SUB)
+    _text(draw, (36, 1396),
+          "双相机分工：腕部 WristCameraHead 读 AGV-BIN-/RACK-；车头下视 DownCamera(0.32 m) 读 LMK-；"
+          "STN- 投递点码按兼容口径暂不启用类别校验",
           11, _SUB)
 
     _text(draw, (20, 1416),

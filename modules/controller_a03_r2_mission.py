@@ -1,11 +1,13 @@
-"""C 控制模块：AGV-A03-R2 改装方案端到端验证入口（PyCharm 右键直接运行）。
+"""C 控制模块：AGV-A03-R2 实机落地模型端到端验证入口（PyCharm 右键直接运行）。
 
 使用 A 的官方世界坐标地图 config/a03_map_raw.json（经 D 的唯一换算入口
 modules/d_a03_planning.load_world_map 读取），在 A03 主线接口与冻结参数基础上落实：
-1. 低重心载货姿态门控（臂收拢待命、双爪张开、货物平放内嵌货架板、LiDAR 无遮挡）；
-2. 下挂抓爪 255→185 mm 净空改善与满载 33 kg / 0.30 m/s² 限幅；
-3. A03 展开作业安全门控与移动行人动态避障（安全停等 + 局部重规划）；
-4. 终点朝北（世界坐标 +π/2 rad）与位置/航向收敛可视化。
+1. 低重心载货姿态门控（臂 STOW 收拢、双爪张开 380 mm、260×220×160 mm 货箱平放
+   400×320 mm 前甲板货台、LiDAR 低于货台 70 mm 无遮挡）；
+2. 臂后移 90 mm 布局净空核算与满载 33 kg / 0.30 m/s² 限幅；
+3. 双相机读码分工（腕部 AGV-BIN-/RACK-、下视 LMK-，LiDAR 不计入相机）；
+   STN- 投递点码按 D 侧兼容口径暂不启用类别校验；
+4. A03 展开作业安全门控、移动行人动态避障与终点朝北（世界坐标 +π/2 rad）收敛。
 
 输出证据与可视化：
 - outputs/a03_r2_mission.json            任务结果 + 姿态门控 + 行人避障统计
@@ -27,7 +29,7 @@ try:
         track_result_to_mecanum,
     )
     from .controller_a03_r2 import (
-        A03R2_SPEC, CargoStowState, check_cargo_stow, gripper_clearance,
+        A03R2_SPEC, CargoStowState, camera_roles, check_cargo_stow, gripper_clearance,
         r2_compare_table, r2_motion_guard, r2_params,
     )
     from .d_a03_planning import START, GOAL, load_world_map
@@ -44,7 +46,7 @@ except ImportError:  # PyCharm 直接右键运行时无父包，回退为绝对�
         track_result_to_mecanum,
     )
     from modules.controller_a03_r2 import (
-        A03R2_SPEC, CargoStowState, check_cargo_stow, gripper_clearance,
+        A03R2_SPEC, CargoStowState, camera_roles, check_cargo_stow, gripper_clearance,
         r2_compare_table, r2_motion_guard, r2_params,
     )
     from modules.d_a03_planning import START, GOAL, load_world_map
@@ -98,10 +100,13 @@ def run_a03_r2_mission(pedestrians=None, config=None, out_dir=None,
     result["a03_r2"] = {
         "goal_theta_rad": spec.goal_theta_rad,
         "map_source": "config/a03_map_raw.json（A 官方地图，经 d_a03_planning.load_world_map 翻转）",
+        "model_source": "A_Cainiao_AGV/outputs/solidworks_r2/design_checks.json（A 已建模）",
         "start_world": list(start), "goal_world": list(goal),
         "cargo_stow": result.get("cargo_stow_check"),
         "deploy_check": result.get("deploy_check"),
         "gripper_clearance": gripper_clearance(spec),
+        "camera_roles": camera_roles(spec),
+        "qr_category_policy": "三类码按 classify_qr；STN- 兼容口径暂不启用类别校验",
         "compare": [
             {"item": a, "a03_r": b, "a03_r2": c, "reason": d}
             for a, b, c, d in r2_compare_table(spec)
