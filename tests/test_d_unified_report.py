@@ -16,7 +16,7 @@ from modules.map_model import map_inflate
 from modules.vision import classify_qr
 from modules.vision_evaluation import standard_image
 from tools.validate_d_multi_order import evaluate_order, inject_faults
-from tools.validate_d_radius_sensitivity import analyze_radius
+from tools.validate_d_radius_sensitivity import RADII, analyze_radius
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -164,6 +164,14 @@ class RadiusSensitivityTests(unittest.TestCase):
         self.assertEqual(design["path_length_m"], 10.4)
         self.assertTrue(design["body_clear"])
         self.assertGreater(design["blocked_cells"], low["blocked_cells"])
+
+    def test_scan_covers_r2_conservative_radius(self):
+        """扫描上限覆盖 A03-R2 实车保守半径 R=1.00 m（5 格），且当前地图不可达。"""
+        grid, res = load_world_map()
+        self.assertIn(1.00, RADII)
+        r2 = analyze_radius(grid, res, START, GOAL, 1.00)
+        self.assertEqual(r2["radius_cells"], 5)
+        self.assertFalse(r2["reachable"])
 
 
 if __name__ == "__main__":

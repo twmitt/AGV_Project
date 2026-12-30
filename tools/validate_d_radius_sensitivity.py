@@ -1,4 +1,4 @@
-"""车身膨胀半径单因素敏感性分析：0.20 / 0.40 / 0.60 / 0.80 m。
+"""车身膨胀半径单因素敏感性分析：0.20 / 0.40 / 0.60 / 0.80 / 1.00 m。
 
 运行：python tools/validate_d_radius_sensitivity.py
 输出独立报告 docs/D7_车身膨胀半径敏感性分析.md 及 outputs/d_radius_sensitivity/ 数据与对比图。
@@ -21,7 +21,7 @@ from modules.d_a03_planning import (GOAL, START, a03_image_cell_to_world,
 from modules.d_body_safety import swept_circle_clear
 from modules.map_model import map_inflate
 
-RADII = (0.20, 0.40, 0.60, 0.80)
+RADII = (0.20, 0.40, 0.60, 0.80, 1.00)
 
 
 def analyze_radius(grid, res, start, goal, radius):
@@ -58,7 +58,7 @@ def analyze_radius(grid, res, start, goal, radius):
 
 
 def render_comparison(rows, grid, start, goal, output):
-    """并排绘制四个半径的膨胀地图与 A* 路线，仅使用 ASCII 标题。"""
+    """并排绘制各半径的膨胀地图与 A* 路线，仅使用 ASCII 标题。"""
     import cv2
     import numpy as np
 
@@ -141,18 +141,33 @@ def render_markdown(rows, start, goal, res, order_stats):
         lines.append("- 半径增大到 " + " / ".join(f"{r['radius_m']:.2f} m" for r in fail)
                      + " 时，主通道被膨胀带封堵，正式起终点不可达，"
                      "需增大通道净宽或缩小车体折叠包络。")
-    lines.append("- A03 设计行驶圆 R=0.40 m（半对角线 388.3 mm 向上取整为 2 格）"
-                 "落在可达区间，且规划路径逐段车身包络检查无碰撞。")
+    lines.append("- A03 主线设计行驶圆 R=0.40 m（半对角线 388.3 mm 向上取整为 2 格）"
+                 "落在可达区间，且规划路径逐段车身包络检查无碰撞；该值仅为主线冻结基线，"
+                 "A03-R2 实车保守半径口径见下节。")
     if order_stats:
         lines.append("- 30 个教学假设订单目标的可达率：" + "；".join(
             f"R={r['radius_m']:.2f} m → {order_stats[r['radius_m']]['reachable']}/30"
             for r in rows) + "。")
     lines += [
         "",
+        "## 半径口径说明（A03 主线冻结 vs A03-R2 实车包络）",
+        "",
+        "- **主线冻结基线 R=0.40 m（2 格 @0.20 m/格）**：A03 设计行驶圆半对角线 "
+        "388.3 mm 向上取整为 2 格，是 `parameters.json` 与本 D7 单因素分析的冻结基线，"
+        "只代表主线仿真口径，不代表 A03-R2 实车保守半径。",
+        "- **A03-R2 实车保守值 R=1.00 m（5 格 @0.20 m/格；@0.10 m/格为 9 格=0.90 m）**："
+        "C 的 `modules/controller_a03_r2.inflation_audit()` 依据 A 的 R2 STOW 包络半对角线 "
+        "0.89478 m 向上取整给出（后沿 x=-857.70 mm，超后防撞梁 x=-548 mm 约 310 mm；"
+        "310 mm 为超出量，不是应缩短量）。本分析已将扫描上限扩至 1.00 m，与 C 的包络复核一致："
+        "R=0.80 m 与 R=1.00 m 在当前冻结地图均不可达，须缩短 STOW 后伸或调整通道净宽后再复核。",
+        "- 结论范围：仅静态栅格折叠行驶；机械臂展开包络与三维干涉另见 A 的 "
+        "`A_Cainiao_AGV/docs/AGV-A03R2_力学与包络校核.md` 与 C 的 `inflation_audit()`。",
+        "",
         "## 待确认输入",
         "",
-        "- 伸缩杆最终行程、相机安装位置、货架与停靠点最终尺寸、机构展开包络（待 A 确认）；",
-        "- 上述参数更新后需重跑本脚本，并复核展开作业区与货架的三维干涉。",
+        "- A 已交付 A03-R2 取放闭环动作链、L1–L6 层位角与力学/包络校核；实物相机标定、"
+        "货架与停靠点最终尺寸仍需确认；",
+        "- R2 STOW 后伸缩短方案或通道净宽调整确定后需重跑本脚本，并复核展开作业区与货架的三维干涉。",
         "",
         "## 复现命令",
         "",
@@ -195,6 +210,14 @@ def main():
     summary = {"source": "config/a03_map_raw.json", "resolution_m": res,
                "start_world": list(start), "goal_world": list(goal),
                "radii": public, "order_reachability": order_stats,
+               "radius_policy": {
+                   "mainline_frozen_m": 0.40,
+                   "mainline_note": "R=2格（0.40m）仅主线冻结仿真基线，不代表R2实车半径",
+                   "r2_conservative_m": 1.00,
+                   "r2_conservative_cells_at_0_20m": 5,
+                   "r2_note": ("R2 STOW包络半对角线0.89478m向上取整为5格(1.00m @0.20m/格、"
+                               "9格=0.90m @0.10m/格)；当前冻结地图不可达，"
+                               "见 modules/controller_a03_r2.inflation_audit()")},
                "scope": "静态栅格单因素敏感性分析，未含三维展开干涉或实车动力学"}
     (args.output / "summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
