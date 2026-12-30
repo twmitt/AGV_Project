@@ -9,7 +9,8 @@ modules/d_a03_planning.load_world_map 读取），在 A03 主线接口与冻结�
    8 点投递码已由 A 统一为 AGV-BIN-001..008，启用 D 的 expected_category="cargo" 类别门控；
 4. A03 展开作业安全门控、移动行人动态避障与终点朝北（世界坐标 +π/2 rad）收敛；
 5. 接入 A 的 R2 取放闭环动作链（9 相位 / 8.0 s / 81 帧 / 6 事件 / 4 货箱状态 /
-   L1–L6 变体）与 GRASP_COMPLETE→LIFT 等状态切换门控，写入证据 JSON。
+   L1–L6 变体）：在 ARM_DEPLOY 阶段逐帧下发 J2/J3/J4 与夹爪开口、校核事件门控与
+   180°/s 关节角速率，并复核 A 文档 §6 遗留的车体/货台几何避让风险。
 
 输出证据与可视化：
 - outputs/a03_r2_mission.json            任务结果 + 姿态门控 + 行人避障统计 + 取放闭环
@@ -32,10 +33,11 @@ try:
     )
     from .controller_a03_r2 import (
         A03R2_SPEC, CargoStowState, arm_motion_timeline, camera_roles,
-        check_cargo_stow, check_pickplace_gate, gripper_clearance, inflation_audit,
-        layer_angle_table, layer_joint_angles, pickplace_audit, pickplace_cargo_states,
-        pickplace_events, pickplace_phases, pickplace_plan, pickplace_waypoints,
-        r2_compare_table, r2_motion_guard, r2_params,
+        check_cargo_stow, check_pickplace_gate, execute_pickplace, gripper_clearance,
+        inflation_audit, layer_angle_table, layer_clearance_audit, layer_joint_angles,
+        pickplace_audit, pickplace_cargo_states, pickplace_clearance_audit,
+        pickplace_events, pickplace_phases, pickplace_plan, pickplace_timeline,
+        pickplace_waypoints, r2_compare_table, r2_motion_guard, r2_params,
     )
     from .d_a03_planning import START, GOAL, load_world_map
     from .d_visual_gate import make_delivery_validator
@@ -53,10 +55,11 @@ except ImportError:  # PyCharm 直接右键运行时无父包，回退为绝对�
     )
     from modules.controller_a03_r2 import (
         A03R2_SPEC, CargoStowState, arm_motion_timeline, camera_roles,
-        check_cargo_stow, check_pickplace_gate, gripper_clearance, inflation_audit,
-        layer_angle_table, layer_joint_angles, pickplace_audit, pickplace_cargo_states,
-        pickplace_events, pickplace_phases, pickplace_plan, pickplace_waypoints,
-        r2_compare_table, r2_motion_guard, r2_params,
+        check_cargo_stow, check_pickplace_gate, execute_pickplace, gripper_clearance,
+        inflation_audit, layer_angle_table, layer_clearance_audit, layer_joint_angles,
+        pickplace_audit, pickplace_cargo_states, pickplace_clearance_audit,
+        pickplace_events, pickplace_phases, pickplace_plan, pickplace_timeline,
+        pickplace_waypoints, r2_compare_table, r2_motion_guard, r2_params,
     )
     from modules.d_a03_planning import START, GOAL, load_world_map
     from modules.d_visual_gate import make_delivery_validator
@@ -98,6 +101,12 @@ def run_a03_r2_mission(pedestrians=None, config=None, out_dir=None,
         return check_cargo_stow(
             CargoStowState(speed_mps=v_mps, accel_mps2=accel_mps2), spec)
 
+    # ARM_DEPLOY 阶段按 A 的 81 帧逐帧下发关节角与夹爪开口，事件门控通过才放行 DROP
+    pickplace_layer = (pickplace_plan().get("default_layer") or "L3").upper()
+
+    def pickplace_executor(pose, last_cmd, ped_poses):
+        return execute_pickplace(layer=pickplace_layer, spec=spec)
+
     # A 已将 8 个投递点 STN- 码统一为 AGV-BIN-001..008，启用 D 的 cargo 类别门控
     qr_content = "AGV-BIN-001"
     identify_validator = make_delivery_validator(qr_content, expected_category="cargo")
@@ -111,6 +120,7 @@ def run_a03_r2_mission(pedestrians=None, config=None, out_dir=None,
         identify_validator=identify_validator,
         motion_validator=partial(r2_motion_guard, dt_s=spec.dt_s, spec=spec),
         cargo_stow_checker=cargo_stow_checker,
+        pickplace_executor=pickplace_executor,
     )
     pp_audit = pickplace_audit(spec)
     result["a03_r2"] = {
@@ -140,6 +150,10 @@ def run_a03_r2_mission(pedestrians=None, config=None, out_dir=None,
                 action: check_pickplace_gate([prereq], action, spec)[0]
                 for action, prereq in pp_audit["gate_prerequisites"].items()
             },
+            "timeline_frame_count": len(pickplace_timeline(spec=spec)),
+            "execution": result.get("pickplace_execution"),
+            "clearance_audit": pickplace_clearance_audit(spec=spec),
+            "layer_clearance_audit": layer_clearance_audit(spec=spec),
         },
         "qr_category_policy": "A 已将 8 点 STN- 统一为 AGV-BIN-001..008，R2 启用 expected_category='cargo'",
         "compare": [
@@ -195,4 +209,11 @@ if __name__ == "__main__":
     assert stats["total_collisions"] == 0, "A03-R2 动态避障出现碰撞"
     assert stow["ok"], "A03-R2 载货姿态门控未通过"
     assert deploy["safe"], "A03-R2 展开作业安全门控未通过"
+    pp_exec = result.get("pickplace_execution") or {}
+    assert deploy.get("pickplace_ok") and pp_exec.get("executed_frames") == A03R2_SPEC.pickplace_frame_count, \
+        "A03-R2 取放闭环逐帧执行或门控未通过"
+    pp_clr = result["a03_r2"]["arm_pickplace"]["clearance_audit"]
+    assert pp_clr["ok"], "A03-R2 取放轨迹穿透车体/货台实体"
+    assert result["a03_r2"]["arm_pickplace"]["layer_clearance_audit"]["all_layers_clear"], \
+        "A03-R2 存在层位取放轨迹未通过避让复核"
     assert pos_err <= 0.10 and head_err <= 5.0, "A03-R2 终点对接精度未达标"

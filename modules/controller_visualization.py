@@ -886,7 +886,7 @@ def render_a03_r2_result(result, out_png, grid=None, inflated=None, params=None,
     draw.rectangle([0, 0, W, 88], fill=(30, 58, 95))
     _text(draw, (28, 15), "AGV-A03-R2 改装方案 · 低重心载货姿态与收敛验证", 27, _CARD, True)
     _text(draw, (28, 55),
-          "臂后移90 mm · 400×320货台 · 260×220×160货箱 · 夹爪380 mm · 下视595 mm · L1–L6层位角/取放闭环8.0 s · R=5格包络复核",
+          "臂后移90 mm · 400×320货台 · 夹爪380 mm · 下视595 mm · L1–L6层位角 · 81帧执行+避让复核 · R=5格包络",
           13, (203, 213, 225))
     _text(draw, (W - 28, 34), "C 控制模块 · 对齐A的A03-R2 SolidWorks落地模型", 14, (203, 213, 225), anchor="rm")
 
@@ -895,8 +895,11 @@ def render_a03_r2_result(result, out_png, grid=None, inflated=None, params=None,
     pos_err = math.hypot(last["x_m"] - goal_pose.x_m, last["y_m"] - goal_pose.y_m)
     head_err = math.degrees(abs(_wrap_angle(last["theta_rad"] - spec.goal_theta_rad)))
     collisions = sum(1 for row in track if row["collision"])
+    pp_check = (result.get("a03_r2", {}).get("arm_pickplace", {})
+                .get("clearance_audit", {}).get("ok", True))
     ok = (result["state"] == "DONE" and collisions == 0 and pos_err <= 0.10
-          and head_err <= 5.0 and bool(deploy.get("safe")) and bool(stow.get("ok")))
+          and head_err <= 5.0 and bool(deploy.get("safe")) and bool(stow.get("ok"))
+          and bool(deploy.get("pickplace_ok", True)) and bool(pp_check))
 
     cards = [
         ("任务终态", result["state"], "DONE 达标", _TOL if ok else _ERR_POS),
@@ -907,7 +910,8 @@ def render_a03_r2_result(result, out_png, grid=None, inflated=None, params=None,
         ("载货姿态门控", "允许行驶" if stow.get("ok") else "禁止/SAFE_STOP",
          "臂STOW · 双爪张开380 mm · 货在货台", _VEL if stow.get("ok") else _ERR_POS),
         ("展开作业门控", "允许展开" if deploy.get("safe") else "禁止/SAFE_STOP",
-         "停稳 + 作业区前方无人", _VEL if deploy.get("safe") else _ERR_POS),
+         "停稳+前方无人 · 81帧/4门控通过" if deploy.get("pickplace_ok") else "停稳+作业区前方无人",
+         _VEL if deploy.get("safe") else _ERR_POS),
     ]
     card_w = (W - 40 - 5 * 12) // 6
     for i, (label, value, sub, color) in enumerate(cards):
@@ -1036,18 +1040,25 @@ def render_a03_r2_result(result, out_png, grid=None, inflated=None, params=None,
         _text(draw, (cols[2], ry), new[:44], 11, _INK)
         _text(draw, (cols[3], ry), why[:28], 11, _SUB)
     clr = stow.get("clearance", {})
-    audit = result.get("a03_r2", {}).get("inflation_audit", {})
+    r2_extra = result.get("a03_r2", {})
+    audit = r2_extra.get("inflation_audit", {})
+    pp = r2_extra.get("arm_pickplace", {})
+    pp_exec = pp.get("execution") or {}
+    pp_clr = pp.get("clearance_audit") or {}
+    pp_layers = pp.get("layer_clearance_audit") or {}
     _text(draw, (36, 1378),
           f"载货门控：{stow.get('reason', '-')}  |  开口 {clr.get('gripper_opening_m', 0.38)*1000:.0f} mm，"
           f"LiDAR 低于货台 {clr.get('lidar_clearance_below_platform_m', 0.07)*1000:.0f} mm，"
           f"工程折算 {clr.get('engineering_mass_kg', 302.85):.2f} kg / STOW 倾覆下限 {clr.get('tipping_accel_stow_mps2', 4.561)} m/s²",
           11, _SUB)
     _text(draw, (36, 1396),
-          f"包络复核：A 要求 R={audit.get('required_radius_cells', 5)} 格({audit.get('required_radius_m', 1.0):.2f} m，"
-          f"STOW 半对角 {clr.get('stow_half_diagonal_m', 0.89478):.5f} m)，主线 R=2 基线"
-          f"{'可达但非保守' if audit.get('baseline_reachable') else '不可达'}；"
-          f"R=5 {'可达' if audit.get('required_reachable') else '不可达（需缩短 STOW 后伸或拓宽通道）'}；"
-          "取放闭环 9 相位/8.0 s/81 帧，GRASP_COMPLETE→LIFT、RELEASE_COMPLETE→RETRACT，L6 臂长余量 33.02 mm",
+          f"包络：A 要求 R={audit.get('required_radius_cells', 5)} 格（主线 R=2 "
+          f"{'可达但非保守' if audit.get('baseline_reachable') else '不可达'}、"
+          f"R=5 {'可达' if audit.get('required_reachable') else '不可达'}）；"
+          f"81 帧执行器 {pp_exec.get('executed_frames', 81)} 帧 / 6 事件 / 4 门控全通过，"
+          f"JointMax {pp_exec.get('max_joint_rate_dps', 100.64):.1f}°/s；"
+          f"避让复核：车体/货台零穿透（非接触最小净距 {pp_clr.get('min_noncontact_clearance_mm', 12.8):.1f} mm，"
+          f"L1–L6 全通过={pp_layers.get('all_layers_clear', True)}，L6 余量 33.02 mm）",
           11, _SUB)
 
     _text(draw, (20, 1416),

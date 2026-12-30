@@ -41,7 +41,7 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
                 pedestrians=None, avoidance_config=None, expected_payload=None,
                 start_pose=None, arm_enabled=False, deploy_checker=None,
                 accel_limit_mps2=None, identify_validator=None, motion_validator=None,
-                cargo_stow_checker=None):
+                cargo_stow_checker=None, pickplace_executor=None):
     """返回状态日志和轨迹。时间为仿真秒数，异常由调用者记录。
 
     pedestrians 可选：传入 Pedestrian 列表后启用移动行人动态避障（安全停等 +
@@ -54,6 +54,9 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
     三者均默认关闭，不改变 D4 冻结流与既有测试结果。
     cargo_stow_checker 可选：AGV-A03-R2 低重心载货行驶姿态门控（回调返回
     (ok, reason, clearance)），不满足时安全停车并在结果中附加 cargo_stow_check。
+    pickplace_executor 可选：ARM_DEPLOY 阶段执行取放闭环逐帧指令与事件门控（回调签名
+    (pose, last_cmd, ped_poses) -> (ok, reason[, detail])），只有展开安全与取放闭环同时
+    通过才放行 DROP，否则 SAFE_STOP；结果中附加 pickplace_execution。默认 None 保持既有流。
     """
     res = params["resolution_m"]
     dt = params["dt_s"]
@@ -77,6 +80,7 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
     deploy_check = None
     visual_check = None
     cargo_stow_check = None
+    pickplace_execution = None
     if pedestrians:
         cfg = avoidance_config or AvoidanceConfig()
         fleet = PedestrianFleet(pedestrians, res, dt, cfg)
@@ -192,6 +196,16 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
             deploy_check = {"safe": bool(safe), "reason": reason,
                             "min_pedestrian_distance_m": (round(dist, 4)
                                                           if math.isfinite(dist) else None)}
+            if pickplace_executor is not None:
+                pp = pickplace_executor(pose, last_cmd, ped_poses)
+                pp_ok, pp_reason = bool(pp[0]), pp[1]
+                pickplace_execution = pp[2] if len(pp) > 2 else {}
+                deploy_check["pickplace_ok"] = pp_ok
+                deploy_check["pickplace_reason"] = pp_reason
+                safe = bool(safe) and pp_ok
+                deploy_check["safe"] = bool(safe)
+                if not pp_ok:
+                    deploy_check["reason"] = f"{reason}；取放闭环门控拒绝：{pp_reason}"
             events["arm_enabled"] = True
             events["deploy_safe"] = bool(safe)
         nxt = next_state(state, **events)
@@ -204,6 +218,8 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
         out["deploy_check"] = deploy_check
     if cargo_stow_checker is not None:
         out["cargo_stow_check"] = cargo_stow_check
+    if pickplace_executor is not None:
+        out["pickplace_execution"] = pickplace_execution
     if dynamic is not None:
         out["avoidance"] = {
             "pedestrians": [{"pid": p.pid, "waypoints": list(p.waypoints),

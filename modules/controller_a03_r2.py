@@ -34,7 +34,8 @@
    任一不满足禁止载货行驶并由状态机进入 SAFE_STOP；
 2. 布局净空核算 gripper_clearance()：夹爪开口 380 mm 对 220 mm 货箱宽余量、货台前端
    115 mm 空余、LiDAR 相对货台底 70 mm 下沉净空；行驶安全圆仍保守沿用 R=0.40 m；
-3. 运动学护栏 r2_motion_guard()：按 0.30 m/s² 加速度上限与 0.50 m/s 限速对每拍限幅；
+3. 运动学护栏 r2_motion_guard()：按 0.30 m/s² 加速度上限、0.50 m/s 限速与
+   1.0 rad/s 角速度上限对每拍限幅；
 4. 双相机读码分工 camera_roles() 与成员 B 三类码分类口径对齐；8 点投递码已由 A
    统一为 AGV-BIN-001..008，R2 任务启用 D 的 expected_category="cargo" 类别门控；
 5. 层位关节角与 IK layer_joint_angles() / ik_angles()、4.0 s STOW↔展开动作链
@@ -44,7 +45,11 @@
    6 事件 / 4 货箱状态 / L1–L6 变体）：pickplace_plan() / pickplace_phases() /
    pickplace_phase_at() / check_pickplace_gate() / pickplace_audit()，把
    GRASP_COMPLETE→LIFT、RELEASE_COMPLETE→RETRACT、RESTOW_COMPLETE→DRIVE
-   落成 C 侧状态切换门控（解析运动学规划层，不含接触/力控/碰撞求解）。
+   落成 C 侧状态切换门控（解析运动学规划层，不含接触/力控/碰撞求解）；
+7. 81 帧执行器与避让复核：pickplace_timeline() / execute_pickplace() 按 A 的
+   r2_pickplace_timeline.csv 逐帧下发 J2/J3/J4 与夹爪开口，校核 180°/s 关节角速率
+   与 6 事件/4 门控；pickplace_clearance_audit() / layer_clearance_audit() 复核
+   A 文档 §6 遗留的「低层位轨迹接近/穿过车体与货台」风险。
 
 注意：本模块是软件演示层约束，SolidWorks 静态总装无 Motion 算例、无机械互锁/失电保持，
 不得当作安全功能认证；相机参数均为设计标称值，非实物标定。
@@ -553,6 +558,295 @@ def pickplace_audit(spec: A03R2Structure = A03R2_SPEC) -> dict:
     }
 
 
+# A 的 81 帧逐帧下发指令（docs/AGV-A03R2_取放闭环动作链.md §5 第 1 条）
+_R2_TIMELINE_FILE = (_FsPath(__file__).resolve().parents[1]
+                     / "A_Cainiao_AGV" / "outputs" / "solidworks_r2" / "r2_pickplace_timeline.csv")
+_MAX_JOINT_RATE_DPS = 180.0  # C 侧关节角速率护栏（°/s，A 的 smoothstep 轨迹约 60°/s 以内）
+# 侧视 x-y 平面车体/货台实体包络（mm）：后防撞梁 x=-548 至货台前缘 x=610，顶面 y=505
+_VEHICLE_DECK_RECT_MM = (-548.0, 0.0, 610.0, 505.0)
+
+
+def _smoothstep(u: float) -> float:
+    """A 的动作链插值核：端点角速度为 0，与 Motion 旋转马达同构。"""
+    u = max(0.0, min(1.0, float(u)))
+    return u * u * (3.0 - 2.0 * u)
+
+
+def _fk_joints_xy(angles_deg, spec: A03R2Structure = A03R2_SPEC) -> tuple:
+    """由 J2/J3 世界绝对角正算肘、腕轴、两指指尖 TCP 的侧视 (x,y) mm。"""
+    sx, sy = spec.shoulder_world_xy_mm
+    j2, j3 = math.radians(angles_deg[0]), math.radians(angles_deg[1])
+    ex, ey = sx + spec.upper_arm_mm * math.cos(j2), sy + spec.upper_arm_mm * math.sin(j2)
+    wx, wy = ex + spec.forearm_mm * math.cos(j3), ey + spec.forearm_mm * math.sin(j3)
+    tx, ty = wx + spec.tool_tcp_offset_from_wrist_mm[0], wy + spec.tool_tcp_offset_from_wrist_mm[1]
+    return (ex, ey), (wx, wy), (tx, ty)
+
+
+def pickplace_timeline(plan: dict = None,
+                       spec: A03R2Structure = A03R2_SPEC) -> list:
+    """A 的 81 帧逐帧关节角/夹爪开口下发指令；缺失时用 10 关键帧 smoothstep 插值兜底。"""
+    if _R2_TIMELINE_FILE.is_file():
+        import csv
+        rows = []
+        with _R2_TIMELINE_FILE.open("r", encoding="utf-8-sig", newline="") as f:
+            for r in csv.DictReader(f):
+                rows.append({
+                    "t_s": float(r["t_s"]), "phase": r["phase"],
+                    "angles_deg": [float(r["J2_shoulder_abs_deg"]),
+                                   float(r["J3_forearm_abs_deg"]),
+                                   float(r["J4_wrist_abs_deg"])],
+                    "elbow_xy_mm": [float(r["elbow_x_mm"]), float(r["elbow_y_mm"])],
+                    "wrist_xy_mm": [float(r["wrist_x_mm"]), float(r["wrist_y_mm"])],
+                    "tcp_xy_mm": [float(r["tcp_x_mm"]), float(r["tcp_y_mm"])],
+                    "reach_r_mm": float(r["reach_r_mm"]),
+                    "jaw_open_mm": float(r["jaw_open_mm"]),
+                    "finger_stroke_per_side_mm": float(r["finger_stroke_per_side_mm"]),
+                    "cargo_state": r["cargo_state"],
+                    "cargo_center_mm": [float(r["cargo_center_x_mm"]),
+                                        float(r["cargo_center_y_mm"]),
+                                        float(r["cargo_center_z_mm"])],
+                })
+        return rows
+    plan = plan or pickplace_plan()
+    wps = plan.get("waypoints", [])
+    if len(wps) < 2:
+        raise ValueError("取放闭环关键帧不足，无法生成逐帧指令")
+    dt = 1.0 / float(spec.pickplace_fps)
+    frames = []
+    for i in range(int(spec.pickplace_frame_count)):
+        t = round(i * dt, 6)
+        k0, k1 = wps[0], wps[-1]
+        for a, b in zip(wps, wps[1:]):
+            if float(a["t_s"]) <= t <= float(b["t_s"]):
+                k0, k1 = a, b
+                break
+        span = float(k1["t_s"]) - float(k0["t_s"])
+        u = _smoothstep(0.0 if span <= 0 else (t - float(k0["t_s"])) / span)
+        a0, a1 = k0["absolute_angles_deg"], k1["absolute_angles_deg"]
+        angles = [a0["J2_shoulder"] + (a1["J2_shoulder"] - a0["J2_shoulder"]) * u,
+                  a0["J3_forearm"] + (a1["J3_forearm"] - a0["J3_forearm"]) * u,
+                  a0["J4_wrist"] + (a1["J4_wrist"] - a0["J4_wrist"]) * u]
+        jaw = float(k0["jaw_open_mm"]) + (float(k1["jaw_open_mm"]) - float(k0["jaw_open_mm"])) * u
+        elbow, wrist, tcp = _fk_joints_xy(angles, spec)
+        frames.append({
+            "t_s": t, "phase": pickplace_phase_at(t, plan)["phase"],
+            "angles_deg": angles,
+            "elbow_xy_mm": [elbow[0], elbow[1]],
+            "wrist_xy_mm": [wrist[0], wrist[1]],
+            "tcp_xy_mm": [tcp[0], tcp[1]],
+            "reach_r_mm": math.hypot(wrist[0] - spec.shoulder_world_xy_mm[0],
+                                     wrist[1] - spec.shoulder_world_xy_mm[1]),
+            "jaw_open_mm": jaw,
+            "finger_stroke_per_side_mm": (spec.gripper_opening_m * 1000.0 - jaw) / 2.0,
+            "cargo_state": k0["cargo_state"],
+            "cargo_center_mm": [0.0, 0.0, 0.0],
+        })
+    return frames
+
+
+def execute_pickplace(layer: str = "L3", plan: dict = None, timeline: list = None,
+                      spec: A03R2Structure = A03R2_SPEC) -> tuple:
+    """按 A 的 81 帧逐帧下发关节角与夹爪开口，并在事件点做状态切换门控。
+
+    返回 (ok, reason, detail)，可直接作为 run_mission(pickplace_executor=...) 回调内核。
+    这是解析运动学规划层的指令下发与门控核验，不含接触/力控/碰撞求解。
+    """
+    layer_key = (layer or "L3").upper()
+    detail = {
+        "source": "r2_pickplace_timeline.csv" if _R2_TIMELINE_FILE.is_file() else "builtin_81frame_interp",
+        "layer": layer_key,
+        "frame_count": 0,
+        "duration_s": 0.0,
+        "events_fired": [], "gate_checks": {}, "frames_sample": [],
+        "max_joint_rate_dps": 0.0, "executed_frames": 0,
+        "boundary": "解析运动学指令下发与事件门控核验，无接触/摩擦/重力/力控求解",
+    }
+    try:
+        plan = plan or pickplace_plan(layer_key)
+    except ValueError as exc:
+        return False, str(exc), detail
+    frames = timeline if timeline is not None else pickplace_timeline(plan, spec)
+    detail["frame_count"] = len(frames)
+    detail["duration_s"] = float(frames[-1]["t_s"]) if frames else 0.0
+    if not frames:
+        return False, "取放闭环逐帧轨迹为空，禁止下发关节指令", detail
+    try:
+        target = layer_joint_angles(layer_key, spec)
+    except ValueError as exc:
+        return False, str(exc), detail
+    detail["layer_target_angles_deg"] = target["absolute_angles_deg"]
+    margin = plan.get("layer_variants", {}).get(layer_key, {}).get("frame_reach_margin_mm")
+    if margin is None or margin <= 0:
+        return False, f"层位 {layer_key} 全帧臂长余量不足或未定义，禁止下发", detail
+    detail["layer_reach_margin_mm"] = margin
+
+    events = pickplace_events(plan)
+    gate_actions = {
+        "GRASP_COMPLETE": "LIFT", "DECK_CLEAR": "TRANSFER",
+        "RELEASE_COMPLETE": "RETRACT", "RESTOW_COMPLETE": "DRIVE",
+    }
+    dt = 1.0 / float(spec.pickplace_fps)
+    jaw_min = spec.gripper_closed_inner_m * 1000.0
+    jaw_max = spec.gripper_opening_m * 1000.0
+    prev_angles = None
+    fired = []
+    for row in frames:
+        t = float(row["t_s"])
+        angles = list(row["angles_deg"])
+        jaw = float(row["jaw_open_mm"])
+        detail["executed_frames"] += 1
+        if not (jaw_min - 1e-6 <= jaw <= jaw_max + 1e-6):
+            return False, (f"t={t:.1f}s 夹爪开口 {jaw:.1f} mm 超出闭合 {jaw_min:.0f} / "
+                           f"开启 {jaw_max:.0f} mm 行程"), detail
+        if prev_angles is not None:
+            for name, a, b in zip(("J2", "J3", "J4"), prev_angles, angles):
+                rate = abs(b - a) / dt
+                detail["max_joint_rate_dps"] = max(detail["max_joint_rate_dps"], rate)
+                if rate > _MAX_JOINT_RATE_DPS:
+                    return False, (f"t={t:.1f}s {name} 角速率 {rate:.1f}°/s "
+                                   f"超过 {_MAX_JOINT_RATE_DPS:.0f}°/s 护栏"), detail
+        prev_angles = angles
+        for ev in events:
+            if abs(float(ev["t_s"]) - t) <= 1e-6 and ev["event"] not in fired:
+                fired.append(ev["event"])
+                action = gate_actions.get(ev["event"])
+                if action:
+                    ok, reason = check_pickplace_gate(fired, action, spec)
+                    detail["gate_checks"][action] = ok
+                    if not ok:
+                        return False, f"t={t:.1f}s {reason}", detail
+        if detail["executed_frames"] % 10 == 1 or abs(t - detail["duration_s"]) < 1e-9:
+            detail["frames_sample"].append({
+                "t_s": round(t, 2), "phase": row["phase"],
+                "angles_deg": [round(v, 3) for v in angles],
+                "jaw_open_mm": round(jaw, 2), "cargo_state": row["cargo_state"],
+            })
+    detail["events_fired"] = fired
+    detail["max_joint_rate_dps"] = round(detail["max_joint_rate_dps"], 3)
+    ok = (detail["executed_frames"] == int(spec.pickplace_frame_count)
+          and len(fired) == len(events) and len(detail["gate_checks"]) == 4
+          and all(detail["gate_checks"].values()))
+    reason = ("81 帧关节角/夹爪指令下发完成，6 事件与 4 项状态切换门控全部通过"
+              if ok else "取放闭环事件或门控未全部达成")
+    return ok, reason, detail
+
+
+def _segment_rect_audit(p, q, rect_mm, step_mm: float = 2.0) -> tuple:
+    """线段对轴对齐实体的严格穿透深度与最小净距（mm，采样法）。"""
+    x0, y0, x1, y1 = rect_mm
+    length = math.hypot(q[0] - p[0], q[1] - p[1])
+    n = max(1, int(math.ceil(length / step_mm)))
+    penetration = 0.0
+    clearance = float("inf")
+    for i in range(n + 1):
+        u = i / n
+        x, y = p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u
+        dx = max(x0 - x, 0.0, x - x1)
+        dy = max(y0 - y, 0.0, y - y1)
+        if dx == 0.0 and dy == 0.0:
+            penetration = max(penetration, min(x - x0, x1 - x, y - y0, y1 - y))
+            clearance = min(clearance, 0.0)
+        else:
+            clearance = min(clearance, math.hypot(dx, dy))
+    return penetration, (0.0 if not math.isfinite(clearance) else clearance)
+
+
+def pickplace_clearance_audit(frames: list = None, layer: str = "L3",
+                              spec: A03R2Structure = A03R2_SPEC) -> dict:
+    """复核 A 文档 §6 遗留项：取放轨迹是否穿透车体/货台实体包络。
+
+    预期接触（抓取段指尖贴合货台上表面 y=505 mm，或放箱段贴合层板面）只记接触，不算穿透。
+    """
+    plan = pickplace_plan(layer)
+    if frames is None:
+        layer_key = (layer or plan.get("selected_layer") or "L3").upper()
+        variant_angles = None
+        if layer_key in layer_angle_table():
+            variant_angles = layer_angle_table()[layer_key]["absolute_angles_deg"]
+        frames = pickplace_timeline(plan, spec)
+        if variant_angles is not None and layer_key != plan.get("default_layer"):
+            target_angles = [variant_angles["J2_shoulder"],
+                             variant_angles["J3_forearm"], variant_angles["J4_wrist"]]
+            frames = [dict(f) for f in frames]
+            for f in frames:
+                if f["phase"] in ("TRANSFER", "RELEASE"):
+                    f["angles_deg"] = list(target_angles)
+                    elbow, wrist, tcp = _fk_joints_xy(target_angles, spec)
+                    f["elbow_xy_mm"] = [elbow[0], elbow[1]]
+                    f["wrist_xy_mm"] = [wrist[0], wrist[1]]
+                    f["tcp_xy_mm"] = [tcp[0], tcp[1]]
+    sx, sy = spec.shoulder_world_xy_mm
+    shoulder = (float(sx), float(sy))
+    penetrating = []
+    expected_contacts = []
+    max_penetration = 0.0
+    min_clearance = float("inf")
+    min_noncontact = float("inf")
+    for f in frames:
+        t = float(f["t_s"])
+        elbow = tuple(f["elbow_xy_mm"])
+        wrist = tuple(f["wrist_xy_mm"])
+        tcp = tuple(f["tcp_xy_mm"])
+        worst_pen, frame_min = 0.0, float("inf")
+        for p, q, name in ((shoulder, elbow, "upper_arm"), (elbow, wrist, "forearm"),
+                           (wrist, tcp, "tool")):
+            pen, clr = _segment_rect_audit(p, q, _VEHICLE_DECK_RECT_MM)
+            worst_pen = max(worst_pen, pen)
+            frame_min = min(frame_min, clr)
+        if worst_pen > 1e-6:
+            penetrating.append({"t_s": round(t, 2), "phase": f["phase"],
+                                "penetration_mm": round(worst_pen, 2)})
+        elif frame_min < 1e-6:
+            expected_contacts.append({"t_s": round(t, 2), "phase": f["phase"],
+                                      "tcp_xy_mm": [round(v, 2) for v in tcp]})
+        else:
+            min_noncontact = min(min_noncontact, frame_min)
+        max_penetration = max(max_penetration, worst_pen)
+        min_clearance = min(min_clearance, frame_min)
+    ok = not penetrating
+    return {
+        "layer": (layer or plan.get("selected_layer") or "L3").upper(),
+        "frames_checked": len(frames),
+        "obstacle_rect_mm": list(_VEHICLE_DECK_RECT_MM),
+        "max_penetration_mm": round(max_penetration, 2),
+        "min_clearance_mm": round(min_clearance, 2),
+        "min_noncontact_clearance_mm": (None if not math.isfinite(min_noncontact)
+                                        else round(min_noncontact, 2)),
+        "penetrating_frames": penetrating,
+        "expected_contact_frames": len(expected_contacts),
+        "ok": ok,
+        "reason": ("81 帧均未穿透车体/货台实体；抓取段指尖贴合货台上表面为预期接触"
+                   if ok else f"发现 {len(penetrating)} 帧连杆穿透车体/货台实体，须复核轨迹"),
+        "boundary": "侧视 x-y 平面连杆几何复核，不含 Z 向宽度、柔性线缆与接触力",
+    }
+
+
+def layer_clearance_audit(plan: dict = None,
+                          spec: A03R2Structure = A03R2_SPEC) -> dict:
+    """逐层复核 L1–L6 放箱变体的车体/货台避让与臂长余量。"""
+    plan = plan or pickplace_plan()
+    table = layer_angle_table()
+    out = {}
+    for layer in sorted(table):
+        row = table[layer]
+        audit = pickplace_clearance_audit(layer=layer, spec=spec)
+        out[layer] = {
+            "shelf_surface_y_mm": row["shelf_surface_y_mm"],
+            "place_angles_deg": row["absolute_angles_deg"],
+            "reach_margin_mm": row["reach_margin_mm"],
+            "clearance_ok": audit["ok"],
+            "max_penetration_mm": audit["max_penetration_mm"],
+            "min_noncontact_clearance_mm": audit["min_noncontact_clearance_mm"],
+            "penetrating_frames": len(audit["penetrating_frames"]),
+        }
+    return {
+        "layers": out,
+        "all_layers_clear": all(v["clearance_ok"] and v["reach_margin_mm"] > 0 for v in out.values()),
+        "tightest_layer": min(out, key=lambda k: out[k]["reach_margin_mm"]),
+        "boundary": "仅替换 TRANSFER/RELEASE 放箱目标角后的关键帧级几何复核，非全层位 SolidWorks 干涉求解",
+    }
+
+
 def required_inflation_cells(resolution_m: float,
                              spec: A03R2Structure = A03R2_SPEC) -> int:
     """按 A 的 STOW 半对角线计算保守膨胀格数（0.20 m/格 → 5 格）。"""
@@ -756,6 +1050,14 @@ if __name__ == "__main__":
     pp_audit = pickplace_audit(spec)
     assert pp_audit["consistent"], pp_audit
     assert pp_audit["tightest_layer"] == "L6" and pp_audit["min_frame_reach_margin_mm"] > 30.0
+    ex_ok, ex_reason, ex_detail = execute_pickplace(spec=spec)
+    assert ex_ok and ex_detail["executed_frames"] == spec.pickplace_frame_count
+    assert len(ex_detail["events_fired"]) == 6 and all(ex_detail["gate_checks"].values())
+    assert ex_detail["max_joint_rate_dps"] <= _MAX_JOINT_RATE_DPS
+    clr_audit = pickplace_clearance_audit(spec=spec)
+    assert clr_audit["ok"] and clr_audit["max_penetration_mm"] == 0.0
+    layer_clr = layer_clearance_audit(spec=spec)
+    assert layer_clr["all_layers_clear"] and layer_clr["tightest_layer"] == "L6"
 
     print(f"A03-R2 载货姿态门控：{reason}")
     print(f"布局净空：臂后移 {clr['arm_shift_x_m']*1000:+.0f} mm，"
@@ -776,6 +1078,10 @@ if __name__ == "__main__":
           f"{pp_audit['cargo_states']} 货箱状态，最紧层位 {pp_audit['tightest_layer']} "
           f"余量 {pp_audit['min_frame_reach_margin_mm']:.2f} mm，门控 "
           f"{pp_audit['gate_prerequisites']}")
+    print(f"81 帧执行器：{ex_reason}；最大关节角速率 {ex_detail['max_joint_rate_dps']:.2f}°/s（护栏 {_MAX_JOINT_RATE_DPS:.0f}°/s）")
+    print(f"避让复核（A 文档 §6）：{clr_audit['reason']}；"
+          f"非接触最小净距 {clr_audit['min_noncontact_clearance_mm']:.2f} mm，"
+          f"L1–L6 全部零穿透={layer_clr['all_layers_clear']}，最紧层位 {layer_clr['tightest_layer']}")
     for item, old, new, why in r2_compare_table(spec):
         print(f"  {item}：{old} → {new}（{why}）")
     print("AGV-A03-R2 落地模型载货姿态控制适配层自检通过")

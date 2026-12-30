@@ -4,15 +4,19 @@ import unittest
 
 from modules.contracts import Pose
 from modules.controller_a03_r2 import (
-    A03R2_SPEC, CargoStowState, arm_motion_timeline, camera_roles,
+    A03R2_SPEC, CargoStowState, _fk_joints_xy, arm_motion_timeline, camera_roles,
     cargo_within_platform, check_cargo_stow, check_pickplace_gate,
-    gripper_clearance, ik_angles, inflation_audit, layer_angle_table,
-    layer_joint_angles, pickplace_audit, pickplace_cargo_states,
+    execute_pickplace, gripper_clearance, ik_angles, inflation_audit,
+    layer_angle_table, layer_clearance_audit, layer_joint_angles,
+    pickplace_audit, pickplace_cargo_states, pickplace_clearance_audit,
     pickplace_events, pickplace_phase_at, pickplace_phases, pickplace_plan,
-    pickplace_waypoints, r2_compare_table, r2_motion_guard, r2_params,
-    required_inflation_cells,
+    pickplace_timeline, pickplace_waypoints, r2_compare_table, r2_motion_guard,
+    r2_params, required_inflation_cells,
 )
+from modules.controller_a03 import check_deploy_safety
 from modules.d_a03_planning import GOAL, START, load_world_map
+from modules.map_model import map_inflate
+from modules.simulation import run_mission
 from modules.state_machine import State, next_state
 
 
@@ -232,6 +236,87 @@ class R2StateMachineAndMapTests(unittest.TestCase):
         self.assertEqual(GOAL, (37, 33))
 
 
+class R2PickplaceExecutionTests(unittest.TestCase):
+    """A 的 81 帧逐帧下发、事件门控与 A 文档 §6 车体/货台避让复核。"""
+
+    def test_timeline_matches_a_csv(self):
+        frames = pickplace_timeline()
+        self.assertEqual(len(frames), A03R2_SPEC.pickplace_frame_count)
+        self.assertAlmostEqual(frames[0]["t_s"], 0.0)
+        self.assertAlmostEqual(frames[-1]["t_s"], A03R2_SPEC.pickplace_duration_s)
+        self.assertEqual(frames[0]["angles_deg"], [140.0, 45.0, -90.0])
+        grasp = [f for f in frames if abs(f["t_s"] - 2.6) < 1e-6][0]
+        self.assertEqual(grasp["cargo_state"], "GRASPED")
+        self.assertAlmostEqual(grasp["jaw_open_mm"], 220.0)
+        self.assertAlmostEqual(grasp["tcp_xy_mm"][1], 505.0, places=1)
+        self.assertEqual(frames[-1]["cargo_state"], "ON_SHELF")
+
+    def test_fk_reproduces_a_keyframes(self):
+        for angles, elbow, wrist, tcp in (
+            ((140.0, 45.0, -90.0), (-717.74, 1260.65), (-116.70, 1861.69), (-66.70, 1364.69)),
+            ((113.419, -37.695, -90.0), (-367.59, 1521.74), (305.0, 1002.0), (355.0, 505.0)),
+        ):
+            e, w, t = _fk_joints_xy(angles)
+            for got, want in ((e, elbow), (w, wrist), (t, tcp)):
+                self.assertAlmostEqual(got[0], want[0], places=1)
+                self.assertAlmostEqual(got[1], want[1], places=1)
+
+    def test_execute_pickplace_all_gates_pass(self):
+        ok, reason, detail = execute_pickplace()
+        self.assertTrue(ok, reason)
+        self.assertEqual(detail["executed_frames"], 81)
+        self.assertEqual(len(detail["events_fired"]), 6)
+        self.assertEqual(len(detail["gate_checks"]), 4)
+        self.assertTrue(all(detail["gate_checks"].values()))
+        self.assertLessEqual(detail["max_joint_rate_dps"], 180.0)
+        self.assertGreaterEqual(len(detail["frames_sample"]), 8)
+
+    def test_execute_pickplace_rejects_invalid_inputs(self):
+        ok, reason, _ = execute_pickplace("L9")
+        self.assertFalse(ok)
+        self.assertIn("未知层号", reason)
+        frames = pickplace_timeline()
+        bad_jaw = [dict(f) for f in frames]
+        bad_jaw[30]["jaw_open_mm"] = 500.0
+        ok, reason, _ = execute_pickplace(timeline=bad_jaw)
+        self.assertFalse(ok)
+        self.assertIn("夹爪开口", reason)
+        bad_rate = [dict(f) for f in frames]
+        bad_rate[30]["angles_deg"] = [30.0, 30.0, -90.0]
+        ok, reason, _ = execute_pickplace(timeline=bad_rate)
+        self.assertFalse(ok)
+        self.assertIn("角速率", reason)
+
+    def test_clearance_audit_default_and_all_layers(self):
+        audit = pickplace_clearance_audit()
+        self.assertTrue(audit["ok"], audit["reason"])
+        self.assertEqual(audit["frames_checked"], 81)
+        self.assertEqual(audit["max_penetration_mm"], 0.0)
+        self.assertEqual(audit["expected_contact_frames"], 5)
+        self.assertGreater(audit["min_noncontact_clearance_mm"], 0.0)
+        layers = layer_clearance_audit()
+        self.assertTrue(layers["all_layers_clear"])
+        self.assertEqual(len(layers["layers"]), 6)
+        self.assertEqual(layers["tightest_layer"], "L6")
+        self.assertEqual(layers["layers"]["L6"]["reach_margin_mm"], 33.02)
+
+    def test_simulation_executor_failure_enters_safe_stop(self):
+        from pathlib import Path as _FsPath
+        grid, _ = load_world_map()
+        qr = _FsPath(__file__).resolve().parents[1] / "data" / "qr_dataset" / "base.png"
+        result = run_mission(
+            grid, START, GOAL, str(qr),
+            r2_params(), goal_theta_rad=A03R2_SPEC.goal_theta_rad,
+            arm_enabled=True, deploy_checker=check_deploy_safety,
+            pickplace_executor=lambda pose, cmd, ped: (False, "测试门控拒绝", {"tag": "reject"}),
+        )
+        self.assertEqual(result["state"], "SAFE_STOP")
+        self.assertFalse(result["deploy_check"]["safe"])
+        self.assertFalse(result["deploy_check"]["pickplace_ok"])
+        self.assertIn("测试门控拒绝", result["deploy_check"]["reason"])
+        self.assertEqual(result["pickplace_execution"], {"tag": "reject"})
+
+
 class R2EndToEndTests(unittest.TestCase):
     def test_r2_mission_pass(self):
         from modules.controller_a03_r2_mission import run_a03_r2_mission
@@ -259,6 +344,11 @@ class R2EndToEndTests(unittest.TestCase):
         self.assertEqual(len(pp["waypoints"]), 10)
         self.assertEqual(len(pp["layer_variants"]), 6)
         self.assertTrue(all(pp["gate_checks"].values()))
+        self.assertTrue(result["deploy_check"]["pickplace_ok"])
+        self.assertEqual(pp["execution"]["executed_frames"], 81)
+        self.assertEqual(len(pp["execution"]["events_fired"]), 6)
+        self.assertTrue(pp["clearance_audit"]["ok"])
+        self.assertTrue(pp["layer_clearance_audit"]["all_layers_clear"])
         self.assertEqual(meta["inflation_audit"]["required_radius_cells"], 5)
         self.assertIn("AGV-BIN-001..008", meta["qr_category_policy"])
         last = result["track"][-1]
