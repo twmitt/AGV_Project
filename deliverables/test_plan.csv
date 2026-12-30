@@ -1,0 +1,10 @@
+﻿用例,测试项,测试方法与输入工况,量化通过标准,实测结果,原始数据来源,判定
+T1,地图合法性与障碍膨胀,50x40 栅格(0.20m/格)，R=2格(0.40m)膨胀；含窄通道与死胡同，检查起终点与碰撞,起终点不在膨胀区内；路径与轨迹零碰撞、无对角切角,障碍232格→膨胀禁行1116格/自由884格；路径/轨迹掩码/车身包络违规=0，碰撞=0,outputs/unified_delivery/summary.json; outputs/d_a03_planning/summary.json,PASS
+T2,到位精度(≥10次),随机可达目标点重复导航(A03 30订单 + 站内8投递点 + 统一演示),全部抵达；位置误差≤±0.10m、航向误差≤±5°,30/30抵达，最大位置误差0.0427m、最大航向2.9583°；站内8点~0.046m/2.69°；统一演示0.0748m/0.0°,outputs/d_multi_order/summary.json; outputs/station_validation/summary.json,PASS
+T3,二维码扰动识别(≥100帧),100帧亮度/旋转/模糊/中心遮挡扰动集(seed=42) + 三类码162帧 + 位姿集100帧,识别率≥90%，保存失败样本并分析失效边界,100帧97.0%；三类码162帧100%识别与前缀路由；位姿集98.0%解码、最大位置误差0.0022m/角度3.522°,data/qr_dataset_100/manifest.json; data/qr_dataset_three/manifest.json; data/qr_dataset_pose/manifest.json,PASS
+T4,故障注入,"不可达目标、连续识别失败(全黑空白图,重试3次)、错误到站码、高度越界、目的码缺失",安全停车并输出报警码/状态，无死循环,5/5异常注入SAFE_STOP；不可达与连续识别失败经T4日志验证SAFE_STOP，无死循环,outputs/T4/fault_log.json; outputs/d_multi_order/summary.json,PASS
+T5,端到端投递(≥5次),起点→规划→跟踪→识别→投放全链路(A03 30订单 + 站内8点 + 统一演示),端到端成功率≥80%，单次折算耗时≤3min,30/30=100%、8/8=100%、统一演示PASS；单次行驶13–32.1s(≤180s),outputs/d_multi_order/summary.json; outputs/station_validation/summary.json; outputs/unified_delivery/summary.json,PASS
+A1,A*最优性与计时,A*与BFS步数对标；重复搜索计时,A*步数=BFS最短步数,A*=52步=BFS 52步(最优一致True)，展开53节点，规划耗时0.428–1.312ms,outputs/d_a03_planning/summary.json; README,PASS
+A2,视觉误差门控,36用例：左右/上下偏移、旋转、遮挡、错误码,无误放行与安全违规,安全违规=0，偏移门控违规=0，错误码泄漏=0,outputs/d_visual_error/summary.json,PASS
+A3,车身半径单因素敏感性,R=0.20/0.40/0.60/0.80m 单因素扫描(30订单可达率),明确失效边界,R=0.20/0.40可达(100%/100%)，0.60为60%，0.80不可达(0%),outputs/d_radius_sensitivity/summary.json; docs/D7_车身膨胀半径敏感性分析.md,PASS
+A4,可复现与单元测试,固定seed；全量unittest；README独立入口,全部通过、原始数据完整,154项unittest全过；seed=42/20261229固定；README含完整入口,tests/; README.md,PASS
