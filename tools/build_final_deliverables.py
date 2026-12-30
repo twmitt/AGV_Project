@@ -182,7 +182,7 @@ REPORT_MD = """# 视觉引导 AGV 包裹投递机器人 — 项目设计报告
 - 相机内参、二维码物理边长、层高、订单均为设计标称/教学假设，非实物标定，实物模组到位后须棋盘格标定并更新外参。
 - 视觉对准为图像层偏差门控（不推算物理距离与方向）；位姿估计仅在仿真位姿集内验证。
 - 设计变更：旧 `fx=700 / 300×300` 假设已作废，统一为 A03-R2 下视 640×480 / fx=457.0074 / 读 LMK-；三类码统一接入 `classify_qr`；下视工作距离边界按 R2 定稿（h=0.35 m 前倾 10°→0.5205 m 超 0.50 m，推荐 h=0.32 m）。
-- `config/station_3d.json` 8 个投递点仍用 `STN-` 码，待统一进三类码后再启用类别校验，8 点投递不受影响。
+- `config/station_3d.json` 8 个投递点码已统一为 D6 货物码 `AGV-BIN-001`~`008`（`cargo` 类），`classify_qr` 不再返回 `unknown`；D 侧可对 8 点启用 `expected_category="cargo"` 类别校验，旧 `STN-` 码仅在 `legacy_stn` 字段留痕追溯。位姿解算 `modules/d_pose_guidance.py:estimate_pose()` 已直接复用 B 的 `data/b_sensor_spec.json:pose_guidance` 参数。
 
 ## 6. 复现与自检
 全部脚本固定随机种子；`python main.py` 与 D 侧 `tools/validate_d_*.py` 可在干净库状态直接运行；154 项 unittest 全过；演示视频 `outputs/demo.mp4`（19.67 s，≤3 min）。交付物详见 `deliverables/指标达成对照表.md` 与 `test_plan.csv`。
