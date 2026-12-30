@@ -1019,6 +1019,7 @@ if __name__ == "__main__":
         result = run_mission(grid, start, goal,
                              str(root / "data" / "qr_dataset" / "base.png"), params,
                              goal_theta_rad=A03R2_SPEC.goal_theta_rad)
+        result["goal_theta_rad"] = A03R2_SPEC.goal_theta_rad
         source = "现场运行 AGV-A03-R2 run_mission()"
     dash = render_dashboard(result, out_dir / "controller_result_dashboard.png")
     print(f"数据源：{source}")
