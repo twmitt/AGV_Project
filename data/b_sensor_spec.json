@@ -22,5 +22,34 @@
     "angle_max_deg": 35,
     "blur_kernels": [1, 3, 5],
     "center_occlusion_px": [0, 8, 16]
+  },
+  "pose_guidance": {
+    "basis": "A_Cainiao_AGV/parameters_A03R2_cameras.json (front_down_camera) + modules/controller_a03_r2.py camera_roles；B 侧据 A03-R2 落地模型标称相机重算，替代已作废的 fx=700/300x300 旧假设",
+    "status": "design_nominal_baseline_not_measured",
+    "camera_role": "front_down_camera（车头下视，光轴垂直向下读地面地标码 LMK-，解相对位姿）",
+    "code_category": "landmark",
+    "code_prefix": "LMK-",
+    "image_width_px": 640,
+    "image_height_px": 480,
+    "camera_matrix": {"fx": 457.0074, "fy": 457.0074, "cx": 320.0, "cy": 240.0},
+    "distortion_coeffs": [0.0, 0.0, 0.0, 0.0, 0.0],
+    "lens_height_above_ground_m": 0.32,
+    "lens_height_allowed_range_m": [0.30, 0.35],
+    "qr_data_side_m": 0.10,
+    "qr_total_side_m": 0.1381,
+    "qr_box_size_px": 7,
+    "qr_border_modules": 4,
+    "qr_version": 1,
+    "object_points_m": [[-0.05, 0.05, 0.0], [0.05, 0.05, 0.0], [0.05, -0.05, 0.0], [-0.05, -0.05, 0.0]],
+    "object_points_order": "TL,TR,BR,BL，与 detectAndDecode 返回 points 一致",
+    "reference_pose": {"rvec": [0.0, 0.0, 0.0], "tvec": [0.0, 0.0, 0.3109], "note": "数据区 21 模块×7px=147px，Z0=fx·0.10/147≈0.311m，落在 A 标称镜头高 0.30–0.35m 允许带内"},
+    "pose_error_threshold": {"position_m": 0.10, "angle_deg": 5.0, "basis": "沿用任务书到位精度(位置≤±0.10m、航向≤±5°)"},
+    "wrist_camera_for_reference": {
+      "id": "WristCameraHead",
+      "role": "随臂读货物 AGV-BIN- 与货架 RACK-（作业相机，非地面定位主相机）",
+      "resolution_px": [640, 480],
+      "camera_matrix": {"fx": 381.3611, "fy": 381.3611, "cx": 320.0, "cy": 240.0},
+      "height_note": "随臂运动，2.105m 仅为展开高位基准，非恒定安装高度"
+    }
   }
 }
