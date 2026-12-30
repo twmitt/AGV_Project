@@ -37,9 +37,14 @@
 3. 运动学护栏 r2_motion_guard()：按 0.30 m/s² 加速度上限与 0.50 m/s 限速对每拍限幅；
 4. 双相机读码分工 camera_roles() 与成员 B 三类码分类口径对齐；8 点投递码已由 A
    统一为 AGV-BIN-001..008，R2 任务启用 D 的 expected_category="cargo" 类别门控；
-5. 层位关节角与 IK layer_joint_angles() / ik_angles()、4.0 s 动作链时序
+5. 层位关节角与 IK layer_joint_angles() / ik_angles()、4.0 s STOW↔展开动作链
    arm_motion_timeline()，以及 STOW 包络对 R=2/R=5 膨胀半径的可达性审计
-   inflation_audit()。
+   inflation_audit()；
+6. A 的取放闭环动作链（r2_pickplace_plan.json，9 相位 / 8.0 s / 81 帧 /
+   6 事件 / 4 货箱状态 / L1–L6 变体）：pickplace_plan() / pickplace_phases() /
+   pickplace_phase_at() / check_pickplace_gate() / pickplace_audit()，把
+   GRASP_COMPLETE→LIFT、RELEASE_COMPLETE→RETRACT、RESTOW_COMPLETE→DRIVE
+   落成 C 侧状态切换门控（解析运动学规划层，不含接触/力控/碰撞求解）。
 
 注意：本模块是软件演示层约束，SolidWorks 静态总装无 Motion 算例、无机械互锁/失电保持，
 不得当作安全功能认证；相机参数均为设计标称值，非实物标定。
@@ -84,6 +89,7 @@ class A03R2Structure:
     stow_rear_overhang_m: float = -0.85770
     stow_half_diagonal_m: float = 0.89478
     required_inflation_cells_0_20m: int = 5     # ceil(894.78/200)，A 复核结论
+    required_inflation_cells_0_10m: int = 9     # ceil(894.78/100)，0.90 m @0.10 m/格
     radius_conservative_for_r2: bool = False    # R=2/0.40 m 仅适用旧 A03 小底盘
     # 世界坐标终点朝北（+y 向上，A 的官方地图经 d_a03_planning.load_world_map 翻转）
     goal_theta_rad: float = math.pi / 2.0
@@ -104,7 +110,13 @@ class A03R2Structure:
     upper_arm_mm: float = 950.0
     forearm_mm: float = 850.0
     finger_tip_drop_below_wrist_mm: float = 497.0
-    docking_wrist_x_mm: float = 700.0          # 历史字段名：工具 TCP x=700 mm（货台前缘 610+90），对应腕轴 x=650 mm
+    tool_tcp_offset_from_wrist_mm: tuple = (50.0, -497.0)  # 腕轴→两指指尖中点 TCP
+    docking_tcp_x_mm: float = 700.0            # 工具 TCP / 货架面 x=700 mm（货台前缘 610+90）
+    docking_wrist_axis_x_mm: float = 650.0     # 对应腕轴 x=650 mm（TCP 偏移 +50 mm）
+    arm_reach_limit_mm: float = 1800.0         # 上臂 950 + 前臂 850
+    pickplace_duration_s: float = 8.0          # A 取放闭环 9 相位 / 81 帧 @10 fps
+    pickplace_frame_count: int = 81
+    pickplace_fps: float = 10.0
     max_height_m: float = 2.36808             # 模型包围盒 max_y
 
     platform_length_m: float = 0.400          # CargoPlatform x=210..610 mm
@@ -191,6 +203,12 @@ def gripper_clearance(spec: A03R2Structure = A03R2_SPEC) -> dict:
         "stow_half_diagonal_m": spec.stow_half_diagonal_m,
         "stow_rear_overhang_m": spec.stow_rear_overhang_m,
         "required_inflation_cells_0_20m": spec.required_inflation_cells_0_20m,
+        "required_inflation_cells_0_10m": spec.required_inflation_cells_0_10m,
+        "docking_tcp_x_mm": spec.docking_tcp_x_mm,
+        "docking_wrist_axis_x_mm": spec.docking_wrist_axis_x_mm,
+        "tool_tcp_offset_from_wrist_mm": list(spec.tool_tcp_offset_from_wrist_mm),
+        "arm_reach_limit_mm": spec.arm_reach_limit_mm,
+        "pickplace_duration_s": spec.pickplace_duration_s,
         "engineering_mass_kg": spec.engineering_mass_kg,
         "tipping_accel_stow_mps2": spec.tipping_accel_stow_mps2,
         "radius_conservative_for_r2": spec.radius_conservative_for_r2,
@@ -269,7 +287,8 @@ def layer_joint_angles(layer: str, spec: A03R2Structure = A03R2_SPEC) -> dict:
     if key not in table:
         raise ValueError(f"未知层号 {layer!r}，仅支持 {sorted(table)}")
     row = dict(table[key])
-    row["docking_wrist_x_mm"] = spec.docking_wrist_x_mm
+    row["docking_tcp_x_mm"] = spec.docking_tcp_x_mm
+    row["docking_wrist_axis_x_mm"] = spec.docking_wrist_axis_x_mm
     row["note"] = "运动学目标角，不含碰撞/动力学/力控校验；实际站位变化用 ik_angles(tx, ty) 重算"
     return row
 
@@ -314,6 +333,226 @@ def arm_motion_timeline(spec: A03R2Structure = A03R2_SPEC) -> list:
     ]
 
 
+_R2_PICKPLACE_FILE = (_FsPath(__file__).resolve().parents[1]
+                      / "A_Cainiao_AGV" / "outputs" / "solidworks_r2" / "r2_pickplace_plan.json")
+
+# 内置兜底：与 A 的 r2_pickplace_plan.json 同源（默认 L3），脱离 A 资产时仍可自检
+_FALLBACK_PICKPLACE = {
+    "default_layer": "L3", "duration_s": 8.0, "fps": 10.0, "frame_count": 81,
+    "coordinate_frame": {
+        "shoulder_world_xy_mm": [10.0, 650.0],
+        "upper_arm_mm": 950.0, "forearm_mm": 850.0,
+        "tool_tcp_definition": "两指指尖中点 = 腕轴 + (50, -497) mm；J4 恒 −90°，工具恒朝 −Y",
+        "jaw_open_inner_mm": 380.0, "jaw_closed_inner_mm": 220.0,
+        "finger_stroke_per_side_mm": 80.0,
+    },
+    "phases": [
+        {"phase": "STOW_HOLD", "start_s": 0.0, "end_s": 0.5},
+        {"phase": "APPROACH_DECK", "start_s": 0.5, "end_s": 1.5},
+        {"phase": "DESCEND", "start_s": 1.5, "end_s": 2.2},
+        {"phase": "GRASP", "start_s": 2.2, "end_s": 2.6},
+        {"phase": "LIFT", "start_s": 2.6, "end_s": 3.4},
+        {"phase": "TRANSFER", "start_s": 3.4, "end_s": 5.0},
+        {"phase": "RELEASE", "start_s": 5.0, "end_s": 5.4},
+        {"phase": "RETRACT", "start_s": 5.4, "end_s": 6.8},
+        {"phase": "RESTOW", "start_s": 6.8, "end_s": 8.0},
+    ],
+    "events": [
+        {"t_s": 2.2, "event": "JAW_CLOSE_START"},
+        {"t_s": 2.6, "event": "GRASP_COMPLETE"},
+        {"t_s": 3.4, "event": "DECK_CLEAR"},
+        {"t_s": 5.0, "event": "SHELF_ARRIVED"},
+        {"t_s": 5.4, "event": "RELEASE_COMPLETE"},
+        {"t_s": 8.0, "event": "RESTOW_COMPLETE"},
+    ],
+    "cargo_state_machine": [
+        {"state": "ON_DECK", "start_s": 0.0, "end_s": 2.6},
+        {"state": "GRASPED", "start_s": 2.6, "end_s": 3.4},
+        {"state": "IN_TRANSIT", "start_s": 3.4, "end_s": 5.4},
+        {"state": "ON_SHELF", "start_s": 5.4, "end_s": 8.0},
+    ],
+    "waypoints": [
+        {"t_s": 0.0, "phase": "STOW_HOLD", "absolute_angles_deg": [140.0, 45.0, -90.0],
+         "tool_tcp_mm": [-66.7, 1364.7, 0.0], "reach_r_mm": 1218.30, "jaw_open_mm": 380.0, "cargo_state": "ON_DECK"},
+        {"t_s": 0.5, "phase": "STOW_HOLD", "absolute_angles_deg": [140.0, 45.0, -90.0],
+         "tool_tcp_mm": [-66.7, 1364.7, 0.0], "reach_r_mm": 1218.30, "jaw_open_mm": 380.0, "cargo_state": "ON_DECK"},
+        {"t_s": 1.5, "phase": "APPROACH_DECK", "absolute_angles_deg": [124.373, -12.027, -90.0],
+         "tool_tcp_mm": [355.0, 760.0, 0.0], "reach_r_mm": 674.89, "jaw_open_mm": 380.0, "cargo_state": "ON_DECK"},
+        {"t_s": 2.2, "phase": "DESCEND", "absolute_angles_deg": [113.419, -37.695, -90.0],
+         "tool_tcp_mm": [355.0, 505.0, 0.0], "reach_r_mm": 459.27, "jaw_open_mm": 380.0, "cargo_state": "ON_DECK"},
+        {"t_s": 2.6, "phase": "GRASP", "absolute_angles_deg": [113.419, -37.695, -90.0],
+         "tool_tcp_mm": [355.0, 505.0, 0.0], "reach_r_mm": 459.27, "jaw_open_mm": 220.0, "cargo_state": "GRASPED"},
+        {"t_s": 3.4, "phase": "LIFT", "absolute_angles_deg": [122.995, 17.120, -90.0],
+         "tool_tcp_mm": [355.0, 1200.0, 0.0], "reach_r_mm": 1087.77, "jaw_open_mm": 220.0, "cargo_state": "GRASPED"},
+        {"t_s": 5.0, "phase": "TRANSFER", "absolute_angles_deg": [101.530, -12.490, -90.0],
+         "tool_tcp_mm": [700.0, 900.0, 0.0], "reach_r_mm": 983.67, "jaw_open_mm": 220.0, "cargo_state": "IN_TRANSIT"},
+        {"t_s": 5.4, "phase": "RELEASE", "absolute_angles_deg": [101.530, -12.490, -90.0],
+         "tool_tcp_mm": [700.0, 900.0, 0.0], "reach_r_mm": 983.67, "jaw_open_mm": 380.0, "cargo_state": "ON_SHELF"},
+        {"t_s": 6.8, "phase": "RETRACT", "absolute_angles_deg": [122.995, 17.120, -90.0],
+         "tool_tcp_mm": [355.0, 1200.0, 0.0], "reach_r_mm": 1087.77, "jaw_open_mm": 380.0, "cargo_state": "ON_SHELF"},
+        {"t_s": 8.0, "phase": "RESTOW", "absolute_angles_deg": [140.0, 45.0, -90.0],
+         "tool_tcp_mm": [-66.7, 1364.7, 0.0], "reach_r_mm": 1218.30, "jaw_open_mm": 380.0, "cargo_state": "ON_SHELF"},
+    ],
+    "layer_variants": {
+        layer: {
+            "shelf_surface_y_mm": h,
+            "frame_reach_margin_mm": margin,
+            "all_frames_reachable": True,
+        }
+        for layer, h, margin in (
+            ("L1", 300.0, 581.70), ("L2", 600.0, 581.70), ("L3", 900.0, 581.70),
+            ("L4", 1200.0, 572.89), ("L5", 1500.0, 308.69), ("L6", 1800.0, 33.02),
+        )
+    },
+    "checks": {"all_frames_reachable": True, "max_reach_r_mm": 1218.30,
+               "arm_reach_limit_mm": 1800.0, "ik_fk_max_error_mm": 0.0},
+}
+
+# A 文档 §5 第 4 条：状态切换门控（事件未达成禁止进入下一动作）
+_PICKPLACE_GATE_PREREQ = {
+    "LIFT": ("GRASP_COMPLETE", "未收到 GRASP_COMPLETE（夹爪未闭合 220 mm），禁止举升"),
+    "TRANSFER": ("DECK_CLEAR", "未收到 DECK_CLEAR（货箱未离开货台），禁止转运"),
+    "RETRACT": ("RELEASE_COMPLETE", "未收到 RELEASE_COMPLETE（尚未松爪放箱），禁止回收"),
+    "DRIVE": ("RESTOW_COMPLETE", "未收到 RESTOW_COMPLETE（臂未回 STOW），禁止载货行驶"),
+}
+
+
+def pickplace_plan(layer: str = None) -> dict:
+    """读取 A 的取放闭环计划 r2_pickplace_plan.json；缺失时用内置同源兜底。"""
+    import json
+    if layer is not None:
+        key = layer.upper() if isinstance(layer, str) else str(layer)
+        if key not in {f"L{i}" for i in range(1, 7)}:
+            raise ValueError(f"未知层号 {layer!r}，仅支持 L1–L6")
+    if _R2_PICKPLACE_FILE.is_file():
+        plan = dict(json.loads(_R2_PICKPLACE_FILE.read_text(encoding="utf-8")))
+        plan["source"] = str(_R2_PICKPLACE_FILE.name)
+    else:
+        plan = dict(_FALLBACK_PICKPLACE)
+        plan["source"] = "builtin_fallback"
+    plan["selected_layer"] = (layer.upper() if isinstance(layer, str) else layer) or plan.get("default_layer")
+    return plan
+
+
+def pickplace_phases(plan: dict = None) -> list:
+    """A 取放闭环 9 相位时间轴（0.0–8.0 s）。"""
+    return list((plan or pickplace_plan()).get("phases", []))
+
+
+def pickplace_events(plan: dict = None) -> list:
+    """A 取放闭环 6 个关键事件（含 t_s 与 event 名）。"""
+    return list((plan or pickplace_plan()).get("events", []))
+
+
+def pickplace_cargo_states(plan: dict = None) -> list:
+    """货箱状态机：ON_DECK → GRASPED → IN_TRANSIT → ON_SHELF。"""
+    return list((plan or pickplace_plan()).get("cargo_state_machine", []))
+
+
+def pickplace_waypoints(plan: dict = None) -> list:
+    """A 取放闭环 10 个关键帧（默认 L3，关节角/夹爪开口/货箱状态）。"""
+    return list((plan or pickplace_plan()).get("waypoints", []))
+
+
+def pickplace_phase_at(t_s: float, plan: dict = None) -> dict:
+    """按时间查取放闭环当前相位、事件与货箱状态（C 侧调度用）。"""
+    plan = plan or pickplace_plan()
+    t = max(0.0, min(float(t_s), float(plan.get("duration_s", 8.0))))
+    for row in plan.get("phases", []):
+        if float(row["start_s"]) <= t < float(row["end_s"]) or (
+                abs(t - float(plan.get("duration_s", 8.0))) < 1e-9
+                and abs(float(row["end_s"]) - float(plan.get("duration_s", 8.0))) < 1e-9):
+            phase = dict(row)
+            break
+    else:
+        raise ValueError(f"时间 {t_s} 超出取放闭环 0–{plan.get('duration_s', 8.0)} s")
+    events_here = [e["event"] for e in plan.get("events", [])
+                   if abs(float(e["t_s"]) - t) <= 1e-6]
+    states = [s for s in plan.get("cargo_state_machine", [])
+              if float(s["start_s"]) <= t < float(s["end_s"])
+              or (abs(t - float(plan.get("duration_s", 8.0))) < 1e-9
+                  and abs(float(s["end_s"]) - float(plan.get("duration_s", 8.0))) < 1e-9)]
+    phase["time_s"] = t
+    phase["events"] = events_here
+    phase["cargo_state"] = states[-1]["state"] if states else "UNKNOWN"
+    return phase
+
+
+def check_pickplace_gate(completed_events, action: str,
+                         spec: A03R2Structure = A03R2_SPEC) -> tuple:
+    """取放闭环状态切换门控：返回 (ok, reason)。
+
+    仅接受 A 定义的事件集合，未达成前置事件即拒绝下一动作；
+    用于防止未夹持就举升、未放箱就回收、臂未回 STOW 就行驶。
+    """
+    done = set(completed_events)
+    known = {e["event"] for e in pickplace_events()}
+    unknown = done - known
+    if unknown:
+        return False, f"取放闭环出现未知事件 {sorted(unknown)}，门控拒绝"
+    key = str(action).upper()
+    if key not in _PICKPLACE_GATE_PREREQ:
+        return False, f"未知取放动作 {action!r}，仅支持 {sorted(_PICKPLACE_GATE_PREREQ)}"
+    need, reason = _PICKPLACE_GATE_PREREQ[key]
+    if need not in done:
+        return False, reason
+    return True, f"前置事件 {need} 已确认，允许 {key}"
+
+
+def pickplace_audit(spec: A03R2Structure = A03R2_SPEC) -> dict:
+    """核对 A 的取放闭环计划与 C 侧结构/坐标/门控口径一致性。"""
+    plan = pickplace_plan()
+    cf = plan.get("coordinate_frame", {})
+    variants = plan.get("layer_variants", {})
+    margins = {k: v.get("frame_reach_margin_mm") for k, v in variants.items()}
+    checks = plan.get("checks", {})
+    import re
+    shoulders = cf.get("shoulder_world_xy_mm", [])
+    tcp_off = cf.get("tool_tcp_offset_from_wrist_mm")
+    if not tcp_off:
+        m = re.search(r"\(\s*([+-]?\d+(?:\.\d+)?)\s*,\s*([+-]?\d+(?:\.\d+)?)\s*\)",
+                      cf.get("tool_tcp_definition", ""))
+        if m:
+            tcp_off = [float(m.group(1)), float(m.group(2))]
+    tcp_off = list(tcp_off or [])
+    consistent = (
+        len(plan.get("phases", [])) == 9
+        and len(plan.get("events", [])) == 6
+        and len(plan.get("cargo_state_machine", [])) == 4
+        and len(plan.get("waypoints", [])) == 10
+        and abs(float(plan.get("duration_s", 0.0)) - spec.pickplace_duration_s) < 1e-9
+        and int(plan.get("frame_count", 0)) == spec.pickplace_frame_count
+        and list(shoulders) == list(spec.shoulder_world_xy_mm)
+        and list(tcp_off) == list(spec.tool_tcp_offset_from_wrist_mm)
+        and abs(float(cf.get("finger_stroke_per_side_mm", 0.0)) - spec.jaw_stroke_per_finger_mm) < 1e-9
+        and abs(float(cf.get("jaw_open_inner_mm", 0.0)) - spec.gripper_opening_m * 1000.0) < 1e-9
+        and abs(float(cf.get("jaw_closed_inner_mm", 0.0)) - spec.gripper_closed_inner_m * 2000.0) < 1e-9
+        and sorted(variants) == [f"L{i}" for i in range(1, 7)]
+        and all(v.get("all_frames_reachable") for v in variants.values())
+        and bool(checks.get("all_frames_reachable"))
+        and float(checks.get("ik_fk_max_error_mm", 1e9)) < 1e-6
+        and float(checks.get("arm_reach_limit_mm", 0.0)) == spec.arm_reach_limit_mm
+        and all(v is not None and v > 0 for v in margins.values())
+    )
+    return {
+        "source": plan.get("source"),
+        "phases": len(plan.get("phases", [])),
+        "events": len(plan.get("events", [])),
+        "cargo_states": len(plan.get("cargo_state_machine", [])),
+        "waypoints": len(plan.get("waypoints", [])),
+        "duration_s": plan.get("duration_s"),
+        "frame_count": plan.get("frame_count"),
+        "shoulder_world_xy_mm": list(shoulders),
+        "tool_tcp_offset_from_wrist_mm": list(tcp_off),
+        "min_frame_reach_margin_mm": min(v for v in margins.values() if v is not None),
+        "tightest_layer": min(margins, key=lambda k: margins[k]),
+        "ik_fk_max_error_mm": checks.get("ik_fk_max_error_mm"),
+        "gate_prerequisites": {k: v[0] for k, v in _PICKPLACE_GATE_PREREQ.items()},
+        "consistent": consistent,
+        "boundary": "解析运动学规划层：无接触/摩擦/重力/力控/碰撞求解；低层位轨迹可能接近车体与货台，须 C/D 复核避让",
+    }
+
+
 def required_inflation_cells(resolution_m: float,
                              spec: A03R2Structure = A03R2_SPEC) -> int:
     """按 A 的 STOW 半对角线计算保守膨胀格数（0.20 m/格 → 5 格）。"""
@@ -355,7 +594,9 @@ def inflation_audit(grid, spec: A03R2Structure = A03R2_SPEC,
     else:
         out["conclusion"] = (
             f"R={required} 格（{out['required_radius_m']:.2f} m @0.20 m/格，"
-            "由 STOW 半对角线 0.89478 m 向上取整；@0.10 m/格 为 9 格=0.90 m）在当前冻结地图不可达："
+            f"由 STOW 半对角线 0.89478 m 向上取整；@0.10 m/格 为 "
+            f"{spec.required_inflation_cells_0_10m} 格="
+            f"{spec.required_inflation_cells_0_10m * 0.10:.2f} m）在当前冻结地图不可达："
             "R=2 仅为主线冻结仿真基线，不代表 R2 实车保守半径；须按 A 建议缩短 STOW 后伸"
             "（后沿 x=-857.70 mm，超后防撞梁 x=-548 mm 约 310 mm，310 mm 为超出量而非缩短目标）"
             "以降低半对角线，或调整通道宽度后再复核")
@@ -394,14 +635,18 @@ def r2_motion_guard(prev_pose: Pose, pose: Pose,
                     spec: A03R2Structure = A03R2_SPEC) -> bool:
     """每拍运动学护栏：供 run_mission(motion_validator=...) 使用。
 
-    校验满载低重心下的线速度不超 R2 口径；
+    校验满载低重心下的线速度与角速度不超 R2 口径（加速度由
+    run_mission(accel_limit_mps2=...) 在积分阶段限幅，不重复做 Δv/Δt 误判）；
     与 D 的视觉/障碍校验正交，不重复做栅格碰撞判定。
     """
     if dt_s <= 0:
         return False
     dx, dy = pose.x_m - prev_pose.x_m, pose.y_m - prev_pose.y_m
     v = math.hypot(dx, dy) / dt_s
-    return v <= spec.max_service_speed_mps + 1e-6
+    dtheta = pose.theta_rad - prev_pose.theta_rad
+    omega = abs((dtheta + math.pi) % (2.0 * math.pi) - math.pi) / dt_s
+    return (v <= spec.max_service_speed_mps + 1e-6
+            and omega <= spec.max_angular_speed_radps + 1e-6)
 
 
 def r2_params(spec: A03R2Structure = A03R2_SPEC) -> dict:
@@ -426,7 +671,12 @@ def r2_params(spec: A03R2Structure = A03R2_SPEC) -> dict:
         "lidar_is_camera": spec.lidar_is_camera,
         "stow_half_diagonal_m": spec.stow_half_diagonal_m,
         "required_inflation_cells_0_20m": spec.required_inflation_cells_0_20m,
+        "required_inflation_cells_0_10m": spec.required_inflation_cells_0_10m,
         "radius_conservative_for_r2": spec.radius_conservative_for_r2,
+        "docking_tcp_x_mm": spec.docking_tcp_x_mm,
+        "docking_wrist_axis_x_mm": spec.docking_wrist_axis_x_mm,
+        "pickplace_duration_s": spec.pickplace_duration_s,
+        "pickplace_frame_count": spec.pickplace_frame_count,
         "goal_theta_rad": spec.goal_theta_rad,
     }
 
@@ -487,6 +737,25 @@ if __name__ == "__main__":
     p0, p1 = Pose(0.0, 0.0, 0.0), Pose(0.02, 0.0, 0.0)
     assert r2_motion_guard(p0, p1, spec.dt_s, spec)
     assert not r2_motion_guard(p0, Pose(0.10, 0.0, 0.0), spec.dt_s, spec)
+    assert not r2_motion_guard(p0, Pose(0.0, 0.0, 0.10), spec.dt_s, spec)  # ω=2.0 rad/s 超限
+
+    pp = pickplace_plan("L3")
+    assert len(pickplace_phases(pp)) == 9
+    assert len(pickplace_events(pp)) == 6
+    assert len(pickplace_cargo_states(pp)) == 4
+    assert len(pickplace_waypoints(pp)) == 10
+    assert pickplace_phase_at(2.4, pp)["phase"] == "GRASP"
+    assert pickplace_phase_at(2.6, pp)["events"] == ["GRASP_COMPLETE"]
+    assert pickplace_phase_at(8.0, pp)["cargo_state"] == "ON_SHELF"
+    assert not check_pickplace_gate([], "LIFT", spec)[0]
+    assert check_pickplace_gate(["GRASP_COMPLETE"], "LIFT", spec)[0]
+    assert not check_pickplace_gate(["GRASP_COMPLETE"], "RETRACT", spec)[0]
+    assert check_pickplace_gate(["RELEASE_COMPLETE"], "RETRACT", spec)[0]
+    assert not check_pickplace_gate(["RELEASE_COMPLETE"], "DRIVE", spec)[0]
+    assert check_pickplace_gate(["RESTOW_COMPLETE"], "DRIVE", spec)[0]
+    pp_audit = pickplace_audit(spec)
+    assert pp_audit["consistent"], pp_audit
+    assert pp_audit["tightest_layer"] == "L6" and pp_audit["min_frame_reach_margin_mm"] > 30.0
 
     print(f"A03-R2 载货姿态门控：{reason}")
     print(f"布局净空：臂后移 {clr['arm_shift_x_m']*1000:+.0f} mm，"
@@ -502,6 +771,11 @@ if __name__ == "__main__":
         print(f"  {layer} 层：J2={a['J2_shoulder']:.3f}° J3={a['J3_forearm']:.3f}° J4={a['J4_wrist']:.1f}°")
     for role in camera_roles(spec):
         print(f"  相机 {role['name']}：{role['codes']} — {role['task']}")
+    print(f"取放闭环：{pp_audit['phases']} 相位 / {pp_audit['duration_s']} s / "
+          f"{pp_audit['frame_count']} 帧 / {pp_audit['events']} 事件 / "
+          f"{pp_audit['cargo_states']} 货箱状态，最紧层位 {pp_audit['tightest_layer']} "
+          f"余量 {pp_audit['min_frame_reach_margin_mm']:.2f} mm，门控 "
+          f"{pp_audit['gate_prerequisites']}")
     for item, old, new, why in r2_compare_table(spec):
         print(f"  {item}：{old} → {new}（{why}）")
     print("AGV-A03-R2 落地模型载货姿态控制适配层自检通过")

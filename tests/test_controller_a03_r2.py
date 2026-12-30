@@ -5,9 +5,12 @@ import unittest
 from modules.contracts import Pose
 from modules.controller_a03_r2 import (
     A03R2_SPEC, CargoStowState, arm_motion_timeline, camera_roles,
-    cargo_within_platform, check_cargo_stow, gripper_clearance,
-    ik_angles, inflation_audit, layer_angle_table, layer_joint_angles,
-    r2_compare_table, r2_motion_guard, r2_params, required_inflation_cells,
+    cargo_within_platform, check_cargo_stow, check_pickplace_gate,
+    gripper_clearance, ik_angles, inflation_audit, layer_angle_table,
+    layer_joint_angles, pickplace_audit, pickplace_cargo_states,
+    pickplace_events, pickplace_phase_at, pickplace_phases, pickplace_plan,
+    pickplace_waypoints, r2_compare_table, r2_motion_guard, r2_params,
+    required_inflation_cells,
 )
 from modules.d_a03_planning import GOAL, START, load_world_map
 from modules.state_machine import State, next_state
@@ -30,6 +33,12 @@ class R2StructureTests(unittest.TestCase):
         self.assertEqual(clr["camera_module_count"], 2)
         self.assertFalse(clr["lidar_is_camera"])
         self.assertAlmostEqual(clr["design_radius_m"], 0.40)  # 冻结主线仿真基线
+        self.assertEqual(clr["required_inflation_cells_0_10m"], 9)
+        self.assertEqual(clr["docking_tcp_x_mm"], 700.0)
+        self.assertEqual(clr["docking_wrist_axis_x_mm"], 650.0)
+        self.assertEqual(clr["tool_tcp_offset_from_wrist_mm"], [50.0, -497.0])
+        self.assertEqual(clr["arm_reach_limit_mm"], 1800.0)
+        self.assertAlmostEqual(clr["pickplace_duration_s"], 8.0)
 
     def test_mechanical_envelope_and_inflation(self):
         spec = A03R2_SPEC
@@ -38,6 +47,7 @@ class R2StructureTests(unittest.TestCase):
         self.assertAlmostEqual(spec.stow_half_diagonal_m, 0.89478)
         self.assertAlmostEqual(spec.stow_rear_overhang_m, -0.85770)
         self.assertEqual(required_inflation_cells(0.20, spec), 5)
+        self.assertEqual(required_inflation_cells(0.10, spec), 9)
         self.assertFalse(spec.radius_conservative_for_r2)
 
     def test_compare_table_covers_four_items(self):
@@ -87,6 +97,8 @@ class R2StructureTests(unittest.TestCase):
             self.assertAlmostEqual(angles[1], row["absolute_angles_deg"]["J3_forearm"], places=4)
             self.assertEqual(angles[2], -90.0)
             self.assertAlmostEqual(reach, row["reach_r_mm"], delta=0.01)
+            self.assertEqual(row["docking_tcp_x_mm"], 700.0)
+            self.assertEqual(row["docking_wrist_axis_x_mm"], 650.0)
         with self.assertRaises(ValueError):
             layer_joint_angles("L7", A03R2_SPEC)
         timeline = arm_motion_timeline(A03R2_SPEC)
@@ -134,7 +146,71 @@ class R2CargoStowGateTests(unittest.TestCase):
         p0, p1 = Pose(0.0, 0.0, 0.0), Pose(0.02, 0.0, 0.0)  # 0.40 m/s
         self.assertTrue(r2_motion_guard(p0, p1, 0.05, A03R2_SPEC))
         self.assertFalse(r2_motion_guard(p0, Pose(0.10, 0.0, 0.0), 0.05, A03R2_SPEC))
+        self.assertFalse(r2_motion_guard(p0, Pose(0.0, 0.0, 0.10), 0.05, A03R2_SPEC))  # 角速度超限
         self.assertFalse(r2_motion_guard(p0, p1, 0.0, A03R2_SPEC))
+
+
+class R2PickPlaceClosedLoopTests(unittest.TestCase):
+    def test_pickplace_plan_and_audit(self):
+        plan = pickplace_plan("L3")
+        self.assertEqual(plan["selected_layer"], "L3")
+        self.assertEqual(len(pickplace_phases(plan)), 9)
+        self.assertEqual(len(pickplace_events(plan)), 6)
+        self.assertEqual(len(pickplace_cargo_states(plan)), 4)
+        self.assertEqual(len(pickplace_waypoints(plan)), 10)
+        self.assertAlmostEqual(plan["duration_s"], 8.0)
+        self.assertEqual(plan["frame_count"], 81)
+        audit = pickplace_audit(A03R2_SPEC)
+        self.assertTrue(audit["consistent"], audit)
+        self.assertEqual(audit["shoulder_world_xy_mm"], [10.0, 650.0])
+        self.assertEqual(audit["tool_tcp_offset_from_wrist_mm"], [50.0, -497.0])
+        self.assertEqual(audit["tightest_layer"], "L6")
+        self.assertAlmostEqual(audit["min_frame_reach_margin_mm"], 33.02, delta=0.01)
+        self.assertAlmostEqual(audit["ik_fk_max_error_mm"], 0.0)
+        with self.assertRaises(ValueError):
+            pickplace_plan("L7")
+
+    def test_phase_event_and_cargo_state_lookup(self):
+        plan = pickplace_plan()
+        self.assertEqual(pickplace_phase_at(0.2, plan)["phase"], "STOW_HOLD")
+        self.assertEqual(pickplace_phase_at(2.4, plan)["phase"], "GRASP")
+        self.assertEqual(pickplace_phase_at(2.6, plan)["events"], ["GRASP_COMPLETE"])
+        self.assertEqual(pickplace_phase_at(2.6, plan)["cargo_state"], "GRASPED")
+        self.assertEqual(pickplace_phase_at(5.4, plan)["events"], ["RELEASE_COMPLETE"])
+        self.assertEqual(pickplace_phase_at(5.4, plan)["cargo_state"], "ON_SHELF")
+        self.assertEqual(pickplace_phase_at(8.0, plan)["phase"], "RESTOW")
+        self.assertEqual(pickplace_phase_at(8.0, plan)["cargo_state"], "ON_SHELF")
+
+    def test_state_switch_gates(self):
+        spec = A03R2_SPEC
+        for action, event in (
+                ("LIFT", "GRASP_COMPLETE"), ("TRANSFER", "DECK_CLEAR"),
+                ("RETRACT", "RELEASE_COMPLETE"), ("DRIVE", "RESTOW_COMPLETE")):
+            ok, why = check_pickplace_gate([], action, spec)
+            self.assertFalse(ok, f"空事件不应放行 {action}")
+            self.assertIn("禁止", why)
+            ok, why = check_pickplace_gate([event], action, spec)
+            self.assertTrue(ok, why)
+            self.assertIn(event, why)
+        ok, _ = check_pickplace_gate(["RELEASE_COMPLETE"], "DRIVE", spec)
+        self.assertFalse(ok)  # 未回 STOW 不得行驶
+        self.assertFalse(check_pickplace_gate(["FAKE_EVENT"], "LIFT", spec)[0])
+        self.assertFalse(check_pickplace_gate([], "JUMP", spec)[0])
+
+    def test_builtin_fallback_matches_a_plan(self):
+        import modules.controller_a03_r2 as r2
+        old = r2._R2_PICKPLACE_FILE
+        try:
+            r2._R2_PICKPLACE_FILE = old.parent / "__missing_pickplace_plan.json"
+            plan = pickplace_plan()
+            self.assertEqual(plan["source"], "builtin_fallback")
+            self.assertEqual(len(pickplace_phases(plan)), 9)
+            self.assertEqual(len(pickplace_events(plan)), 6)
+            self.assertEqual(len(pickplace_cargo_states(plan)), 4)
+            self.assertEqual(len(pickplace_waypoints(plan)), 10)
+            self.assertTrue(pickplace_audit(A03R2_SPEC)["consistent"])
+        finally:
+            r2._R2_PICKPLACE_FILE = old
 
 
 class R2StateMachineAndMapTests(unittest.TestCase):
@@ -175,6 +251,14 @@ class R2EndToEndTests(unittest.TestCase):
         self.assertEqual(len(meta["camera_roles"]), 2)
         self.assertEqual(len(meta["arm_layer_table"]), 6)
         self.assertEqual(len(meta["arm_motion_timeline"]), 3)
+        pp = meta["arm_pickplace"]
+        self.assertTrue(pp["audit"]["consistent"])
+        self.assertEqual(len(pp["phases"]), 9)
+        self.assertEqual(len(pp["events"]), 6)
+        self.assertEqual(len(pp["cargo_state_machine"]), 4)
+        self.assertEqual(len(pp["waypoints"]), 10)
+        self.assertEqual(len(pp["layer_variants"]), 6)
+        self.assertTrue(all(pp["gate_checks"].values()))
         self.assertEqual(meta["inflation_audit"]["required_radius_cells"], 5)
         self.assertIn("AGV-BIN-001..008", meta["qr_category_policy"])
         last = result["track"][-1]

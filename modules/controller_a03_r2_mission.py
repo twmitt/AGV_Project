@@ -6,11 +6,13 @@ modules/d_a03_planning.load_world_map 读取），在 A03 主线接口与冻结�
    400×320 mm 前甲板货台、LiDAR 低于货台 70 mm 无遮挡）；
 2. 臂后移 90 mm 布局净空核算与满载 33 kg / 0.30 m/s² 限幅；
 3. 双相机读码分工（腕部 AGV-BIN-/RACK-、下视 LMK-，LiDAR 不计入相机）；
-   STN- 投递点码按 D 侧兼容口径暂不启用类别校验；
-4. A03 展开作业安全门控、移动行人动态避障与终点朝北（世界坐标 +π/2 rad）收敛。
+   8 点投递码已由 A 统一为 AGV-BIN-001..008，启用 D 的 expected_category="cargo" 类别门控；
+4. A03 展开作业安全门控、移动行人动态避障与终点朝北（世界坐标 +π/2 rad）收敛；
+5. 接入 A 的 R2 取放闭环动作链（9 相位 / 8.0 s / 81 帧 / 6 事件 / 4 货箱状态 /
+   L1–L6 变体）与 GRASP_COMPLETE→LIFT 等状态切换门控，写入证据 JSON。
 
 输出证据与可视化：
-- outputs/a03_r2_mission.json            任务结果 + 姿态门控 + 行人避障统计
+- outputs/a03_r2_mission.json            任务结果 + 姿态门控 + 行人避障统计 + 取放闭环
 - outputs/controller_a03_r2_result.png   R2 载货姿态与收敛曲线综合可视化
 """
 import csv
@@ -30,8 +32,10 @@ try:
     )
     from .controller_a03_r2 import (
         A03R2_SPEC, CargoStowState, arm_motion_timeline, camera_roles,
-        check_cargo_stow, gripper_clearance, inflation_audit, layer_angle_table,
-        layer_joint_angles, r2_compare_table, r2_motion_guard, r2_params,
+        check_cargo_stow, check_pickplace_gate, gripper_clearance, inflation_audit,
+        layer_angle_table, layer_joint_angles, pickplace_audit, pickplace_cargo_states,
+        pickplace_events, pickplace_phases, pickplace_plan, pickplace_waypoints,
+        r2_compare_table, r2_motion_guard, r2_params,
     )
     from .d_a03_planning import START, GOAL, load_world_map
     from .d_visual_gate import make_delivery_validator
@@ -49,8 +53,10 @@ except ImportError:  # PyCharm 直接右键运行时无父包，回退为绝对�
     )
     from modules.controller_a03_r2 import (
         A03R2_SPEC, CargoStowState, arm_motion_timeline, camera_roles,
-        check_cargo_stow, gripper_clearance, inflation_audit, layer_angle_table,
-        layer_joint_angles, r2_compare_table, r2_motion_guard, r2_params,
+        check_cargo_stow, check_pickplace_gate, gripper_clearance, inflation_audit,
+        layer_angle_table, layer_joint_angles, pickplace_audit, pickplace_cargo_states,
+        pickplace_events, pickplace_phases, pickplace_plan, pickplace_waypoints,
+        r2_compare_table, r2_motion_guard, r2_params,
     )
     from modules.d_a03_planning import START, GOAL, load_world_map
     from modules.d_visual_gate import make_delivery_validator
@@ -106,11 +112,13 @@ def run_a03_r2_mission(pedestrians=None, config=None, out_dir=None,
         motion_validator=partial(r2_motion_guard, dt_s=spec.dt_s, spec=spec),
         cargo_stow_checker=cargo_stow_checker,
     )
+    pp_audit = pickplace_audit(spec)
     result["a03_r2"] = {
         "goal_theta_rad": spec.goal_theta_rad,
         "map_source": "config/a03_map_raw.json（A 官方地图，经 d_a03_planning.load_world_map 翻转）",
         "model_source": "A_Cainiao_AGV/outputs/solidworks_r2/design_checks.json（A 已建模）",
-        "motion_source": "A_Cainiao_AGV/outputs/solidworks_r2/r2_layer_angles.json（4.0 s / 41 帧）",
+        "motion_source": "A_Cainiao_AGV/outputs/solidworks_r2/r2_layer_angles.json（4.0 s / 41 帧 STOW↔展开）",
+        "pickplace_source": "A_Cainiao_AGV/outputs/solidworks_r2/r2_pickplace_plan.json（8.0 s / 81 帧取放闭环）",
         "mechanical_source": "A_Cainiao_AGV/outputs/solidworks_r2/mechanical_check.json",
         "start_world": list(start), "goal_world": list(goal),
         "cargo_stow": result.get("cargo_stow_check"),
@@ -121,6 +129,18 @@ def run_a03_r2_mission(pedestrians=None, config=None, out_dir=None,
         "inflation_audit": inflation_audit(grid, spec, start=start, goal=goal),
         "arm_layer_table": layer_angle_table(),
         "arm_motion_timeline": arm_motion_timeline(spec),
+        "arm_pickplace": {
+            "audit": pp_audit,
+            "phases": pickplace_phases(),
+            "events": pickplace_events(),
+            "cargo_state_machine": pickplace_cargo_states(),
+            "waypoints": pickplace_waypoints(),
+            "layer_variants": pickplace_plan().get("layer_variants", {}),
+            "gate_checks": {
+                action: check_pickplace_gate([prereq], action, spec)[0]
+                for action, prereq in pp_audit["gate_prerequisites"].items()
+            },
+        },
         "qr_category_policy": "A 已将 8 点 STN- 统一为 AGV-BIN-001..008，R2 启用 expected_category='cargo'",
         "compare": [
             {"item": a, "a03_r": b, "a03_r2": c, "reason": d}
