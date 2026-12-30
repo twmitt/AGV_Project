@@ -32,6 +32,7 @@ python tools/validate_d_radius_sensitivity.py
 | `python tools/validate_d_visual_error.py` | 36 个图像层偏差用例（左右/上下偏移、旋转、遮挡、错误码），不含物理距离与方向估计 | `outputs/d_visual_error/`，安全不变量 0 违规 |
 | `python tools/validate_d_radius_sensitivity.py` | 车身膨胀半径 0.20 / 0.40 / 0.60 / 0.80 m 单因素敏感性 | [D7 车身膨胀半径敏感性分析](docs/D7_车身膨胀半径敏感性分析.md)，0.20~0.60 m 可达、0.80 m 不可达 |
 | `python tools/validate_d_qr_routes.py`、`python tools/validate_d_a03_planning.py`、`python tools/benchmark_astar.py` | 二维码路由、A03 规划与 A* 重复搜索计时 / BFS 核算 | `outputs/d_a03_planning/`、`outputs/astar_benchmark/` |
+| `python tools/validate_d_pose_guidance.py` | D6 位姿引导：`modules/d_pose_guidance.estimate_pose()` 对 B 100 帧带真值位姿集回归 | `outputs/d_pose_guidance/`，98/100 解码与位姿有效、最大位置误差 0.0022 m、最大角度误差 3.522°、与 B 标签逐帧一致 |
 
 以上入口与全量 `python -m unittest discover -s tests` 均可在干净库状态下直接运行。
 
@@ -42,7 +43,7 @@ python tools/validate_d_radius_sensitivity.py
 |A 结构与机构|`modules/map_model.py`、`config/a03_map_raw.json`、`config/station_map.json`、`config/station_3d.json`、`tools/solidworks_*.py`|地图膨胀、A03 50×40 栅格与历史驿站布局已实现；伸缩杆行程与机构展开包络待最终确认|
 |B 传感与驱动|`modules/sensor_model.py`、`modules/image_disturbance.py`、`modules/actuator.py`、`data/b_sensor_spec.json`、`docs/D2_*`、`docs/D6_*`|虚拟激光、图像扰动、限幅与 D6 三类二维码规范已实现；相机安装位置与贴码位置待确认|
 |C 控制系统|`modules/controller.py`、`controller_a03.py`、`controller_a03_mission.py`、`state_machine.py`、`simulation.py`、`pedestrian_avoidance.py`|跟踪、状态机、闭环仿真与 A03 控制适配已实现；移动行人避障未接入统一入口|
-|D 软件算法|`modules/astar.py`、`vision.py`、`evaluate_vision.py`、`d_*.py`、`tools/validate_d_*.py`、`tests/test_d_*.py`|A*、二维码识别、统一报告、多订单回归、视觉误差、半径敏感性、类别校验与坐标统一已实现并回归通过|
+|D 软件算法|`modules/astar.py`、`vision.py`、`evaluate_vision.py`、`d_*.py`、`tools/validate_d_*.py`、`tests/test_d_*.py`|A*、二维码识别、统一报告、多订单回归、视觉误差、半径敏感性、类别校验、坐标统一与 D6 `estimate_pose()` 位姿引导已实现并回归通过|
 
 四项冻结接口均已实现并通过测试，`main.py` 是当前 A03 统一入口，`parameters.json` 是公共参数源。不要互相覆盖负责文件，接口变更先在组内确认。
 
@@ -52,7 +53,9 @@ python tools/validate_d_radius_sensitivity.py
 
 **坐标系（全组共用一套）**：规划、仿真、控制与报告接口统一用上述世界坐标。A 交付的 `config/a03_map_raw.json` 和订单配置里的 `goal_cell` 是 A03 图像坐标（左上原点 (列,行)），仅作为输入格式；换算只在 `modules/d_a03_planning.py` 的 `load_world_map()` / `a03_image_cell_to_world()` 处做一次，`a03_world_cell_to_image()` 用于回写配置与展示，其余代码不再手工翻转。
 
-**二维码类别**：按 B 的 [D6 三类码规范](docs/D6_三类二维码编码规范.md)，投递目标只用货物码 `AGV-BIN-`（cargo），`LMK-` 为定位、`RACK-` 为货架对准。`decode_qr` 是 D4 冻结接口，类别校验由 `d_visual_gate.verify_delivery_target` 独立包装，经 `config["expected_category"]="cargo"` 启用；库内 8 点投递的 `STN-` 码待 A 统一后再接，暂不启用以免误拒。
+**二维码类别**：按 B 的 [D6 三类码规范](docs/D6_三类二维码编码规范.md)，投递目标只用货物码 `AGV-BIN-`（cargo），`LMK-` 为定位、`RACK-` 为货架对准。`decode_qr` 是 D4 冻结接口，类别校验由 `d_visual_gate.verify_delivery_target` 独立包装，经 `config["expected_category"]="cargo"` 启用；A 已确认将 8 点投递的 `STN-` 码统一改为 `AGV-BIN-*`（其本地修改待上传），故当前库内 8 点仍按 `expected_category=None` 兼容放行，待 A 上传后再全链路启用。C 侧链路接入时用 `d_visual_gate.make_delivery_validator(expected_payload, expected_category=None)` 生成 `run_mission(identify_validator=...)` 回调，届时传 `expected_category="cargo"` 即可启用类别门控；D 统一报告在结果含 `cargo_stow_check` / `avoidance` / `a03_r2` 时自动补充 A03-R2 载货姿态与行人避障章节，主线报告不变。
+
+**D6 位姿引导**：`modules/d_pose_guidance.estimate_pose()` 按 B 的 `data/b_sensor_spec.json:pose_guidance`（A03-R2 下视相机标称内参 640×480 / fx=457.0074、读 `LMK-`）独立取四角点并调用 `cv2.solvePnP`，不改 `decode_qr` 冻结结构；`ideal_pose()` / `pose_error()` / `is_pose_valid()` 供带真值回归与视觉对准伺服对接，参数为设计标称、非实物标定。
 
 - map_inflate(grid, radius=1) 返回新二维地图，膨胀区为 1。需约定膨胀核及边界处理，并验证机器人半径。
 - astar_plan(grid, start, goal, output_csv=None) 返回含起终点的格点列表，无路返回空列表。采用四邻域与曼哈顿距离。
