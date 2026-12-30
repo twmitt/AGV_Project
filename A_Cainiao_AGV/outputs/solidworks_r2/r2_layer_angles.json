@@ -1,0 +1,229 @@
+{
+  "robot": "AGV-A03-R2",
+  "source": "scripts/build_r2_motion.py（解析FK/IK，与SolidWorks Motion同一臂几何）",
+  "arm_geometry_mm": {
+    "shoulder_world_xy": [
+      10.0,
+      650.0
+    ],
+    "upper_arm": 950.0,
+    "forearm": 850.0,
+    "arm_shift_x": -90.0,
+    "tool_dir": "-Y（朝下）",
+    "finger_tip_drop_below_wrist": 497.0
+  },
+  "layer_height_basis": "D6 §2 / A_结构与机构设计说明 §2：L1–L6 层板承载面 0.30/0.60/0.90/1.20/1.50/1.80 m",
+  "docking_reference": {
+    "wrist_x_mm": 700.0,
+    "note": "以停靠后货架面距车体坐标 x=700 mm（货台前缘 x=610 外 90 mm）为调用基准；实际站位变化时 C 用同一 IK(tx, ty) 重算，不要直接套用角度。"
+  },
+  "stow_reference": {
+    "absolute_angles_deg": [
+      140.0,
+      45.0,
+      -90.0
+    ],
+    "wrist_axis_mm": [
+      -116.7,
+      1861.69
+    ]
+  },
+  "r2_concept_deploy_reference": {
+    "absolute_angles_deg": [
+      103.414619,
+      52.674052,
+      -90.0
+    ],
+    "relative_delta_from_stow_deg": [
+      -36.585381,
+      44.259433,
+      -7.674052
+    ],
+    "wrist_axis_mm": [
+      305.0,
+      2250.0,
+      0.0
+    ]
+  },
+  "layers": [
+    {
+      "layer": "L1",
+      "shelf_surface_y_mm": 300.0,
+      "wrist_axis_target_mm": [
+        700.0,
+        797.0,
+        0.0
+      ],
+      "finger_tip_target_mm": [
+        700.0,
+        300.0,
+        0.0
+      ],
+      "elbow_xy_mm": [
+        253.0,
+        1568.4
+      ],
+      "reach_r_mm": 617.75,
+      "absolute_angles_deg": {
+        "J2_shoulder": 75.179596,
+        "J3_forearm": -65.165453,
+        "J4_wrist": -90.0
+      },
+      "relative_delta_from_stow_deg": {
+        "J2_shoulder": -64.820404,
+        "J3_elbow": -45.345049,
+        "J4_wrist": 110.165453
+      }
+    },
+    {
+      "layer": "L2",
+      "shelf_surface_y_mm": 600.0,
+      "wrist_axis_target_mm": [
+        700.0,
+        1097.0,
+        0.0
+      ],
+      "finger_tip_target_mm": [
+        700.0,
+        600.0,
+        0.0
+      ],
+      "elbow_xy_mm": [
+        -78.19,
+        1595.9
+      ],
+      "reach_r_mm": 748.2,
+      "absolute_angles_deg": {
+        "J2_shoulder": 95.326318,
+        "J3_forearm": -35.940082,
+        "J4_wrist": -90.0
+      },
+      "relative_delta_from_stow_deg": {
+        "J2_shoulder": -44.673682,
+        "J3_elbow": -36.2664,
+        "J4_wrist": 80.940082
+      }
+    },
+    {
+      "layer": "L3",
+      "shelf_surface_y_mm": 900.0,
+      "wrist_axis_target_mm": [
+        700.0,
+        1397.0,
+        0.0
+      ],
+      "finger_tip_target_mm": [
+        700.0,
+        900.0,
+        0.0
+      ],
+      "elbow_xy_mm": [
+        -221.95,
+        1571.25
+      ],
+      "reach_r_mm": 958.13,
+      "absolute_angles_deg": {
+        "J2_shoulder": 104.131939,
+        "J3_forearm": -11.829448,
+        "J4_wrist": -90.0
+      },
+      "relative_delta_from_stow_deg": {
+        "J2_shoulder": -35.868061,
+        "J3_elbow": -20.961387,
+        "J4_wrist": 56.829448
+      }
+    },
+    {
+      "layer": "L4",
+      "shelf_surface_y_mm": 1200.0,
+      "wrist_axis_target_mm": [
+        700.0,
+        1697.0,
+        0.0
+      ],
+      "finger_tip_target_mm": [
+        700.0,
+        1200.0,
+        0.0
+      ],
+      "elbow_xy_mm": [
+        -230.32,
+        1569.1
+      ],
+      "reach_r_mm": 1206.73,
+      "absolute_angles_deg": {
+        "J2_shoulder": 104.653384,
+        "J3_forearm": 8.654185,
+        "J4_wrist": -90.0
+      },
+      "relative_delta_from_stow_deg": {
+        "J2_shoulder": -35.346616,
+        "J3_elbow": -0.999199,
+        "J4_wrist": 36.345815
+      }
+    },
+    {
+      "layer": "L5",
+      "shelf_surface_y_mm": 1500.0,
+      "wrist_axis_target_mm": [
+        700.0,
+        1997.0,
+        0.0
+      ],
+      "finger_tip_target_mm": [
+        700.0,
+        1500.0,
+        0.0
+      ],
+      "elbow_xy_mm": [
+        -135.56,
+        1588.78
+      ],
+      "reach_r_mm": 1474.59,
+      "absolute_angles_deg": {
+        "J2_shoulder": 98.813586,
+        "J3_forearm": 28.702117,
+        "J4_wrist": -90.0
+      },
+      "relative_delta_from_stow_deg": {
+        "J2_shoulder": -41.186414,
+        "J3_elbow": 24.888531,
+        "J4_wrist": 16.297883
+      }
+    },
+    {
+      "layer": "L6",
+      "shelf_surface_y_mm": 1800.0,
+      "wrist_axis_target_mm": [
+        700.0,
+        2297.0,
+        0.0
+      ],
+      "finger_tip_target_mm": [
+        700.0,
+        1800.0,
+        0.0
+      ],
+      "elbow_xy_mm": [
+        135.68,
+        1591.65
+      ],
+      "reach_r_mm": 1752.89,
+      "absolute_angles_deg": {
+        "J2_shoulder": 82.397926,
+        "J3_forearm": 56.080589,
+        "J4_wrist": -90.0
+      },
+      "relative_delta_from_stow_deg": {
+        "J2_shoulder": -57.602074,
+        "J3_elbow": 68.682663,
+        "J4_wrist": -11.080589
+      }
+    }
+  ],
+  "boundary": [
+    "这些是运动学目标角，不含碰撞/动力学/力控校验；L1–L6 取放实际站位与货架干涉需 C/D 联调复核。",
+    "腕部相机与下视相机参数仍是设计标称值，未做实机标定，不能以层位角表代替视觉对准闭环。",
+    "货箱在 R2 主模型与 Motion 中均 Lock 在货台上（运输态）；从货台抓取到货架的取放闭环尚未在 Motion 中建接触/松爪求解。"
+  ]
+}

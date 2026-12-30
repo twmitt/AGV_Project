@@ -1,0 +1,509 @@
+{
+  "robot": "AGV-A03-R2",
+  "mass_basis": "SolidWorks 零件真实体积 × 分部件密度假设 × 薄壁/空心折算系数（非称重、非材料库积分、非FEA）；概念CAD为实心体，另给未挖空质量上界",
+  "density_assumptions_kg_m3": {
+    "HeavyChassis": 2700.0,
+    "CargoPlatform": 2700.0,
+    "RuggedWheel": 1150.0,
+    "SensorPack": 1200.0,
+    "TurretBase": 2700.0,
+    "UpperArm": 2700.0,
+    "Forearm": 2700.0,
+    "WristCameraHead": 1800.0,
+    "CleanFinger_R": 2700.0,
+    "CleanFinger_L": 2700.0,
+    "DownCamera": 1500.0,
+    "BigParcel": 150.0
+  },
+  "fill_factor_assumptions": {
+    "HeavyChassis": 0.15,
+    "CargoPlatform": 1.0,
+    "RuggedWheel": 0.3,
+    "SensorPack": 1.0,
+    "TurretBase": 0.35,
+    "UpperArm": 0.35,
+    "Forearm": 0.35,
+    "WristCameraHead": 0.45,
+    "CleanFinger_R": 1.0,
+    "CleanFinger_L": 1.0,
+    "DownCamera": 1.0,
+    "BigParcel": 1.0
+  },
+  "solid_upper_bound_mass_kg": 1283.033,
+  "deploy_mass_cog": {
+    "mass_kg": 302.845,
+    "cog_world_mm": [
+      14.14,
+      648.83,
+      -0.23
+    ]
+  },
+  "stow_mass_cog": {
+    "mass_kg": 302.845,
+    "cog_world_mm": [
+      -79.67,
+      581.39,
+      -0.23
+    ]
+  },
+  "components": {
+    "BigParcel-1": {
+      "part": "BigParcel",
+      "density_kg_m3": 150.0,
+      "fill_factor": 1.0,
+      "volume_m3": 0.00916564,
+      "solid_mass_upper_kg": 1.3748,
+      "mass_kg": 1.3748,
+      "cog_world_mm": [
+        355.04,
+        585.12,
+        -0.0
+      ],
+      "box_mm": [
+        225.0,
+        505.0,
+        -110.0,
+        485.0,
+        666.0,
+        110.0
+      ]
+    },
+    "CleanFinger_L-1": {
+      "part": "CleanFinger_L",
+      "density_kg_m3": 2700.0,
+      "fill_factor": 1.0,
+      "volume_m3": 0.00045165,
+      "solid_mass_upper_kg": 1.2195,
+      "mass_kg": 1.2195,
+      "cog_world_mm": [
+        355.0,
+        1903.95,
+        -221.47
+      ],
+      "box_mm": [
+        326.0,
+        1770.0,
+        -246.0,
+        384.0,
+        2030.0,
+        -190.0
+      ]
+    },
+    "HeavyChassis-1": {
+      "part": "HeavyChassis",
+      "density_kg_m3": 2700.0,
+      "fill_factor": 0.15,
+      "volume_m3": 0.27059259,
+      "solid_mass_upper_kg": 730.6,
+      "mass_kg": 109.59,
+      "cog_world_mm": [
+        0.35,
+        307.24,
+        -0.21
+      ],
+      "box_mm": [
+        -553.0,
+        138.0,
+        -378.0,
+        553.0,
+        490.0,
+        378.0
+      ]
+    },
+    "SensorPack-1": {
+      "part": "SensorPack",
+      "density_kg_m3": 1200.0,
+      "fill_factor": 1.0,
+      "volume_m3": 0.00077344,
+      "solid_mass_upper_kg": 0.9281,
+      "mass_kg": 0.9281,
+      "cog_world_mm": [
+        48.14,
+        506.93,
+        -49.16
+      ],
+      "box_mm": [
+        -480.0,
+        485.0,
+        -282.0,
+        432.0,
+        556.0,
+        280.0
+      ]
+    },
+    "Forearm-1": {
+      "part": "Forearm",
+      "density_kg_m3": 2700.0,
+      "fill_factor": 0.35,
+      "volume_m3": 0.0324824,
+      "solid_mass_upper_kg": 87.7025,
+      "mass_kg": 30.6959,
+      "cog_world_mm": [
+        -36.92,
+        1801.58,
+        0.0
+      ],
+      "box_mm": [
+        -438.47,
+        1422.26,
+        -110.0,
+        507.35,
+        2368.08,
+        110.0
+      ]
+    },
+    "RuggedWheel-4": {
+      "part": "RuggedWheel",
+      "density_kg_m3": 1150.0,
+      "fill_factor": 0.3,
+      "volume_m3": 0.04808185,
+      "solid_mass_upper_kg": 55.2941,
+      "mass_kg": 16.5882,
+      "cog_world_mm": [
+        350.0,
+        230.0,
+        405.0
+      ],
+      "box_mm": [
+        120.0,
+        0.0,
+        309.0,
+        580.0,
+        460.0,
+        501.0
+      ]
+    },
+    "TurretBase-1": {
+      "part": "TurretBase",
+      "density_kg_m3": 2700.0,
+      "fill_factor": 0.35,
+      "volume_m3": 0.0251968,
+      "solid_mass_upper_kg": 68.0314,
+      "mass_kg": 23.811,
+      "cog_world_mm": [
+        10.0,
+        565.54,
+        -0.0
+      ],
+      "box_mm": [
+        -180.0,
+        440.0,
+        -190.0,
+        200.0,
+        810.0,
+        190.0
+      ]
+    },
+    "WristCameraHead-1": {
+      "part": "WristCameraHead",
+      "density_kg_m3": 1800.0,
+      "fill_factor": 0.45,
+      "volume_m3": 0.01198325,
+      "solid_mass_upper_kg": 21.5699,
+      "mass_kg": 9.7064,
+      "cog_world_mm": [
+        329.37,
+        2165.44,
+        0.01
+      ],
+      "box_mm": [
+        206.0,
+        2002.0,
+        -220.0,
+        465.0,
+        2349.0,
+        220.0
+      ]
+    },
+    "CleanFinger_R-1": {
+      "part": "CleanFinger_R",
+      "density_kg_m3": 2700.0,
+      "fill_factor": 1.0,
+      "volume_m3": 0.00045165,
+      "solid_mass_upper_kg": 1.2195,
+      "mass_kg": 1.2195,
+      "cog_world_mm": [
+        355.0,
+        1903.95,
+        221.47
+      ],
+      "box_mm": [
+        326.0,
+        1770.0,
+        190.0,
+        384.0,
+        2030.0,
+        246.0
+      ]
+    },
+    "RuggedWheel-1": {
+      "part": "RuggedWheel",
+      "density_kg_m3": 1150.0,
+      "fill_factor": 0.3,
+      "volume_m3": 0.04808185,
+      "solid_mass_upper_kg": 55.2941,
+      "mass_kg": 16.5882,
+      "cog_world_mm": [
+        -350.0,
+        230.0,
+        -405.0
+      ],
+      "box_mm": [
+        -580.0,
+        0.0,
+        -501.0,
+        -120.0,
+        460.0,
+        -309.0
+      ]
+    },
+    "RuggedWheel-2": {
+      "part": "RuggedWheel",
+      "density_kg_m3": 1150.0,
+      "fill_factor": 0.3,
+      "volume_m3": 0.04808185,
+      "solid_mass_upper_kg": 55.2941,
+      "mass_kg": 16.5882,
+      "cog_world_mm": [
+        -350.0,
+        230.0,
+        405.0
+      ],
+      "box_mm": [
+        -580.0,
+        0.0,
+        309.0,
+        -120.0,
+        460.0,
+        501.0
+      ]
+    },
+    "CargoPlatform-1": {
+      "part": "CargoPlatform",
+      "density_kg_m3": 2700.0,
+      "fill_factor": 1.0,
+      "volume_m3": 0.00299678,
+      "solid_mass_upper_kg": 8.0913,
+      "mass_kg": 8.0913,
+      "cog_world_mm": [
+        415.74,
+        492.67,
+        -0.0
+      ],
+      "box_mm": [
+        210.0,
+        420.0,
+        -160.0,
+        610.0,
+        517.0,
+        160.0
+      ]
+    },
+    "RuggedWheel-3": {
+      "part": "RuggedWheel",
+      "density_kg_m3": 1150.0,
+      "fill_factor": 0.3,
+      "volume_m3": 0.04808185,
+      "solid_mass_upper_kg": 55.2941,
+      "mass_kg": 16.5882,
+      "cog_world_mm": [
+        350.0,
+        230.0,
+        -405.0
+      ],
+      "box_mm": [
+        120.0,
+        0.0,
+        -501.0,
+        580.0,
+        460.0,
+        -309.0
+      ]
+    },
+    "DownCamera-1": {
+      "part": "DownCamera",
+      "density_kg_m3": 1500.0,
+      "fill_factor": 1.0,
+      "volume_m3": 0.00047556,
+      "solid_mass_upper_kg": 0.7133,
+      "mass_kg": 0.7133,
+      "cog_world_mm": [
+        592.68,
+        378.48,
+        -0.0
+      ],
+      "box_mm": [
+        560.0,
+        300.0,
+        -48.0,
+        625.0,
+        486.0,
+        48.0
+      ]
+    },
+    "UpperArm-1": {
+      "part": "UpperArm",
+      "density_kg_m3": 2700.0,
+      "fill_factor": 0.35,
+      "volume_m3": 0.0520023,
+      "solid_mass_upper_kg": 140.4062,
+      "mass_kg": 49.1422,
+      "cog_world_mm": [
+        -66.0,
+        968.66,
+        0.0
+      ],
+      "box_mm": [
+        -779.75,
+        431.76,
+        -128.0,
+        582.66,
+        1769.94,
+        128.0
+      ]
+    }
+  },
+  "tipping_deploy": {
+    "total_mass_kg": 302.845,
+    "cog_world_mm": [
+      14.14,
+      648.83,
+      -0.23
+    ],
+    "support_polygon_mm": {
+      "x": [
+        -350.0,
+        350.0
+      ],
+      "z": [
+        -405.0,
+        405.0
+      ]
+    },
+    "front_margin_m": 0.3359,
+    "rear_margin_m": 0.3641,
+    "lateral_margin_m": 0.4048,
+    "front_axle_normal_N": 1545.47,
+    "rear_axle_normal_N": 1425.44,
+    "lateral_tip_accel_m_s2": 6.12,
+    "longitudinal_tip_accel_m_s2": 5.078,
+    "inside_support_polygon": true
+  },
+  "tipping_stow": {
+    "total_mass_kg": 302.845,
+    "cog_world_mm": [
+      -79.67,
+      581.39,
+      -0.23
+    ],
+    "support_polygon_mm": {
+      "x": [
+        -350.0,
+        350.0
+      ],
+      "z": [
+        -405.0,
+        405.0
+      ]
+    },
+    "front_margin_m": 0.4297,
+    "rear_margin_m": 0.2703,
+    "lateral_margin_m": 0.4048,
+    "front_axle_normal_N": 1147.32,
+    "rear_axle_normal_N": 1823.59,
+    "lateral_tip_accel_m_s2": 6.83,
+    "longitudinal_tip_accel_m_s2": 4.561,
+    "inside_support_polygon": true
+  },
+  "tipping_deploy_with_3kg_at_tool": {
+    "total_mass_kg": 305.845,
+    "cog_world_mm": [
+      16.99,
+      659.66,
+      -0.23
+    ],
+    "support_polygon_mm": {
+      "x": [
+        -350.0,
+        350.0
+      ],
+      "z": [
+        -405.0,
+        405.0
+      ]
+    },
+    "front_margin_m": 0.333,
+    "rear_margin_m": 0.367,
+    "lateral_margin_m": 0.4048,
+    "front_axle_normal_N": 1573.01,
+    "rear_axle_normal_N": 1427.33,
+    "lateral_tip_accel_m_s2": 6.019,
+    "longitudinal_tip_accel_m_s2": 4.952,
+    "inside_support_polygon": true
+  },
+  "joint_static_torques": {
+    "payload_assumption_kg": 3.0,
+    "tool_tip_xy_mm": [
+      305.0,
+      1753.0
+    ],
+    "wrist_static_Nm": 3.52,
+    "elbow_static_Nm": 132.33,
+    "shoulder_static_Nm": 98.11,
+    "with_1p5_safety_factor_Nm": {
+      "wrist": 5.28,
+      "elbow": 198.5,
+      "shoulder": 147.17
+    },
+    "boundary": "仅静载重力矩，未含加减速惯性、偏载、冲击与关节模组选型"
+  },
+  "palm_finger_strength": {
+    "payload_assumption_kg": 3.0,
+    "material_assumption": "6061-T6 铝合金 σ_y=240 MPa（不是FEA，也不是实测）",
+    "finger": {
+      "cross_section_mm": [
+        52.0,
+        24.0
+      ],
+      "cantilever_mm": 255.0,
+      "section_modulus_mm3": 4992.0,
+      "moment_Nm": 3.752,
+      "sigma_MPa": 0.752,
+      "safety_factor": 319.3
+    },
+    "palm_guide_rail": {
+      "diameter_mm": 12.0,
+      "cantilever_per_side_mm": 175.0,
+      "section_modulus_mm3": 169.65,
+      "moment_Nm": 2.575,
+      "sigma_MPa": 15.179,
+      "safety_factor": 15.81
+    },
+    "note": "导轨是承载薄弱件；3 kg 下安全系数约15，20 kg 时约2.3。根部圆角、连接焊缝/螺钉、动态冲击与疲劳未校核。"
+  },
+  "envelope_vs_inflation": {
+    "stow_box_mm": {
+      "min_x": -857.7,
+      "min_y": 0.0,
+      "min_z": -501.0,
+      "max_x": 625.0,
+      "max_y": 1966.7,
+      "max_z": 501.0
+    },
+    "stow_max_xy_radius_mm": 894.78,
+    "deploy_max_xy_radius_mm": 862.75,
+    "old_a03_design_radius_mm": 388.3,
+    "old_a03_inflation_R_cells_at_0p20m": 2,
+    "old_a03_inflation_radius_mm": 400.0,
+    "r2_required_R_cells_at_0p20m": 5,
+    "r2_required_radius_mm_at_0p20m": 1000.0,
+    "r2_required_R_cells_at_0p10m": 9,
+    "conservative_R_0p40m_for_R2": false,
+    "conclusion": "R=0.40 m(R=2格@0.20m)仅对旧A03 640×440底盘成立；R2 STOW半对角线894.78 mm，需R=5格(1.00m@0.20m)或R=9格(0.90m@0.10m)，或缩短STOW后伸后再复核。"
+  },
+  "boundary": [
+    "本表为静载手算+几何质量估算，不是SolidWorks Simulation FEA，也未做样机称重。",
+    "未校核关节模组/减速器/制动器、轴承寿命、焊缝与紧固件、动态冲击与倾覆动力学。",
+    "展开姿关节静矩按3kg货物挂在指尖的保守工况估算；R2主模型中货箱实际在货台上（运输态）。"
+  ]
+}

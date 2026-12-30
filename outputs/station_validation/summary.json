@@ -7,7 +7,7 @@
   "deliveries": [
     {
       "id": "D01",
-      "qr": "STN-A-L1-01",
+      "qr": "AGV-BIN-001",
       "layer": 1,
       "z_m": 0.25,
       "start": [
@@ -31,7 +31,7 @@
     },
     {
       "id": "D02",
-      "qr": "STN-A-L3-02",
+      "qr": "AGV-BIN-002",
       "layer": 3,
       "z_m": 0.75,
       "start": [
@@ -55,7 +55,7 @@
     },
     {
       "id": "D03",
-      "qr": "STN-B-L2-03",
+      "qr": "AGV-BIN-003",
       "layer": 2,
       "z_m": 0.5,
       "start": [
@@ -79,7 +79,7 @@
     },
     {
       "id": "D04",
-      "qr": "STN-B-L4-04",
+      "qr": "AGV-BIN-004",
       "layer": 4,
       "z_m": 1.0,
       "start": [
@@ -103,7 +103,7 @@
     },
     {
       "id": "D05",
-      "qr": "STN-C-L1-05",
+      "qr": "AGV-BIN-005",
       "layer": 1,
       "z_m": 0.25,
       "start": [
@@ -127,7 +127,7 @@
     },
     {
       "id": "D06",
-      "qr": "STN-C-L4-06",
+      "qr": "AGV-BIN-006",
       "layer": 4,
       "z_m": 1.0,
       "start": [
@@ -151,7 +151,7 @@
     },
     {
       "id": "D07",
-      "qr": "STN-G-L2-07",
+      "qr": "AGV-BIN-007",
       "layer": 2,
       "z_m": 0.5,
       "start": [
@@ -175,7 +175,7 @@
     },
     {
       "id": "D08",
-      "qr": "STN-G-L3-08",
+      "qr": "AGV-BIN-008",
       "layer": 3,
       "z_m": 0.75,
       "start": [

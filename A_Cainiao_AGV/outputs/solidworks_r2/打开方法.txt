@@ -3,6 +3,8 @@
 方法1：先启动 SolidWorks 2022，点击 文件→打开→选择 AGV_Cainiao_A03R2.SLDASM。
 方法2：双击本目录的 open_A03R2.bat（调用 D:\\SolidWorks 2022\\SOLIDWORKS\\SLDWORKS.exe）。
 
-当前总装是 AGV-A03-R2：货箱在机器人自己的前甲板货台上，夹爪为掌座+直指两指并保持开启；相机锁死2台（腕部随臂+车头下视），LiDAR保留不计入。
-主模型保存为高位展开概念姿态的静态总装：腕轴(395,2250) mm，整机最高约2368 mm；15组件/11配合。本轮未建Motion算例。
+当前总装是 AGV-A03-R2：货箱在机器人自己的前甲板货台上，夹爪为掌座+直指两指并保持开启（沿Z滑动配合，单指行程80 mm）；相机锁死2台（腕部随臂+车头下视DownCamera x=+595 mm），LiDAR保留不计入。
+主模型 AGV_Cainiao_A03R2.SLDASM 保存为高位展开概念姿态（臂整体后移90 mm）：腕轴(305,2250) mm，夹爪中心x=355 mm，整机最高约2368 mm；15组件/14配合。
+动作链另存 AGV_Cainiao_A03R2_ActionChain.SLDASM：STOW(140°/45°/−90°)→展开(103.415°/52.674°/−90°)，4.0 s/41帧/3个旋转马达，反向播放即回STOW；L1–L6层位关节角表见 r2_layer_angles.json，力学与包络见 mechanical_check.json，说明见 docs/AGV-A03R2_动作链与层位关节角.md 与 docs/AGV-A03R2_力学与包络校核.md。
+注意：R2 STOW最大外廓半对角线894.78 mm，R=0.40 m膨胀半径不保守，规划需按R=5格(0.20 m/格)或R=9格(0.10 m/格)复核。
 必须保留同级 parts 文件夹，否则会丢失引用。

@@ -33,7 +33,7 @@ A04目前**沿用A包的六层货架与地图基线**，不是团队当前主工
 | 货架层数/最高目标 | A包自己的六层L1–L6，最高层板1.80 m（`A_Cainiao_AGV/parameters.json → shelf_system`） | `config/station_3d.json`：L1–L4，最高1.00 m，举升1.00 m，二维码也仅L1–L4 | A04高层示例（L6、1.8 m）属于A包场景；若并入团队主工程，需整体改到四层/最高1.0 m并重新定目标 |
 | 地图分辨率/膨胀 | A包50×40格、0.20 m/格、R=2格→0.40 m | 主工程0.10 m/格、R=1格→0.10 m（`agv_-project/parameters.json`） | A04不直接并入当前主工程；数值不能跨基线套用 |
 | 3D投递脚本 | — | `tools/run_delivery_mission.py`已有识别后在`_lift_frames`中追加举升的逻辑；主状态机`modules/state_machine.py`本身没有LIFT/RAISE枚举 | A04不是把“没有举升”补上，而是把举升从识码后前移到识码前，并把DROP拆成伸叉定位/未来落放 |
-| 二维码样例 | A04需要目标L6层/格口码；A包`parameters.json`可定义自己的目标 | 团队`station_3d.json`只有L1–L4码（如STN-A-L1-01、STN-B-L4-04） | 团队码只作命名/唯一性参考，不能把团队L4码当作A04的L6高层码 |
+| 二维码样例 | A04需要目标L6层/格口码；A包`parameters.json`可定义自己的目标 | 团队`station_3d.json`按D6统一为货物码`AGV-BIN-001`～`008`（旧STN-A-L1-01等保存在`legacy_stn`）；层位仍为L1–L4 | 团队码只作命名/唯一性参考，不能把团队L4码当作A04的L6高层码 |
 
 ### 0.4 修改范围
 

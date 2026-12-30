@@ -289,7 +289,7 @@ def vision_qr_workflow():
                 on = ((i * 7 + j * 5 + (i * j) % 3) % 4 == 0)
             if on:
                 d.rectangle((qx + j * cell, qy + i * cell, qx + (j + 1) * cell, qy + (i + 1) * cell), fill="#131A22")
-    d.text((913, 548), "如 STN-A-L1-01", font=font(16), fill=INK)
+    d.text((913, 548), "如 AGV-BIN-001", font=font(16), fill=INK)
     d.text((898, 606), "停靠点/低位柜口固定扫描牌", font=font(20, True), fill=INK)
     d.text((898, 636), "安装位置与俯仰由C/D联调标定", font=font(17), fill=MUTED)
     d.text((150, 704), "模型位置：相机机身x=282..320、y=221..347、z=±48 mm；", font=font(18), fill="#AEBBC8")
@@ -331,7 +331,7 @@ def vision_qr_workflow():
     rounded_card(im, (60, 960, 2340, 1222), radius=24, fill="#E1EAF5", outline="#CFDCEC")
     d.text((92, 978), "四个口径（答辩时直接按这四句回答）", font=font(25, True), fill=BLUE)
     notes = [
-        "1. 识别哪里的二维码：目标投递点/格口自身身份码，例如团队配置中的 STN-A-L1-01；每个投递点唯一，并带层高字段。不是AGV自身ID。",
+        "1. 识别哪里的二维码：目标投递点/格口自身身份码（D6货物码），例如团队配置中的 AGV-BIN-001；每个投递点唯一，货架/层位由配置字段承载。不是AGV自身ID。",
         "2. 什么时候识别：到站停稳后先 IDENTIFY；固定前视相机 decode_qr 成功后才进入 DROP，之后才是升降躯干、关节臂和夹爪动作。",
         "3. 相机跟着上升吗：不跟。固定车头相机不随机械臂/升降移动；若相机装到腕部，则时序变成先抬臂再识别，团队当前流程会被改变。",
         "4. 最大限制：固定前视只看停靠点/低位柜口的固定扫描牌。高处每层格口或包裹上的二维码，固定相机看不到；腕部相机方案需另做且本包未实施。",

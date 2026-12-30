@@ -42,10 +42,10 @@ def overview():
             "货箱x=225–485随夹爪中心后移；前端留约115×300 mm空间；PCB移右后。"]),
         ("02", ORANGE, "夹爪改干净：掌座 + 直指平行两指", [
             "保留腕部相机头光学件；新做掌座、圆角长槽和绿色状态灯；",
-            "两指直指、收尖、圆角指尖、内侧橙色胶垫；保持开启。"]),
+            "两指沿Z滑动配合，单指行程80 mm；当前保持开启。"]),
         ("03", "#8EDCFF", "相机锁死2台（模块），前向相机已删除", [
             "腕部WristCameraHead（不动，读AGV-BIN-/RACK-）；",
-            "车头下视DownCamera（z=0、光轴朝下、读LMK-）；LiDAR保留不计入。"]),
+            "车头下视DownCamera（x=+595、z=0、光轴朝下，读LMK-）；LiDAR不计入。"]),
         ("04", ORANGE, "关节臂把腕部举到高位", [
             "转台/臂/腕/两指整体后移90 mm；腕轴(305,2250) mm；",
             "夹爪中心x=355 mm正对货箱中心；整机最高约2368 mm。"]),
@@ -67,7 +67,7 @@ def overview():
     xs = [88, 470, 850, 1200, 1555, 1945]
     for (val, txt), xx in zip(specs, xs):
         d.text((xx, 1336), val, font=font(31, True), fill=BLUE); d.text((xx, 1377), txt, font=font(17), fill=MUTED)
-    d.text((80, 1422), "总装：15个顶层组件 / 12个配合 / 12类零件；主模型保存为概念姿态（高位展开、货上车、夹爪开启），是静态装配，未做Motion求解。货箱仍260×220×160，货台前方预留约115×300 mm。", font=font(19), fill=INK)
+    d.text((80, 1422), "总装：15个顶层组件 / 14个配合 / 12类零件；主模型保存为概念姿态（高位展开、货上车、夹爪开启），两指可沿Z滑动80 mm/指，未做Motion时间轴。货箱仍260×220×160，货台前方预留约115×300 mm。", font=font(19), fill=INK)
     d.text((80, 1452), "边界：货箱用Lock锁在货台上，只表达“放在自己车上”；没有接触/摩擦/承载/重力/抗倾覆求解。相机FOV/内参为设计标称基线，不是实测标定；LiDAR不计入2个相机模块。", font=font(18), fill=MUTED)
     out = OUTD / "A03R2_overview.png"; im.convert("RGB").save(out, optimize=True); return out
 
@@ -77,7 +77,7 @@ def detail():
     im = Image.new("RGBA", (W, H), PAGE); d = ImageDraw.Draw(im)
     d.text((80, 28), "项目B ｜ 成员A · 结构与机构 ｜ AGV-A03-R2 细节实拍", font=font(24, True), fill=BLUE)
     d.text((80, 64), "夹爪改净 · 货上自己车 · 车头前向改下视", font=font(52, True), fill=INK)
-    d.text((82, 134), "全部来自R2 SolidWorks总装；下视相机安装位置图为看清相机临时隐藏货台/货箱，仅影响该张渲染，不改模型。", font=font(22), fill=MUTED)
+    d.text((82, 134), "全部来自R2 SolidWorks总装；下视相机安装位置图为看清相机临时隐藏货台/货箱，仅影响该张渲染，不代表模型缺件。", font=font(22), fill=MUTED)
     boxes = [(60, 190, 800, 1460), (820, 190, 1560, 1460), (1580, 190, 2340, 1460)]
     for b in boxes:
         rounded_card(im, b, radius=28)
@@ -86,8 +86,8 @@ def detail():
     d.text((82, 208), "01 夹爪正视｜掌座 + 直指平行两指", font=font(24, True), fill=INK)
     fit_paste(im, img("r2_gripper_front.png"), (82, 250, 778, 1320))
     d.text((82, 1342), "两指直指、收尖、圆角指尖；内侧橙色胶垫。", font=font(18), fill=MUTED)
-    d.text((82, 1372), "掌座有橙色长槽和绿色状态灯；夹爪保持开启，", font=font(18), fill=MUTED)
-    d.text((82, 1402), "货箱不在爪下。", font=font(18), fill=MUTED)
+    d.text((82, 1372), "沿Z滑动配合，单指行程80 mm（闭合可夹220 mm货箱）；", font=font(18), fill=MUTED)
+    d.text((82, 1402), "本姿态保持开启，货箱不在爪下。", font=font(18), fill=MUTED)
     # 02 cargo and installed camera context
     d.text((842, 208), "02 货箱坐在自己车前货台", font=font(24, True), fill=INK)
     fit_paste(im, img("r2_cargo_platform.png"), (840, 248, 1540, 735))
@@ -97,10 +97,10 @@ def detail():
     d.text((842, 834), "03 下视相机装车位置（隐藏货台/货箱示意）", font=font(23, True), fill=INK)
     ctx = img("r2_down_camera_context_front.png", crop=(450, 620, 1700, 1400), bright=2.3)
     fit_paste(im, ctx, (840, 882, 1540, 1265))
-    d.text((842, 1280), "前缘下方、z=0、相机位于前防撞梁上方；", font=font(18), fill=MUTED)
-    d.text((842, 1310), "x=+545 mm，光轴竖直向下（前倾0°）；", font=font(18), fill=MUTED)
+    d.text((842, 1280), "已前移到前防撞梁前方、z=0居中；", font=font(18), fill=MUTED)
+    d.text((842, 1310), "x=+595 mm，光轴竖直向下（前倾0°）；", font=font(18), fill=MUTED)
     d.text((842, 1340), "光学参考高y=320 mm，镜头前玻璃y=300 mm。", font=font(18), fill=MUTED)
-    d.text((842, 1372), "此张隐藏货台/货箱以露出相机，模型未改动。", font=font(17), fill=ORANGE)
+    d.text((842, 1372), "此张隐藏货台/货箱以露出相机，模型已按避让方案前移。", font=font(17), fill=ORANGE)
     # 03 camera part views
     d.text((1602, 208), "04 下视相机本体｜光轴竖直向下", font=font(24, True), fill=INK)
     fit_paste(im, img("r2_down_camera_part_side.png"), (1604, 250, 1860, 870))
@@ -109,7 +109,7 @@ def detail():
     d.text((2060, 885), "仰视：圆形玻璃镜头", font=font(18), fill=MUTED)
     d.line((1605, 930, 2320, 930), fill="#D5DFEA", width=2)
     d.text((1602, 952), "安装高度：光学参考点0.32 m（前玻璃0.30 m）", font=font(21, True), fill=INK)
-    d.text((1602, 992), "安装位置：车头前缘下方，z=0居中，避开回转台/四轮", font=font(20), fill=INK)
+    d.text((1602, 992), "安装位置：前防撞梁前方，z=0居中，避开回转台/四轮/货台", font=font(20), fill=INK)
     d.text((1602, 1034), "相机总数锁死2台（模块）：", font=font(21, True), fill=BLUE)
     d.text((1602, 1074), "① 腕部 WristCameraHead：随臂，读 AGV-BIN- / RACK-", font=font(19), fill=MUTED)
     d.text((1602, 1108), "② 车头下视 DownCamera：z=0，读地面 LMK-", font=font(19), fill=MUTED)
