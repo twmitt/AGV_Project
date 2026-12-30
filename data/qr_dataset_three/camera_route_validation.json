@@ -1,0 +1,45 @@
+{
+  "basis": "modules/controller_a03_r2.py camera_roles() + modules.vision.classify_qr",
+  "source": "data/qr_dataset_three/labels.csv",
+  "seed": 42,
+  "total_frames": 162,
+  "camera_allowed_categories": {
+    "WristCameraHead": [
+      "cargo",
+      "shelf"
+    ],
+    "DownCamera": [
+      "landmark"
+    ]
+  },
+  "category_to_camera": {
+    "cargo": "WristCameraHead",
+    "shelf": "WristCameraHead",
+    "landmark": "DownCamera"
+  },
+  "overall": {
+    "decode_ok": 162,
+    "class_ok": 162,
+    "route_ok": 162,
+    "route_ok_rate": 1.0,
+    "cross_camera_frames": 0
+  },
+  "by_camera": {
+    "DownCamera": {
+      "frames": 54,
+      "decode_ok": 54,
+      "class_ok": 54,
+      "route_ok": 54,
+      "cross_camera": 0,
+      "route_ok_rate": 1.0
+    },
+    "WristCameraHead": {
+      "frames": 108,
+      "decode_ok": 108,
+      "class_ok": 108,
+      "route_ok": 108,
+      "cross_camera": 0,
+      "route_ok_rate": 1.0
+    }
+  }
+}
