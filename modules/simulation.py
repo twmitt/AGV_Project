@@ -50,11 +50,11 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
     局部重规划），并在返回结果中附加 avoidance 字段；不传时与 D4 冻结口径完全一致。
     expected_payload / start_pose 可选：按 D6 三类二维码编码规范校验货物编号，以及
     指定初始位姿（默认取起点格中心），不传时保持既有行为。
-    arm_enabled / deploy_checker / accel_limit_mps2 为 AGV-A03 可选扩展：
-    - accel_limit_mps2 限幅加速度（A03 满载 33 kg 设计 0.30 m/s²）；
+    arm_enabled / deploy_checker / accel_limit_mps2 为历史可选扩展（原 AGV-A03，A04-L 主流程用 a04_controller）：
+    - accel_limit_mps2 限幅加速度（A04-L 沿用 0.30 m/s² 设计加速度）；
     - arm_enabled=True 时增加 ARM_DEPLOY 展开作业安全门控，并在结果中附加 deploy_check；
     三者均默认关闭，不改变 D4 冻结流与既有测试结果。
-    cargo_stow_checker 可选：AGV-A03-R2 低重心载货行驶姿态门控（回调返回
+    cargo_stow_checker 可选：历史 AGV-A03-R2 低重心载货行驶姿态门控（回调返回
     (ok, reason, clearance)），不满足时安全停车并在结果中附加 cargo_stow_check。
     pickplace_executor 可选：ARM_DEPLOY 阶段执行取放闭环逐帧指令与事件门控（回调签名
     (pose, last_cmd, ped_poses) -> (ok, reason[, detail])），只有展开安全与取放闭环同时

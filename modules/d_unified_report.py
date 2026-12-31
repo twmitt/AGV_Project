@@ -118,7 +118,7 @@ def build_summary(result, evidence):
     deploy = result.get("deploy_check") or {}
     a04 = result.get("a04_execution") or {}
     is_a04 = bool(a04)
-    # C 的 AGV-A03-R2 联调扩展字段：仅在结果里存在时纳入报告，主线报告不变。
+    # C 的历史联调扩展字段（原 AGV-A03-R2，现仅兼容旧结果）：仅在结果里存在时纳入报告，主线报告不变。
     stow = result.get("cargo_stow_check") or {}
     avoidance = result.get("avoidance") or {}
     av_stats = avoidance.get("stats") or {}
@@ -199,7 +199,7 @@ def build_summary(result, evidence):
             "arrival_verify": evidence.get("arrival_verify"),
         },
         "planning": {
-            "parameter_source": "parameters.json（A03 口径）",
+            "parameter_source": "parameters.json（A04-L 口径）",
             "start_world": list(evidence["start_world"]),
             "goal_world": list(goal),
             "goal_cell_in_a03_image": result.get("goal_cell"),
@@ -247,7 +247,7 @@ def build_summary(result, evidence):
         "checks": checks,
         "passed": all(checks.values()),
         "coordinate_note": ("全链路统一使用世界坐标（左下角原点、+y 向上、grid[y][x]），"
-                            "与 contracts.cell_to_pose 一致；A03 原始栅格 50x40、0.20 m/格"
+                            "与 contracts.cell_to_pose 一致；A 官方原始栅格（a03_map_raw.json）50x40、0.20 m/格"
                             "（10.0 m x 8.0 m）为 A 交付的输入格式（左上原点 (列,行)），"
                             "仅在 modules/d_a03_planning.py 的 load_world_map / "
                             "a03_image_cell_to_world 处换算一次，代码其余部分不再翻转。"
@@ -270,7 +270,7 @@ def build_summary(result, evidence):
             "gripper_clearance": r2_extra.get("gripper_clearance"),
             "compare": r2_extra.get("compare"),
             "arm_pickplace": pickplace_brief,
-            "scope": ("联调扩展：兼容 C 的 AGV-A03-R2 载货姿态门控、行人避障与取放闭环动作链结果；"
+            "scope": ("历史联调扩展：兼容旧 AGV-A03-R2 载货姿态门控、行人避障与取放闭环动作链结果（A04-L 主线不使用）；"
                       "软件演示层约束，无机械互锁，不得视作安全认证"),
         }
     if is_a04:

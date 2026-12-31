@@ -1,9 +1,9 @@
-"""D6 位姿引导改造(B 侧)：对齐 A03-R2 下视相机标称参数，生成带真值位姿的扰动集并评估误差。
+"""D6 位姿引导改造(B 侧)：对齐 AGV-A04-L 车头下视相机标称参数，生成带真值位姿的扰动集并评估误差。
 
 口径依据：
-- A_Cainiao_AGV/parameters_A03R2_cameras.json (front_down_camera) 与
-  modules/controller_a03_r2.py camera_roles：车头下视相机 640×480、fx=fy=457.0074、
-  cx=320、cy=240、光轴垂直向下、镜头高 0.32m，读地面地标码 LMK-；
+- A_Cainiao_AGV/parameters_tote.json cameras.ground_camera 与
+  data/b_sensor_spec.json:a04.cameras.front_down_camera（AGV-A04-L Rev.2）：车头下视相机 640×480、fx=fy=457.0074、
+  cx=320、cy=240、光轴垂直向下、镜头高 0.30m，读地面地标码 LMK-；
 - 分工：B 负责相机内参/二维码物理边长(b_sensor_spec.json:pose_guidance)、
   带真值位姿的扰动测试集、位姿误差评估与扰动失效边界重定；
   D 负责 estimate_pose()(solvePnP) 主函数与视觉对准伺服对接；C 负责视觉对准控制。
@@ -47,7 +47,7 @@ def pose_standard_image(payload):
     """生成 640×480 下视相机标准图：QR version1、box_size=7、静区 4 模块、居中。
 
     数据区 21 模块 × 7px = 147px，Z0 = fx·qr_data_side_m / 147 ≈ 0.311m，
-    落在 A03-R2 下视相机标称镜头高 0.30–0.35m 允许带内。
+    落在 A04 车头下视相机标称镜头高 0.30 m 的工作距离允许带（0.30–0.35 m）内。
     返回 (BGR 图, 含静区整体 box=(x,y,w,h))。
     """
     code = qrcode.QRCode(version=PG["qr_version"],

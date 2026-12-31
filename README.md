@@ -63,9 +63,9 @@ python tools/validate_integration.py
 
 **坐标系（全组共用一套）**：规划、仿真、控制与报告接口统一用上述世界坐标。A 交付的 `config/a03_map_raw.json` 和订单配置里的 `goal_cell` 是 A03 图像坐标（左上原点 (列,行)），仅作为输入格式；换算只在 `modules/d_a03_planning.py` 的 `load_world_map()` / `a03_image_cell_to_world()` 处做一次，`a03_world_cell_to_image()` 用于回写配置与展示，其余代码不再手工翻转。
 
-**二维码类别**：按 B 的 [D6 三类码规范](docs/D6_三类二维码编码规范.md)，到站目标只用货物码 `AGV-BIN-*`（cargo），`RACK-<排><组>-L<层>` 为货架层口牌（shelf，伸叉前由下层相机校验），`LMK-` 为车头下视定位码（landmark）。`decode_qr` 是 D4 冻结接口，类别校验由 `d_visual_gate.verify_delivery_target` 独立包装，经 `config["expected_category"]="cargo"` 启用；30 单与演示链路均已启用 cargo 类别门控，旧 `STN-` 码随驿站方案移除。C 侧链路接入时用 `d_visual_gate.make_delivery_validator(expected_payload)` 生成 `run_mission(identify_validator=...)` 回调，默认即启用 cargo 门控（显式传 `expected_category=None` 可关闭）；D 统一报告在结果含 `cargo_stow_check` / `avoidance` / `a03_r2` 时自动补充 A03-R2 载货姿态与行人避障章节，`a03_r2.arm_pickplace` 存在时另补取放闭环动作链摘要与状态切换门控核对项（摘要化，不整块写入 summary），主线报告不变。
+**二维码类别**：按 B 的 [D6 三类码规范](docs/D6_三类二维码编码规范.md)，到站目标只用货物码 `AGV-BIN-*`（cargo），`RACK-<排><组>-L<层>` 为货架层口牌（shelf，伸叉前由下层相机校验），`LMK-` 为车头下视定位码（landmark）。`decode_qr` 是 D4 冻结接口，类别校验由 `d_visual_gate.verify_delivery_target` 独立包装，经 `config["expected_category"]="cargo"` 启用；30 单与演示链路均已启用 cargo 类别门控，旧 `STN-` 码随驿站方案移除。C 侧链路接入时用 `d_visual_gate.make_delivery_validator(expected_payload)` 生成 `run_mission(identify_validator=...)` 回调，默认即启用 cargo 门控（显式传 `expected_category=None` 可关闭）；D 统一报告在结果含 `cargo_stow_check` / `avoidance` / `a03_r2` 时自动补充历史兼容章节（A03-R2 已从仓库移除，仅兼容旧结果字段名；`a03_r2.arm_pickplace` 存在时另补取放摘要，摘要化、不整块写入 summary），A04-L 主线报告不变。
 
-**D6 位姿引导**：`modules/d_pose_guidance.estimate_pose()` 按 B 的 `data/b_sensor_spec.json:pose_guidance`（A03-R2 下视相机标称内参 640×480 / fx=457.0074、读 `LMK-`）独立取四角点并调用 `cv2.solvePnP`，不改 `decode_qr` 冻结结构；`ideal_pose()` / `pose_error()` / `is_pose_valid()` 供带真值回归与视觉对准伺服对接，参数为设计标称、非实物标定。
+**D6 位姿引导**：`modules/d_pose_guidance.estimate_pose()` 按 B 的 `data/b_sensor_spec.json:pose_guidance`（A04 车头下视相机标称内参 640×480 / fx=457.0074、镜头高 0.30 m、读 `LMK-`，与 `a04.cameras.front_down_camera` 同口径）独立取四角点并调用 `cv2.solvePnP`，不改 `decode_qr` 冻结结构；`ideal_pose()` / `pose_error()` / `is_pose_valid()` 供带真值回归与视觉对准伺服对接，参数为设计标称、非实物标定。
 
 - map_inflate(grid, radius=1) 返回新二维地图，膨胀区为 1。需约定膨胀核及边界处理，并验证机器人半径。
 - astar_plan(grid, start, goal, output_csv=None) 返回含起终点的格点列表，无路返回空列表。采用四邻域与曼哈顿距离。

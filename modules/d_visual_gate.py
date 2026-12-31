@@ -17,7 +17,7 @@ def verify_delivery_target(image, expected_payload, max_offset_norm,
     只新增 category_mismatch。返回 dict 供 simulation.run_mission 的
     identify_validator 使用（ok=False 会阻止进入 DROP）。
 
-    边界：本门控只用于 D 侧 A03 统一入口；库内 8 点投递码已由 A 统一为
+    边界：本门控只用于 D 侧 A04-L 统一入口；库内 8 点投递码已由 A 统一为
     AGV-BIN-001~008（cargo），可安全启用 expected_category="cargo"。
     """
     from .vision import classify_qr

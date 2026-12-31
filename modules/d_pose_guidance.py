@@ -4,7 +4,7 @@
 - B：提供 `data/b_sensor_spec.json:pose_guidance` 相机内参、二维码物理边长、
   到位精度阈值，以及 `data/qr_dataset_pose/` 带真值位姿的 100 帧扰动集；
 - D：本模块主责 `estimate_pose()`（solvePnP）与视觉对准伺服对接接口；
-- C：视觉对准控制；A：已锁定 A03-R2 双相机安装与标称内参。
+- C：视觉对准控制；A：已锁定 AGV-A04-L Rev.2 三相机安装与标称内参（下层层口 / 朝内货物 / 车头下视；本模块用 `a04.cameras.front_down_camera` 读 LMK-）。
 
 冻结约束：`modules/vision.decode_qr` 的 D4 返回结构 `{success, content, reason}`
 保持不变；本模块独立调用 `cv2.QRCodeDetector.detectAndDecode` 取四角点 `points`，
@@ -48,7 +48,7 @@ def object_points(guidance=None):
 
 
 def distortion_coeffs(guidance=None):
-    """畸变系数（A03-R2 设计零基线）。"""
+    """畸变系数（A04 设计零基线，沿用 A03-R2 零畸变假设）。"""
     import numpy as np
     pg = guidance or load_pose_guidance()
     return np.array(pg["distortion_coeffs"], dtype=np.float64)
@@ -225,7 +225,7 @@ def alignment_error(pose, target_pose=None, guidance=None):
     """将 `estimate_pose()` 结果转成供 C 视觉对准伺服使用的偏差量。
 
     `delta_tvec_m = t_est - t_gt` 位于下视相机坐标系，方向到车体坐标的符号映射
-    由 C 按 A03-R2 安装位置处理；本函数不做车体运动学解算，也不臆断物理方向。
+    由 C 按 AGV-A04-L 安装位置（`a04.cameras.front_down_camera`）处理；本函数不做车体运动学解算，也不臆断物理方向。
     """
     import numpy as np
     pg = guidance or load_pose_guidance()

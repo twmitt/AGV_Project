@@ -1,6 +1,6 @@
 {
   "description": "仅供仿真演示。货物订单、机构高度范围及视觉阈值均为假设值，需由小组确认。；已按 A04 分层对接口径重映射至 6 组货架合规对接格（面距 500 mm、车头正对货架面），新增 shelf_id / shelf_cell / layer / lift_mm / fork_x_mm 字段，a04_shelf_access 启用软件门控。Rev.2（A 的 d32ad08）：Fork_X 670、层板深/槽长 500、3 格占位、只保留正面 60 格",
-  "_parameter_source": "运动与地图参数统一读取根目录 parameters.json（A03 口径）；本文件 motion 仅作任务级覆盖槽，默认为空。",
+  "_parameter_source": "运动与地图参数统一读取根目录 parameters.json（A04-L 口径）；本文件 motion 仅作任务级覆盖槽，默认为空。",
   "_qr_category_source": "按 B 的 D6 规范，投递目标码为货物码 AGV-BIN-（cargo）；LMK- 定位、RACK- 货架对准均不作投递目标。expected_category 为本演示链路显式启用类别校验；A 已将库内 8 点投递码统一为 AGV-BIN-001~008（cargo，旧 STN- 码留 legacy_stn 追溯），8 点验证与 30 单/演示链路均启用 cargo 类别门控。",
   "expected_category": "cargo",
   "mechanism_limits": {

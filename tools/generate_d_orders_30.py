@@ -64,7 +64,7 @@ def generate(count=30, seed=20261229):
 
     # 目标码按 B 的 D6 规范统一为货物码（cargo）：到站核对的投放对象就是
     # 该订单货物码本身，与 config/d_delivery_example.json 演示口径一致。
-    # 层高假设独立于码值，仍覆盖 A03 六层 0.3~1.8 m（最终可达高度待 A 确认）。
+    # 层高假设独立于码值，仍覆盖 A04-L 六层 0.3~1.8 m（Lift_Y -200..+1340 mm 已覆盖）。
     # 保留 35 项层高池并 shuffle，使固定种子下 rng.sample 的停靠格抽样与既有
     # 订单表完全一致，保证 goal_cell / height_m 分布不变、半径敏感性与多订单
     # 回归结论可复现；RACK-B3-L6 只作视觉漏检边界与异常注入素材，不进入订单。
@@ -90,7 +90,7 @@ def generate(count=30, seed=20261229):
                         "待组长与 A 确认；随机的是测试订单，不代表真实货物目的地。"
                         "到站目标码按 B 的 D6 规范统一为货物码 AGV-BIN-（cargo）；"
                         "height_m 的六层层高 0.30~1.80 m 依据 A_Cainiao_AGV/parameters.json"
-                        " 的 shelf_system.layer_levels_m，A03/A03-R 运动学可达 >=1.80 m；"
+                        " 的 shelf_system.layer_levels_m，A04-L Lift_Y 行程 -200..+1340 mm 可达 >=1.80 m；"
                         "无真实单据与货物，仅作仿真测试。"),
         "scope": "simulation_only",
         "seed": seed,
@@ -102,11 +102,11 @@ def generate(count=30, seed=20261229):
         "dock_candidate_count": len(candidates),
         "mechanism_limits": {
             "min_m": 0.3, "max_m": 1.8,
-            "note": "按 A03 六层货架层高暂设的假设范围，最终可达高度待 A 的机构设计确认",
+            "note": "按 A04-L 六层货架层高暂设的假设范围，可达高度已由 Lift_Y -200..+1340 mm 覆盖",
         },
         "visual": {"max_offset_norm": 0.15,
                    "note": "图像层中心偏差阈值，待相机安装位置确定后与 C 联调"},
-        "_parameter_source": "运动与地图参数统一读取根目录 parameters.json（A03 口径）；本文件 motion 仅作任务级覆盖槽，默认为空。",
+        "_parameter_source": "运动与地图参数统一读取根目录 parameters.json（A04-L 口径）；本文件 motion 仅作任务级覆盖槽，默认为空。",
         "motion": {},
         "orders": orders,
     }
