@@ -182,7 +182,7 @@
         "L6": 1800.0
       },
       "layer_clear_height_mm": 270.0,
-      "layer_depth_mm": 400.0,
+      "layer_depth_mm": 500.0,
       "tote_bottom_initial_mm": 490.0,
       "drop_clearance_mm": 20.0,
       "lower_camera_lens_initial_mm": [
@@ -191,9 +191,17 @@
         -147.0
       ],
       "docking_face_distance_mm": 500.0,
-      "docking_distance_tol_mm": 100.0,
-      "docking_heading_tol_deg": 5.0,
-      "qr_max_retries": 3
+      "docking_distance_tol_mm": 80.0,
+      "docking_heading_tol_deg": 3.0,
+      "qr_max_retries": 3,
+      "last_synced_rev": "A04-LAYER-REV2-2026.12.31",
+      "fork_stroke_mm": 670.0,
+      "fork_stages_mm": [
+        390.0,
+        280.0
+      ],
+      "docking_tol_note": "A Rev.2 停靠误差设计包络 ±75 mm；门控容差取 80 mm（覆盖前冲并留 5 mm 余量）与航向 3°，与 D 侧 dock_face_tol_m=0.08、heading_tol_deg=3.0 一致（C 侧 A04Structure 需由 C 回填 80/3）",
+      "layer_depth_note": "A Rev.2 层板深 500 mm（旧 400 作废），叉槽贯通 500 mm、槽中心 z=±80、槽宽 34；对 0.20 m 地图需按 D 的 3 格/600 mm 物理占位复核对接格"
     },
     "cameras": {
       "lower_layer_camera": {
@@ -513,36 +521,44 @@
           },
           "failed_frames_note": "6 帧失败均为中心遮挡 16 px（每层 1 帧）；亮度/旋转/模糊梯度全部通过",
           "target_rate": 0.9,
-          "meets_target_rate": true
-        }
+          "meets_target_rate": true,
+          "note": "下层相机几何/层口码未受 Rev.2 影响（码牌 (480,H,−147)、扫码位 H−470 不变），171 帧集于 Rev.2 标定下重跑一致；6 帧失败均为中心遮挡 16 px（每层 1 帧）"
+        },
+        "envelope_role": "outside_swept",
+        "mount_motion": "lift",
+        "rev2_note": "A Rev.2 层口码牌中心 (480,H,−147)、下层相机标记点 (210,486+lift,−147) 不变；层板深 500 只改货架深度，不改扫码几何"
       },
       "inward_cargo_camera": {
         "id": "A04InwardCargoCamera",
-        "role": "新增朝内/斜向相机，读料箱或包裹正面货物码 AGV-BIN-*，确认包裹身份（B2①）",
+        "role": "新增载货相机（A Rev.2 A5：装在两级伸缩叉的二级滑架 TransferFork 上，随 Stage2_X 平移），沿 +X 正对料箱后向码面读 AGV-BIN-*，确认包裹身份（B2①）",
         "allowed_categories": [
           "cargo"
         ],
         "code_prefix": "AGV-BIN-",
-        "mount_frame": "LiftCarriage 右侧支架（随托台升降；x=300 mm ≤ 收拢前缘 320 mm，z=130 mm 在货叉/料箱运动通道外 30 mm）",
+        "mount_frame": "TransferFork 二级叉滑架（随叉同步平移 0..670 mm，不随托台单独升降）；A5 给出 center_local=(−280,537,0)、lens_local=(−263,537,0)",
         "lens_mm": [
-          300.0,
-          600.0,
-          130.0
-        ],
-        "target_face_center_mm": [
-          176.0,
-          595.0,
+          -263.0,
+          537.0,
           0.0
         ],
-        "target_face_note": "叉 0 mm 时料箱/包裹正面（x=176 mm，y=490..700 mm，z=−92..92 mm）中心",
-        "optical_axis": "由镜头指向料箱正面中心：向 −X、−Z 内斜 46.35°、下俯 1.59°",
-        "yaw_inward_deg": 46.353,
-        "pitch_down_deg": 1.594,
-        "distance_mm": 179.72,
+        "target_face_center_mm": [
+          -68.0,
+          537.0,
+          0.0
+        ],
+        "target_face_note": "料箱后向码面：Tote 后壁平面 x=−68（叉 0 时车体系，随叉平移 +fork_x），法向 −X。码心取镜头光轴高度 y=537（不是料箱面几何中心 y=595）：195 mm 处竖直半视场 84.4 mm（可见 y 452.6..621.4），若码心放 595 偏轴 +58 mm，总码面半高 34.5 mm 会把码顶推到 v<0 出视场；y=537 时码面 y 502.5..571.5、z −34.5..+34.5，均在 Tote 后壁 y 490..700、z −92..92 内。",
+        "optical_axis": "水平 +X（yaw=0°、pitch=0°），与料箱后壁法向平行；叉在 0..670 全程料箱在叉上随动，镜头到码面恒 195 mm",
+        "yaw_inward_deg": 0.0,
+        "pitch_down_deg": 0.0,
+        "distance_mm": 195.0,
         "visible_when": {
-          "fork_x_mm_max": 0.0,
+          "tote_on_fork": true,
+          "fork_x_mm_range": [
+            0.0,
+            670.0
+          ],
           "fork_tolerance_mm": 2.0,
-          "note": "货叉前伸后料箱随叉离开侧视视场，仅在货叉 0 mm（料箱坐在托台）时读货物码"
+          "note": "相机与料箱同在二级叉运动件上：料箱在叉上时任意叉位 0..670 镜头到后向码面恒 195 mm 可见；落箱后料箱留在层板、空叉收回，距离拉大脱离视场（tote_on_fork=False）"
         },
         "resolution_px": [
           640,
@@ -570,20 +586,20 @@
           "aperture_f_number": 2.0,
           "coc_px": 1.5,
           "coc_mm": 0.0045,
-          "focus_distance_mm": 179.72
+          "focus_distance_mm": 195.0
         },
         "working_distance_m": [
           0.15,
           0.5
         ],
         "dof_m": {
-          "near_m": 0.1138,
-          "far_m": 0.4275,
+          "near_m": 0.1197,
+          "far_m": 0.5261,
           "hyperfocal_mm": 308.86
         },
         "coverage_mm": {
-          "horizontal": 207.5,
-          "vertical": 155.6
+          "horizontal": 225.2,
+          "vertical": 168.9
         },
         "qr": {
           "version": 1,
@@ -592,8 +608,8 @@
           "data_side_mm": 50.0,
           "total_side_mm": 69.05,
           "module_size_mm": 2.381,
-          "module_px_frontal": 7.343,
-          "module_px_foreshortened": 5.068,
+          "module_px_frontal": 6.767,
+          "module_px_foreshortened": 6.767,
           "min_module_px": 4.0
         },
         "recognition": {
@@ -616,23 +632,43 @@
             "blur": 1.0,
             "occlusion": 1.0
           },
-          "note": "按朝内相机 46.35° 斜视角透视投影渲染（3 个货物码 × 19 帧）"
-        }
+          "note": "按 Rev.2 载货相机二级叉正对料箱后向码面（195 mm、yaw 0°、模块 6.77 px）透视投影渲染（3 个货物码 × 19 帧）"
+        },
+        "mount_motion": "fork_stage2",
+        "envelope_role": "on_fork_stage2",
+        "center_local_mm": [
+          -280.0,
+          537.0,
+          0.0
+        ],
+        "lens_local_mm": [
+          -263.0,
+          537.0,
+          0.0
+        ],
+        "lens_x_formula": "lens_x(车体系) = fork_x − 263（叉 0 → −263 mm；全伸 670 → +407 mm，与 A nominal_extended_lens_x_mm=407 一致）",
+        "shelf_clearance_mm": {
+          "lens_x_at_full_extension": 407.0,
+          "shelf_front_x": 500.0,
+          "nominal": 93.0,
+          "overshoot_75": 18.0
+        },
+        "rev2_note": "旧斜视方案（LiftCarriage 侧视 (300,600,130) 看前脸 x=176、yaw 46.35°、距 179.7 mm）作废；现为随二级叉正对后向码面 195 mm，模块 6.77 px（旧斜视 5.07 px）"
       },
       "front_down_camera": {
         "id": "A04FrontDownCamera",
-        "role": "新增车头下视相机，读地面地标码 LMK-*，解算相对位姿/定位（B2②）",
+        "role": "新增车头下视相机，读地面地标码 LMK-*，解算相对位姿/定位（B2②；A Rev.2 A5 安装位）",
         "allowed_categories": [
           "landmark"
         ],
         "code_prefix": "LMK-",
-        "mount_frame": "ToteFrame 底盘前部下方（不随托台升降）",
+        "mount_frame": "ToteFrame 前部固定（不随托台/货叉移动）；A5 给出 center=(338,317,0)、lens=(338,300,0)，车体含该相机外廓 670×418",
         "lens_mm": [
+          338.0,
           300.0,
-          320.0,
           0.0
         ],
-        "lens_height_above_ground_m": 0.32,
+        "lens_height_above_ground_m": 0.3,
         "optical_axis": "竖直向下（俯角 90°）",
         "pitch_down_deg": 90.0,
         "resolution_px": [
@@ -655,9 +691,9 @@
         ],
         "hfov_deg": 70.0,
         "ground_cover_m": {
-          "across": 0.4481,
-          "fore_aft": 0.3361,
-          "nominal_note": "清单 B2 标称 0.42×0.32 m 为约数；按 h=0.32 m、HFOV 70°、4:3 精确值 0.448×0.336 m"
+          "across": 0.4201,
+          "fore_aft": 0.3151,
+          "nominal_note": "A Rev.2 标称约 0.42×0.32 m；按 h=0.30 m、HFOV 70°、4:3 精确覆盖 0.420×0.315 m（A 交接 JSON working_distance_m=0.3）"
         },
         "working_distance_m": [
           0.15,
@@ -666,43 +702,52 @@
         "dof_m": {
           "near_m": 0.15,
           "far_m": 3.0,
-          "note": "沿用 D6 pose_guidance 标称工作距离边界（h=0.32 m 时全视场最远角点 0.4253 m ≤ 0.50 m）"
+          "note": "沿用 D6 pose_guidance 标称工作距离边界；h=0.30 m 时视场最远角斜距 sqrt(0.30²+0.1575²+0.2101²)=0.3987 m ≤ 0.50 m"
         },
         "qr": {
           "version": 1,
           "error_correction": "M",
           "quiet_zone_modules": 4,
           "data_side_mm": 100.0,
-          "total_side_mm": 138.1
+          "total_side_mm": 138.1,
+          "module_px_at_center": 7.254,
+          "total_px_at_center": 210.4,
+          "fov_fit_note": "数据区 100 mm（21 模块 + 两侧静区 4 模块 = 29 模块 = 138.1 mm）在 640×480 视场占 210 px（中心距 300 mm），四边余量 >130 px；地面覆盖 420×315 mm 可完整容纳 138.1 mm 总码面；静区 4 模块未受裁切（标称几何，非实测）"
         },
-        "alignment": "与 data/b_sensor_spec.json:pose_guidance 的 front_down_camera 同口径（fx=457.0074、h=0.32 m、静区 4 模块、QR 数据区 0.10 m）",
+        "alignment": "内参沿用 D6 pose_guidance（fx=457.0074、HFOV 70°、静区 4 模块、QR 数据区 0.10 m）；A Rev.2 改安装位到 (338,300,0)、h=0.30 m，无内参/FOV 变更",
         "recognition": {
           "dataset": "data/qr_dataset_pose",
           "frames": 100,
           "decode_rate": 0.98,
           "pose_valid_rate": 0.98,
-          "note": "沿用 D6 带真值位姿的 100 帧扰动集（背景/扰动为位姿引导评测口径），本次未重测"
+          "status": "carried_over_from_D6_h0.32_not_remeasured",
+          "note": "沿用 D6 带真值位姿 100 帧（原口径 h=0.32 m）；Rev.2 h=0.30 使同一码面像素放大 0.32/0.30≈1.067 倍（模块 7.25 px），几何上不劣化，但未用 h=0.30 重采样重测"
         },
         "ground_footprint_car_frame_mm": {
           "fore_aft": [
-            131.95,
-            468.05
+            180.45,
+            495.55
           ],
           "lateral": [
-            -224.07,
-            224.07
+            -210.06,
+            210.06
           ],
           "relative_to_lens_mm": {
             "fore_aft": [
-              -168.05,
-              168.05
+              -157.55,
+              157.55
             ],
             "lateral": [
-              -224.07,
-              224.07
+              -210.06,
+              210.06
             ]
           }
-        }
+        },
+        "mount_motion": "fixed",
+        "envelope_role": "outside_swept",
+        "max_corner_slant_m": 0.3987,
+        "rev2_note": "旧位 (300,320,0)、h=0.32、覆盖 0.448×0.336、足迹 x 131.95..468.05 作废",
+        "vfov_deg": 55.413
       },
       "top_camera": {
         "id": "A04TopCamera",
@@ -714,14 +759,15 @@
           776.0,
           -147.0
         ],
-        "note": "镜头沿 +X、无俯仰/FOV 定义；对 1.8 m 层口需下压 47.8°，不计入 A04 层口码识别相机；保留为上层扩展接口"
+        "note": "镜头 (210,776+lift,−147) 沿 +X、无俯仰/FOV；L6 扫码位 lift=1330 时 y=2106（门架 2136 内），对 (480,1800,−147) 需下压 atan(306/270)=48.58°，不能用于本层识别；保留为上层扩展接口（A Rev.2 同口径）",
+        "envelope_role": "outside_swept"
       }
     },
     "code_placement": {
       "LMK-": {
         "category": "landmark",
         "purpose": "地面地标，定位/位姿解算（不作投递目标）",
-        "placement": "贴地面（y=0），位于停靠通道/对接点附近；车头下视相机地面视场内（相对镜头 x∈[−132, +168] mm、z∈[−224, +224] mm）",
+        "placement": "贴地面（y=0），位于停靠通道/对接点附近；车头下视相机镜头 (338,300,0) 地面视场：车体系 x∈[180.45, 495.55] mm、z∈[−210.06, +210.06] mm（相对镜头 x ±157.55、z ±210.06）",
         "format": "LMK-<区域字母><2位序号>",
         "example": "LMK-A01",
         "data_side_mm": 100.0,
@@ -731,7 +777,7 @@
       "RACK-": {
         "category": "shelf",
         "purpose": "货架层口牌/立柱码，供下层相机对准与目标层校验（A04 层口码，不作投递目标）",
-        "placement": "目标层口朝向 AGV 的前立面层口牌上（码面法向 −X），中心 (x=480 mm, y=H, z=−147 mm)，每层一块，覆盖 L1–L6；牌面 ≥100×100 mm",
+        "placement": "目标层口朝向 AGV 的前立面层口牌上（码面法向 −X），中心 (x=480 mm, y=H, z=−147 mm)，每层一块，覆盖 L1–L6；牌面 ≥100×100 mm（A Rev.2 层口码牌中心不变；层板深 500 只改货架深度）",
         "layer_centers_mm": {
           "L1": [
             480.0,
@@ -778,20 +824,25 @@
       "AGV-BIN-": {
         "category": "cargo",
         "purpose": "货物/包裹正面码，确认包裹身份；三类码中唯一投递目标",
-        "placement": "料箱或包裹正面（+X 朝向，法向 +X），中心 (x=176 mm, y=595 mm, z=0 mm)（叉 0 mm 时），面高 210 mm、宽 184 mm",
+        "placement": "料箱后向码面（法向 −X，朝二级叉载货相机）；叉 0 时车体系码心 (x=−68, y=537, z=0)，随叉平移 +fork_x，相对镜头恒 195 mm；Tote 后壁 y 490..700、z −92..92，码数据区 50 mm、总边（含 4 模块静区）69.05 mm",
         "format": "AGV-BIN-NNN",
         "example": "AGV-BIN-001",
         "data_side_mm": 50.0,
         "total_side_mm": 69.05,
-        "reader": "inward_cargo_camera"
+        "reader": "inward_cargo_camera",
+        "center_fork0_mm": [
+          -68.0,
+          537.0,
+          0.0
+        ]
       },
       "no_cross_talk": "每个相机只读 allowed_categories 对应前缀的码：LMK-→front_down_camera（定位）、RACK-→lower_layer_camera（对准/目标层校验）、AGV-BIN-→inward_cargo_camera（货物身份）；投递目标只认 cargo，层口码只作对准与伸叉前校验，不串码"
     },
     "camera_envelope": {
       "swept_volume_mm": {
         "x": [
-          -145.0,
-          820.0
+          -310.0,
+          890.0
         ],
         "y": [
           458.0,
@@ -801,12 +852,12 @@
           -100.0,
           100.0
         ],
-        "note": "货叉 0..600 mm 前伸与料箱/包裹在托台上的运动包络（x 145→820 对应全伸 600 mm 后的 TransferFork 包围盒）"
+        "note": "A Rev.2 两级叉 0..670 同步伸缩 + 料箱随动的运动包络（托台 lift=0 基准）：叉尖 220→890（全伸 +670）、料箱 x −68..208→602..878、二级叉横梁 x 起点 −310；y 含料箱底 490..顶 700 与叉齿下沿 458；z ±100 覆盖料箱 ±92 与叉齿 ±94"
       },
       "stowed_envelope_mm": {
         "x": [
-          -320.0,
-          320.0
+          -318.0,
+          352.0
         ],
         "y": [
           0.0,
@@ -815,9 +866,12 @@
         "z": [
           -209.0,
           209.0
-        ]
+        ],
+        "note": "A Rev.2 收拢外廓 670×418（含车头地面下视相机，moving_envelope drive_envelope_mm [−318,352]）；半对角线 sqrt(335²+209²)=394.9 mm < 400 mm（R=2 通过，余量 5.1 mm）"
       },
-      "min_clearance_mm": 20.0
+      "min_clearance_mm": 20.0,
+      "shelf_front_x_mm": 500.0,
+      "shelf_back_x_mm": 1000.0
     },
     "fork_content_check": {
       "require": "success && content == expected_code && category == expected_category",
@@ -843,11 +897,11 @@
       ]
     },
     "actuator": {
-      "basis": "清单 B5 + A04 Motion 线性马达标称速度（Lift_Y 0.3305 m/s、Fork_X 0.075 m/s）+ C 侧 A04Structure 行程",
+      "basis": "A Rev.2 a04_handoff.json（lift −200..1340、fork 670=两级 390+280）+ a04_motion_schedule.csv（FORK 4.0–7.0 s = 3.0 s / 670 mm，峰值 334.9 mm/s）+ C 侧 A04Structure 行程口径",
       "lift": {
         "axis": "Lift_Y",
         "doc_travel_mm": [
-          -180.0,
+          -200.0,
           1340.0
         ],
         "travel_mm": [
@@ -859,27 +913,55 @@
         "limit_switch_lower_mm": -200.0,
         "limit_switch_upper_mm": 1340.0,
         "switch_tolerance_mm": 2.0,
-        "speed_basis": "A_Cainiao_AGV/outputs/solidworks_tote/motion_report.json 线性马达 330.5 mm/s",
+        "speed_basis": "沿用 A04 旧 solidworks_tote/motion_report.json 线性马达标称 330.5 mm/s（Rev.2 仅 L3 求解且无马达速度字段；Rev.2 RAISE 3.2 s 走 430 mm 反算峰值约 201.5 mm/s，B 上限保持 330.5 不复标，待 A 给 Lift 实测/加速度后重标）",
         "accel_basis": "设计假设（A04 Motion 为恒速求解，未给加速度）",
-        "travel_note": "清单 A3/B5 写 −180..+1340 mm，但 §0.3 逐层表 L1 落箱位 = −190 mm（落箱余量 δ=20 mm 自 L1 伸叉位 −170 mm 再降 20 mm），−180 mm 无法覆盖 L1 落箱；与 C 侧 A04Structure.lift_min_mm=−200 对齐按 −200 限幅，建议 A 将机械下限位由 −180 下移至 ≤−190（推荐 −200）后同步本表"
+        "travel_note": "A Rev.2 a04_handoff.json:lift.min_mm=−200 / max_mm=1340，L1 落箱位 −190 在行程内（余量 10 mm）；清单 A3/B5 旧值 −180 作废（−180 无法覆盖 −190）"
       },
       "fork": {
         "axis": "Fork_X",
         "doc_travel_mm": [
           0.0,
-          600.0
+          670.0
         ],
         "travel_mm": [
           0.0,
-          600.0
+          670.0
         ],
-        "max_speed_mps": 0.075,
-        "max_accel_mps2": 0.15,
+        "max_speed_mps": 0.335,
+        "max_accel_mps2": 0.335,
         "limit_switch_retracted_mm": 0.0,
-        "limit_switch_extended_mm": 600.0,
+        "limit_switch_extended_mm": 670.0,
         "switch_tolerance_mm": 2.0,
-        "speed_basis": "A_Cainiao_AGV/outputs/solidworks_tote/motion_report.json 线性马达 75 mm/s",
-        "accel_basis": "设计假设（A04 Motion 为恒速求解，未给加速度）"
+        "speed_basis": "A Rev.2 a04_motion_schedule.csv 反算：FORK 段 4.0–7.0 s 共 3.0 s 走完 670 mm，峰值 Fork 334.9 / Stage1 194.9 / Stage2 相对 139.9 mm/s（平滑曲线）。B 梯形限幅取 v_max=0.335 m/s、a_max=0.335 m/s²：0→670 用时 d/v+v/a = 2.0+1.0 = 3.0 s 与 A Motion 对齐；按 390/670、280/670 分配峰值 195.0/140.0 mm/s，与 A 反算一致。旧 0.075 m/s / 0.15 m/s²（600 mm 方案）作废",
+        "accel_basis": "由 670 mm/3.0 s/v_peak 335 mm/s 梯形反解 a=v²/(vT−d)=0.335 m/s²（低于 A 平滑曲线起始峰值约 0.447 m/s²，保守）；C 侧回填建议 fork_stroke_mm=670、fork_speed_mps=0.335、fork_accel_mps2=0.335",
+        "stages_mm": [
+          390.0,
+          280.0
+        ],
+        "stage_axes": {
+          "Stage1_X": {
+            "travel_mm": [
+              0.0,
+              390.0
+            ],
+            "limit_switch_extended_mm": 390.0,
+            "ref": "一级叉相对 LiftCarriage"
+          },
+          "Stage2_X": {
+            "relative_travel_mm": [
+              0.0,
+              280.0
+            ],
+            "absolute_travel_mm": [
+              0.0,
+              670.0
+            ],
+            "limit_switch_extended_mm_relative": 280.0,
+            "ref": "二级叉相对一级 +280；二级叉绝对位移 = Fork_X 0..670（A Motion：一级 +390、二级绝对 +670）"
+          }
+        },
+        "stage_allocation": "两级同步按行程比例分配：Stage1_X = 390/670 × Fork_X，Stage2_X_relative = 280/670 × Fork_X，Stage2_X_absolute = Fork_X；全伸 670 → Stage1=390、Stage2 相对=280。与 A Rev.2 Motion「两级同步前伸，总行程 670」一致",
+        "duration_basis": "含加减速梯形 0→670：3.0 s（A Rev.2 Motion FORK 段）；纯匀速 670/335=2.0 s"
       },
       "anti_fall_brake": {
         "engaged_by_default": true,
@@ -933,11 +1015,26 @@
           "RETRACT",
           "RESET"
         ],
-        "note": "每相位由 A04Actuator 按速度/加速度/行程限幅走到目标位（dt=0.05 s），证据 detail.actuator 记录 steps/duration/peak_speed/limit_switches/faults；正常到端位（如 Fork_X 600/0）不再记限位故障，仅指令超程被钳位才记"
+        "note": "每相位由 A04Actuator 按速度/加速度/行程限幅走到目标位（dt=0.05 s），证据 detail.actuator 记录 steps/duration/peak_speed/limit_switches/faults；Rev.2 Fork_X 行程 0..670（两级 390+280 同步），正常到端位（Fork_X 670 或 0）不记限位故障，仅指令超程被钳位才记"
       },
       "retrieve_caveat": "C 侧 retrieve 的 RAISE 停在落箱位 H−490（非扫码位 H−470），层口码仅做内容校验，不校验扫码位；建议 C 取货也先经 H−470 再伸叉（待 C 确认）",
       "d_orders_note": "D 的 30 单 target_qr 全部是 AGV-BIN-NNN（cargo）：与 IDENTIFY 到站货物码口径一致，无需改 D 配置；伸叉前的 RACK-* / shelf 校验由 B 的 plate_code_for_order(order) 从 height_m 推出层位，不占用 target_qr 字段",
-      "tests": "tests/test_a04_flow_wiring.py（14 项）"
+      "tests": "tests/test_a04_flow_wiring.py（14 项）",
+      "rev2_sync": "B 侧标定与限位已按 A Rev.2 同步（670/500/两级叉/新相机位/门控 80 mm·3°）；IDENTIFY(AGV-BIN-*/cargo)、FORK 前层口码(RACK-*/shelf)、retrieve 只做内容校验的口径不变"
+    },
+    "rev2_sync": {
+      "source": "A Rev.2（2026-12-31 20:27 d32ad08 / 20:28 merge 3f0edde）A_Cainiao_AGV/outputs/solidworks_tote_v2/a04_handoff.json schema A04-LAYER-REV2-2026.12.31、a04_motion_schedule.csv、docs/AGV-A04L_货架分层存取改造说明.md",
+      "synced": [
+        "Fork_X 600→670（两级 390+280 同步）",
+        "层板深 400→500、叉槽贯通 500",
+        "lift 行程 −200..+1340（A Rev.2 明确 −200，取消清单 −180 旧值）",
+        "载货相机改到二级叉 (−280,537,0)/镜头 (−263,537,0)，正对料箱后向码面 195 mm",
+        "地面下视相机改到 (338,300,0)、h=0.30 m，车体含相机外廓 670×418",
+        "对接门控容差 100→80 mm、5→3°（与 D 侧 dock_face_tol_m=0.08 / heading_tol_deg=3.0 统一）",
+        "FORK 限速按 Rev.2 Motion 3 s/670 mm 重标：0.335 m/s、0.335 m/s²（旧 0.075 m/s 作废）"
+      ],
+      "not_changed": "层口牌中心 x=+480 mm、扫码位 lift=H−470、下层相机标定与 ForkContentGate/retrieve 位置校验逻辑",
+      "open_with_C": "C 侧 A04Structure 仍是 fork_stroke_mm=600 / shelf_depth_mm=400 / docking_heading_tol_deg=5；B 侧 A04Actuator 已按 670 放行，C 回填 670/500/3 后无需改 B。两级口径：Stage1_X 0..390（相对托台）、Stage2_X_relative 0..280（相对一级）、Stage2_X_absolute=Fork_X 0..670，按行程比例同步。"
     }
   }
 }

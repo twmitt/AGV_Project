@@ -3,8 +3,9 @@
 - 轮式底盘接口 ``limit_velocity`` / ``velocity_to_wheels`` / ``wheels_to_velocity``
   保持 D2/D4 冻结口径不变；
 - AGV-A04 执行器按《A04 货架分层存取_分工改动清单》B5 落地：
-  ``Lift_Y`` 双向行程、``Fork_X`` 0..600 mm 的速度/加速度限幅、上下限位与伸缩限位、
-  防坠制动与急停状态输出；参数统一读取 ``data/b_sensor_spec.json:a04.actuator``。
+  ``Lift_Y`` 双向行程 −200..+1340 mm、``Fork_X`` 0..670 mm（两级 390+280 同步伸缩，
+  A Rev.2）的速度/加速度限幅、上下限位与伸缩限位、防坠制动与急停状态输出；
+  参数统一读取 ``data/b_sensor_spec.json:a04.actuator``。
 
 单位约定：位置 mm，速度 m/s，加速度 m/s²，控制周期 s。
 """
@@ -21,7 +22,7 @@ _SPEC_PATH = Path(__file__).resolve().parent.parent / "data" / "b_sensor_spec.js
 # 文件缺失时的内置基准（与 data/b_sensor_spec.json:a04.actuator 一致）
 _FALLBACK_A04_ACTUATOR = {
     "lift": {
-        "doc_travel_mm": [-180.0, 1340.0],
+        "doc_travel_mm": [-200.0, 1340.0],
         "travel_mm": [-200.0, 1340.0],
         "max_speed_mps": 0.3305,
         "max_accel_mps2": 0.5,
@@ -30,13 +31,14 @@ _FALLBACK_A04_ACTUATOR = {
         "switch_tolerance_mm": 2.0,
     },
     "fork": {
-        "doc_travel_mm": [0.0, 600.0],
-        "travel_mm": [0.0, 600.0],
-        "max_speed_mps": 0.075,
-        "max_accel_mps2": 0.15,
+        "doc_travel_mm": [0.0, 670.0],
+        "travel_mm": [0.0, 670.0],
+        "max_speed_mps": 0.335,
+        "max_accel_mps2": 0.335,
         "limit_switch_retracted_mm": 0.0,
-        "limit_switch_extended_mm": 600.0,
+        "limit_switch_extended_mm": 670.0,
         "switch_tolerance_mm": 2.0,
+        "stages_mm": [390.0, 280.0],
     },
     "anti_fall_brake": {"engaged_by_default": True, "engaged_when": ["estop", "power_off"]},
     "estop": {"recover_requires": "stowed"},
@@ -129,7 +131,7 @@ def _move_axis(position_mm, velocity_mps, target_mm, dt_s, low_mm, high_mm,
         new_pos = _clamp(position_mm + step_mm, low_mm, high_mm)
         accel_applied = dv / dt_s
     limit_hit = None
-    # 只有「指令超出机械行程被钳位」才算限位触发并记故障；正常走到端点（如伸叉 600、
+    # 只有「指令超出机械行程被钳位」才算限位触发并记故障；正常走到端点（如伸叉 670、
     # 收叉 0）由 limit_switches 如实反映开关状态，不记故障。
     if clamped and new_pos >= high_mm - 1e-9 and direction > 0:
         limit_hit = "upper"
@@ -142,10 +144,12 @@ def _move_axis(position_mm, velocity_mps, target_mm, dt_s, low_mm, high_mm,
 class A04Actuator:
     """AGV-A04 两直线执行器模型（B5 交付 C/D 的限幅与限位状态接口）。
 
-    - ``Lift_Y``：双向行程（默认 −200..+1340 mm，见规范文件里对 B5 −180 的冲突说明），
+    - ``Lift_Y``：双向行程 −200..+1340 mm（A Rev.2 明确 −200），
       速度上限 0.3305 m/s、加速度上限 0.50 m/s²；
-    - ``Fork_X``：行程 0..600 mm，速度上限 0.075 m/s、加速度上限 0.15 m/s²；
-    - 上下限位/伸缩限位开关状态由位置与开关位置 ± 容差给出；
+    - ``Fork_X``：总行程 0..670 mm（A Rev.2 两级同步 390+280），速度上限 0.335 m/s、
+      加速度上限 0.335 m/s²（0→670 梯形 3.0 s，对齐 Rev.2 Motion FORK 段）；
+      ``stage_positions`` 按 390/670、280/670 比例给出 Stage1_X / Stage2_X；
+    - 上下限位/伸缩限位（含两级 Stage1/Stage2 到位）开关状态由位置 ± 容差给出；
     - 急停（``set_estop``）或断电（``set_power(False)``）时两轴速度清零并抱闸
       （``anti_fall_brake=True``）；急停恢复要求先回到 STOW（货叉 0、托台 0）。
     """
@@ -192,6 +196,32 @@ class A04Actuator:
             "fork_extended": self.fork_mm >= float(fork_cfg["limit_switch_extended_mm"]) - ft,
         }
 
+    def fork_stage_positions(self) -> dict:
+        """两级叉同步位置：Stage1_X（一级相对托台 0..390）、Stage2_X_relative（二级
+        相对一级 0..280）、Stage2_X_absolute（二级绝对位移 = Fork_X 0..670，A Rev.2 口径）。"""
+        stages = [float(v) for v in self.config["fork"].get("stages_mm", [])]
+        if len(stages) != 2:
+            return {}
+        span = self.fork_range[1] - self.fork_range[0]
+        frac = (self.fork_mm - self.fork_range[0]) / span if span > 0 else 0.0
+        frac = _clamp(frac, 0.0, 1.0)
+        return {
+            "Stage1_X": round(stages[0] * frac, 4),
+            "Stage2_X_relative": round(stages[1] * frac, 4),
+            "Stage2_X_absolute": round(self.fork_mm, 4),
+        }
+
+    def fork_stage_limit_switches(self) -> dict:
+        stages = [float(v) for v in self.config["fork"].get("stages_mm", [])]
+        if len(stages) != 2:
+            return {}
+        tol = float(self.config["fork"].get("switch_tolerance_mm", 2.0))
+        pos = self.fork_stage_positions()
+        return {
+            "stage1_extended": bool(pos["Stage1_X"] >= stages[0] - tol),
+            "stage2_extended": bool(pos["Stage2_X_relative"] >= stages[1] - tol),
+        }
+
     def status(self) -> dict:
         """给 C/D 的完整状态快照（含限位开关、防坠、急停、可行驶/可伸叉标志）。"""
         switches = self.limit_switches()
@@ -206,7 +236,10 @@ class A04Actuator:
             "fork_speed_mps": round(self.fork_speed_mps, 5),
             "lift_travel_mm": list(self.lift_range),
             "fork_travel_mm": list(self.fork_range),
+            "fork_stroke_mm": round(self.fork_range[1] - self.fork_range[0], 4),
             "limit_switches": switches,
+            "fork_stage_positions_mm": self.fork_stage_positions(),
+            "fork_stage_limit_switches": self.fork_stage_limit_switches(),
             "in_travel": bool(in_travel),
             "estop": self.estop,
             "powered": self.powered,
@@ -272,6 +305,8 @@ class A04Actuator:
             "limit_hit": None, "estop": self.estop,
             "anti_fall_brake": self.anti_fall_brake,
             "limit_switches": self.limit_switches(),
+            "fork_stage_positions_mm": self.fork_stage_positions(),
+            "fork_stage_limit_switches": self.fork_stage_limit_switches(),
         }
 
     def command_lift(self, target_mm: float, dt_s: float) -> dict:
@@ -305,6 +340,8 @@ class A04Actuator:
             "clamped": bool(info["clamped"]), "limit_hit": info["limit_hit"],
             "estop": self.estop, "anti_fall_brake": self.anti_fall_brake,
             "limit_switches": self.limit_switches(),
+            "fork_stage_positions_mm": self.fork_stage_positions(),
+            "fork_stage_limit_switches": self.fork_stage_limit_switches(),
         }
 
     def command_fork(self, target_mm: float, dt_s: float,
@@ -349,4 +386,6 @@ class A04Actuator:
             "clamped": bool(info["clamped"]), "limit_hit": info["limit_hit"],
             "estop": self.estop, "anti_fall_brake": self.anti_fall_brake,
             "limit_switches": self.limit_switches(),
+            "fork_stage_positions_mm": self.fork_stage_positions(),
+            "fork_stage_limit_switches": self.fork_stage_limit_switches(),
         }

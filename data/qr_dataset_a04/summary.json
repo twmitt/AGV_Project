@@ -1,5 +1,5 @@
 {
-  "basis": "A04货架分层存取_分工改动清单.docx B1/B2；data/b_sensor_spec.json:a04",
+  "basis": "A04货架分层存取_分工改动清单.docx B1/B2 + A Rev.2 a04_handoff.json（A04-LAYER-REV2-2026.12.31）；data/b_sensor_spec.json:a04",
   "generator": "tools/generate_b_a04_dataset.py",
   "seed": 42,
   "note": "识别率为本仿真投影 + D2 扰动模型经 OpenCV QRCodeDetector 的实测，不是实物相机实测；相机内参为设计标称基线",
@@ -235,21 +235,38 @@
     ],
     "geometry": {
       "lens_mm": [
-        300.0,
-        600.0,
-        130.0
+        -263.0,
+        537.0,
+        0.0
       ],
-      "distance_mm": 179.725,
-      "yaw_inward_deg": 46.353,
-      "pitch_down_deg": 1.594,
-      "module_px_frontal": 7.343,
-      "module_px_foreshortened": 5.068,
+      "distance_mm": 195.0,
+      "yaw_inward_deg": 0.0,
+      "pitch_down_deg": 0.0,
+      "module_px_frontal": 6.767,
+      "module_px_foreshortened": 6.767,
       "hfov_deg": 60.0,
       "vfov_deg": 46.8264,
       "dof_m": {
-        "near_m": 0.1138,
-        "far_m": 0.4275,
+        "near_m": 0.1197,
+        "far_m": 0.5261,
         "hyperfocal_mm": 308.86
+      },
+      "target_center_mm": [
+        -68.0,
+        537.0,
+        0.0
+      ],
+      "visible_y_mm": [
+        452.6,
+        621.4
+      ],
+      "visible_fork_x_mm_range": [
+        0.0,
+        670.0
+      ],
+      "shelf_clearance_mm": {
+        "nominal": 93.0,
+        "overshoot_75": 18.0
       }
     },
     "total_frames": 57,
@@ -343,7 +360,18 @@
     "frames": 100,
     "decode_rate": 0.98,
     "pose_valid_rate": 0.98,
-    "note": "与 D6 位姿引导同一标称口径（h=0.32 m、fx=457.0074、HFOV 70°、数据区 0.10 m），沿用 100 帧带真值位姿集，本次未重测"
+    "lens_mm": [
+      338.0,
+      300.0,
+      0.0
+    ],
+    "lens_height_m": 0.3,
+    "ground_cover_m": {
+      "across": 0.4201,
+      "fore_aft": 0.3151,
+      "nominal_note": "A Rev.2 标称约 0.42×0.32 m；按 h=0.30 m、HFOV 70°、4:3 精确覆盖 0.420×0.315 m（A 交接 JSON working_distance_m=0.3）"
+    },
+    "note": "A Rev.2 安装位 (338,300,0)、h=0.30 m、fx=457.0074、HFOV 70°、数据区 0.10 m；识别率沿用 D6 h=0.32 m 的 100 帧带真值位姿集（未按 h=0.30 重采样重测）"
   },
   "overall_measured_frames": 171,
   "overall_content_match_ok": 165,

@@ -631,6 +631,8 @@ class A04TaskController:
             "duration_s": round(total, 3),
             "peak_speed_mps": round(peak, 4),
             "limit_switches": dict(last["limit_switches"]),
+            "fork_stage_positions_mm": last.get("fork_stage_positions_mm"),
+            "fork_stage_limit_switches": last.get("fork_stage_limit_switches"),
             "faults": list(self.actuator.faults),
             "estop": bool(last["estop"]),
             "anti_fall_brake": bool(last["anti_fall_brake"]),
@@ -819,7 +821,8 @@ class A04TaskController:
                 "actuator": act,
             }
             if ok:
-                reason = "货叉前伸 600 mm 到位（放箱载料箱 / 取货空叉入槽）"
+                reason = (f"货叉前伸 {spec.fork_stroke_mm:.0f} mm 到位"
+                          "（放箱载料箱 / 取货空叉入槽）")
                 code = None
             elif not layer_ok:
                 reason = (f"层口码校验未通过（期望 {self.layer_code} / shelf，"
