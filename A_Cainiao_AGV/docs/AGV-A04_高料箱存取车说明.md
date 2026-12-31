@@ -1,6 +1,6 @@
 # AGV-A04 高料箱升降与前伸定位移动机器人（缩比教学版）
 
-> **历史版本提示（2026-12-31）**：本文记录的是旧300 mm单级货叉、无货架承托面的A04变体，仅作历史追溯，**不再是当前A04方案**。货架分层存取改造后的Rev.2说明见 [AGV-A04L_货架分层存取改造说明.md](AGV-A04L_货架分层存取改造说明.md)；对应的旧CAD/STEP/GIF/报告也仍是300 mm版本，不能当作Rev.2证据。
+> **历史版本提示（2026-12-31）**：本文记录的是旧300 mm单级货叉、无货架承托面的A04变体，仅作历史追溯，**不再是当前A04方案**。货架分层存取改造后的Rev.2说明见 [AGV-A04L_货架分层存取改造说明.md](AGV-A04L_货架分层存取改造说明.md)；旧300 mm方案的CAD/STEP/GIF/报告与`outputs/solidworks_tote/`输出已在清理提交中移除，本文仅保留参数与机构历史记录，不能当作Rev.2证据。
 
 > **当前能力边界（先看这一句）**：A04只验证“托台高位可达 + 货叉前伸到层口”的运动学；**没有完成放箱或取箱交接**。蓝色料箱和包裹都是`TransferFork`的固定实体，没有货架承托面、放箱下落、脱叉或取箱抬升动作。因此“存取/投递完成”均应理解为“高位前伸定位演示”，不是完整存取闭环。
 
@@ -43,7 +43,7 @@ A04目前**沿用A包的六层货架与地图基线**，不是团队当前主工
 
 - 共享仓库`agv_-project`的B/C/D文件、团队公共参数和入口未改；A04是独立变体，不直接并入当前主工程；
 - 视觉识别算法、状态机、实际货架控制器均未实现；
-- 原AGV-A03关节臂方案仍在同包中保留，不覆盖A03文件。
+- 原AGV-A03/A03-R关节臂方案已在清理提交中移除，本包现在只保留 A04-L Rev.2。
 
 *（旧版总览图 `outputs/solidworks_tote/A04_high_tote_overview.png` 已随旧 300 mm 单级叉模型清理删除；当前 Rev.2 总览见 `outputs/solidworks_tote_v2/A04L_overview.png`）*
 
@@ -156,13 +156,14 @@ python scripts/build_tote_figures.py       # 用Motion生成的高清预览出A0
 - `build_tote_motion.py`同时生成`previews/agv_tote_stowed.png`、`agv_tote_lifted.png`和带`_hi`的2600×1700高清图，`build_tote_figures.py`依赖的`_hi`不再依赖手工补拍。
 - 种子文件：`outputs/solidworks/parts_inventory.json`及A03的`PowerPack.SLDPRT`、`ComputeBoard.SLDPRT`、`LiDAR.SLDPRT`、`Accent.SLDPRT`用于复制4类复用件；本变体新建的5类零件由脚本重新生成。
 
-输出：
+输出（以下均为当时 300 mm 方案的产物，已在清理提交中随 `outputs/solidworks_tote/` 一并移除，仅作历史记录）：
 
 - `outputs/solidworks_tote/AGV_Cainiao_Tote.SLDASM`、`AGV_Cainiao_Tote.step`；
 - `outputs/solidworks_tote/parts/*.SLDPRT`（9类，其中5类本变体新建、4类复用A03）；
 - `outputs/solidworks_tote/previews/*.png`（含`_hi`）、`motion_frames/frame_000…040.png`、`AGV_Tote_Motion_Demo.gif`；
 - `outputs/solidworks_tote/motion_report.json`、`parts_inventory.json`、`assembly_inventory.json`、`mate_summary.json`；
 - `outputs/solidworks_tote/A04_high_tote_overview.png`、`A04_qr_workflow.png`。
+- 当前 Rev.2 产物目录为 `outputs/solidworks_tote_v2/`，见 [README_交付状态.md](../outputs/solidworks_tote_v2/README_交付状态.md)。
 
 ## 5. 仍未验证的事项
 

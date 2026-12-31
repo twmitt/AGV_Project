@@ -25,9 +25,17 @@ def wrap_angle_deg(angle_rad):
 
 
 def _world_to_px(x, y, grid_height, y_down=False):
+    """把格索引（整数）换算为格中心像素。"""
     row = y if y_down else grid_height - 1 - y
     return (LEFT_PX + x * CELL_PX + CELL_PX // 2,
             TOP_PX + row * CELL_PX + CELL_PX // 2)
+
+
+def _meter_to_px(x_m, y_m, res, grid_height, y_down=False):
+    """把连续米坐标换算为像素；格中心 (x+0.5)*res 恰好落在格中心像素上。"""
+    col = x_m / res
+    row = y_m / res if y_down else grid_height - y_m / res
+    return (LEFT_PX + col * CELL_PX, TOP_PX + row * CELL_PX)
 
 
 def cell_mask(inflated, x, y):
@@ -214,9 +222,11 @@ def build_summary(result, evidence):
             "frontier_peak": plan.get("frontier_peak", 0),
             "bfs_steps": plan.get("bfs_steps"),
             "optimal_match": plan.get("optimal_match"),
+            "obstacle_cells": sum(map(sum, grid)),
             "blocked_cells": sum(map(sum, inflated)),
             "raw_blocked_cells": sum(map(sum, grid)),
             "free_cells": sum(v == 0 for row in inflated for v in row),
+            "safety_band_cells": sum(map(sum, inflated)) - sum(map(sum, grid)),
         },
         "motion": {
             "track_samples": len(track),
@@ -321,7 +331,7 @@ def _draw_route_map(result, evidence, output):
     if image is None:
         return
     if len(track) > 1:
-        pts = np.array([_world_to_px(row["x_m"] / res, row["y_m"] / res, height)
+        pts = np.array([_meter_to_px(row["x_m"], row["y_m"], res, height)
                         for row in track], dtype=np.int32)
         cv2.polylines(image, [pts], False, (220, 40, 190), 2, cv2.LINE_AA)
         for p in pts[::max(1, len(pts) // 60)]:
@@ -363,7 +373,7 @@ def _draw_trajectory_image(result, evidence, summary, output):
         pts = np.array([_world_to_px(x, y, height) for x, y in path], dtype=np.int32)
         cv2.polylines(canvas, [pts], False, (210, 105, 30), 4, cv2.LINE_AA)
     if len(track) > 1:
-        pts = np.array([_world_to_px(row["x_m"] / res, row["y_m"] / res, height)
+        pts = np.array([_meter_to_px(row["x_m"], row["y_m"], res, height)
                         for row in track], dtype=np.int32)
         cv2.polylines(canvas, [pts], False, (220, 40, 190), 2, cv2.LINE_AA)
         for p in pts[::max(1, len(pts) // 80)]:

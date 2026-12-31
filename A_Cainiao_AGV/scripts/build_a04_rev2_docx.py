@@ -286,8 +286,8 @@ def build():
     heading("2.3 槽与料箱底的真实支承", 2)
     p("槽中心z=±80、槽宽34，形成两条槽：z=-97..-63和z=63..97。叉齿z=±66..94（宽28），两侧各3 mm间隙。料箱底宽184（z=-92..+92），真正压在实体上的中间条为z=-63..+63，宽126 mm。旧验收文字中的116 mm是把两槽全宽68 mm都从184 mm中扣除；它偏保守，但不符合真实接触宽度。验收可保留“≥116 mm”作为底线，同时注明真实值126 mm。", size=10)
     heading("2.4 D侧必须复核的物理占位", 2)
-    p("136（400投影）→3格定稿后D回填。官方A_Cainiao_AGV/parameters.json与主线config/a03_map_raw.json的6组shelf障碍均已同步最终3格/600占位；层板实体深500 mm，比旧2格/400投影多100 mm，按0.2 m栅格向上取整多出的100 mm是保守占位。", size=10, bold=True, color=RED)
-    p("官方/主线最终3格地图在R=2下仍为主路径52步；货架总格204（原136+新增68）。D的load_world_map_rev2实测幂等（新增0格），C/B的load_world_map直接得到3格图；但仍须只保留指定前立面60格，剔除背面/端面后重枚举并重映射30单。", size=9.5)
+    p("D 已按 Rev.2 最终地图完成回填。官方A_Cainiao_AGV/parameters.json与主线config/a03_map_raw.json的6组shelf障碍均已同步最终3格/600占位；层板实体深500 mm，比旧2格/400投影多100 mm，按0.2 m栅格向上取整多出的100 mm是保守占位。", size=10, bold=True, color=RED)
+    p("官方/主线最终3格地图在R=2下仍为主路径52步；货架总格204（原136+新增68）。D的load_world_map_rev2实测幂等（新增0格），C/B的load_world_map直接得到3格图；D 已只保留指定前立面重枚举得 60 个对接格（13/11/6/13/11/6），30 单全部落在 60 格内并完成重映射，tools/run_a04_layer_delivery.py 放箱 30/30、取放往返 60/60、零碰撞。", size=9.5)
     p("对应数据：a04_geometry_checks.json → map_sensitivity。官方parameters.json与config/a03_map_raw.json均已写入最终3格占位，R仍为2；旧400只在内存重建用于追溯。", size=9, color=MUTED)
     heading("2.5 六组货架最终方向与坐标（D回填）", 2)
     p("方向选定center_out：A1–A3前立面朝南，B1–B3前立面朝北，全部面向中央1.40 m主通道；500 mm层板向背侧延伸，A障向北扩到图像y=9..11，B障向南扩到图像y=19..21。仅指定前立面是层口对接面；W/E端面和背面不是层口，不得混入对接格。", size=9.5, bold=True, color=RED)
@@ -299,7 +299,7 @@ def build():
         ["RACK_B2", "23..33", "19..21", "x4.6..6.8；y3.6..4.2", "北 / -Y(南)", "−π/2"],
         ["RACK_B3", "41..48", "19..21", "x8.2..9.8；y3.6..4.2", "北 / -Y(南)", "−π/2"],
     ], widths=[2.1, 2.6, 2.6, 4.4, 3.1, 2.2], size=8.2)
-    p("坐标口径：图像格原点西北、y向下、闭区间；世界矩形按D的load_shelf_blocks口径 y翻转向上。A前立面在世界y=5.6 m，B前立面在y=4.2 m，两前立面间距1.40 m。A预检单前立面候选60格（13/11/6/13/11/6），最终以D在3格地图上重枚举回填为准。", size=8.8, color=MUTED)
+    p("坐标口径：图像格原点西北、y向下、闭区间；世界矩形按D的load_shelf_blocks口径 y翻转向上。A前立面在世界y=5.6 m，B前立面在y=4.2 m，两前立面间距1.40 m。A预检单前立面候选60格（13/11/6/13/11/6），D 在 3 格最终地图上重枚举结果与之一致。", size=8.8, color=MUTED)
     figure("A04L_overview.png", "图1  Rev.2 方案总览（二维方案图，不是SolidWorks截图）", 16.2)
 
     doc.add_page_break()
@@ -394,7 +394,7 @@ def build():
         ["A5", "相机安装位与支架", "保留下层/顶部；新增随二级叉载货相机和固定地面下视相机位；外廓重算", "B需标定FOV/景深/俯仰、贴码；相机外伸使车长670；码面可达性待试"],
         ["A6", "Motion重算", "已在SolidWorks实机重算L3：14s顺序、141帧、5马达；托台+430→+410→0、Fork_X+670、空叉退后Tote保持+670/+410；报告和GIF已生成", "仅L3实际求解；L1/L2/L4–L6未逐层求解；Tote脱叉为运动学重放，无第二次独立复算"],
         ["A7", "力学与结构校核", "质量预算、倾覆、Euler屈曲、货叉挠度初算及边界", "非实测；无FEA/模态/防坠制动/限位/机械互锁设计或试验"],
-        ["A8", "参数依据与文档", "parameters_tote.json、本说明、方案图、交接JSON、层位/时序CSV、旧说明加替代提示；官方A parameters与主线config/a03_map_raw的6组shelf障碍均已同步最终3格；已补SolidWorks实机证据图", "contracts.py/README/main等未改；D仍须只保留前立面60格并重映射回填"],
+        ["A8", "参数依据与文档", "parameters_tote.json、本说明、方案图、交接JSON、层位/时序CSV、旧说明加替代提示；官方A parameters与主线config/a03_map_raw的6组shelf障碍均已同步最终3格；已补SolidWorks实机证据图", "contracts.py/README/main等未改；D 已只保留前立面 60 格并完成 30 单重映射回填"],
     ], widths=[1.2, 3.0, 7.5, 5.3], size=7.9)
 
     heading("7. 给D/B/C的交接与复现", 1)
@@ -402,7 +402,7 @@ def build():
     bullet("Fork_X=670 mm（一级390+二级280），不是600；层板前立面x=500 mm，层板深500 mm，叉槽贯通全长500 mm，槽中心z=±80、槽宽34。")
     bullet("停靠容差采用±80 mm（与C/D当前0.08 m门控一致，无需收紧）。料箱全伸x=602..878、叉尖x=890；±80下余量见2.2，最小为载货相机13 mm、叉尖30 mm。")
     bullet("最终方向：A1–A3前立面朝南、B1–B3前立面朝北，均面向中央1.40 m主通道；层板向背侧加厚（A北扩y9..11、B南扩y19..21）。精确6组坐标见a04_handoff.json→shelf.rack_layout。只允许指定前立面作为层口对接面，W/E端面不计入。")
-    bullet("136（400投影）→3格定稿后D回填。官方A地图与主线raw图均已同步3格/600，D的load_world_map_rev2幂等（新增0格）；D须剔除背面/端面，只保留指定前立面60格重枚举并回填30单。原136是旧400投影全朝向数。")
+    bullet("D 已完成回填：官方A地图与主线raw图均已同步3格/600，D的load_world_map_rev2幂等（新增0格）；D 已剔除背面/端面，只保留指定前立面重枚举得 60 个对接格（13/11/6/13/11/6）并完成 30 单重映射（放箱 30/30、取放往返 60/60）。原136是旧400投影全朝向数，已作废。")
     bullet("Lift范围-200..+1340；RAISE=H+20-490、LOWER=H-490；L1落箱-190；清单A3/B5、JSON和代码已统一-200。")
     bullet("A侧交接JSON：outputs/solidworks_tote_v2/a04_handoff.json；参数源：scripts/a04_layer_design.py。")
     heading("7.2 给B/C", 2)
@@ -421,12 +421,12 @@ def build():
         par.paragraph_format.left_indent = Cm(0.5)
         r = par.add_run(command)
         set_font(r, name="Consolas", size=9.5, color=BLUE)
-    p("前两条本环境已跑过；后两条本次已在SolidWorks 2022实机运行（CAD生成、L3 Motion求解）。重跑会写入outputs/solidworks_tote_v2，先确保目录没有需要保留的Rev.2总装/运动特征。旧outputs/solidworks_tote不要与新目录混用。", size=9)
+    p("前两条本环境已跑过；后两条本次已在SolidWorks 2022实机运行（CAD生成、L3 Motion求解）。重跑会写入outputs/solidworks_tote_v2，先确保目录没有需要保留的Rev.2总装/运动特征。旧outputs/solidworks_tote已在清理提交中移除，仅docs/AGV-A04_高料箱存取车说明.md保留300 mm方案历史说明。", size=9)
 
     heading("8. 未完成与风险清单", 1)
     for i, s in enumerate([
         "本次只有L3层位在SolidWorks实际求解；L1/L2/L4–L6未逐层求解，也未做第二次独立复算。",
-        "官方A地图已同步3格/600；D仍须只保留指定前立面60格、剔除背面/端面并重映射30单。若继续使用旧400投影或全朝向144格，Rev.2联调不算通过。",
+        "官方A地图已同步3格/600；D 已只保留指定前立面 60 格重枚举并完成 30 单重映射（放箱 30/30、取放往返 60/60）。若后续回退到旧400投影或全朝向144格，则 Rev.2 联调视为回归。",
         "两级叉的导轨/滑块真实支承、滑套内孔、销轴、螺栓、限位、拖链和线缆未建模；Motion用实心圆柱滑套作运动学简化，未做真实CAD干涉/FEA，不能当作可制造结构。",
         "质量/重心是预算；无FEA、模态、防坠、制动、限位开关可靠性、疲劳和样机试验。",
         "相机坐标已给，但FOV/景深/俯仰/识别率、载货相机贴码面可达性、地面相机视场和车头遮挡需B实测。",

@@ -169,6 +169,20 @@ def _draw_map(draw, box, result, grid, inflated, params, start, goal):
           11, _SUB)
 
 
+def _tick_labels(values, fallback_fmt="{:.2f}"):
+    """等分刻度用最少小数位显示：0.075 不再被写成 0.07。"""
+    for d in (0, 1, 2, 3):
+        if all(abs(v - round(v, d)) < 1e-6 for v in values):
+            out = []
+            for v in values:
+                s = f"{v:.{d}f}"
+                if "." in s:
+                    s = s.rstrip("0").rstrip(".")
+                out.append("0" if s in ("", "-0") else s)
+            return out
+    return [fallback_fmt.format(v) for v in values]
+
+
 def _draw_series_panel(draw, box, title, subtitle, ts, series,
                        y_min, y_max, tol=None, inner=None, y_fmt="{:.2f}", unit="",
                        tol_label="任务书容差", inner_label="内部控制线", tol_neg=None):
@@ -180,8 +194,11 @@ def _draw_series_panel(draw, box, title, subtitle, ts, series,
     for (_, color, _), label in zip([s for s in series if s[2]], legend):
         _text(draw, (lx, y + 15), label, 11, color, True)
         lx += draw.textlength(label, font=_font(11, True)) + 14
-    if subtitle and total_w < w * 0.45:
-        _text(draw, (x + 16, y + 46), subtitle, 10, _SUB)
+    if subtitle:
+        # 副标题跟在标题右侧的标题行内（分隔线上方），不再压住绘图区顶部的刻度与曲线
+        sx = x + draw.textlength(title, font=_font(17, True)) + 12
+        if sx + draw.textlength(subtitle, font=_font(10)) < x + w - 16 - total_w - 12:
+            _text(draw, (sx, y - 33), subtitle, 10, _SUB)
 
     pad_l, pad_r, pad_t, pad_b = 56, 16, 14, 26
     ax, ay, aw, ah = x + pad_l, y + pad_t, w - pad_l - pad_r, h - pad_t - pad_b
@@ -192,11 +209,12 @@ def _draw_series_panel(draw, box, title, subtitle, ts, series,
         return (ax + (t / max(t_max, 1e-6)) * aw,
                 ay + ah - ((v - y_min) / max(y_max - y_min, 1e-6)) * ah)
 
-    for k in range(5):
-        val = y_min + (y_max - y_min) * k / 4
+    tick_vals = [y_min + (y_max - y_min) * k / 4 for k in range(5)]
+    tick_txt = _tick_labels(tick_vals, y_fmt)
+    for val, lab in zip(tick_vals, tick_txt):
         _, py = px(0, val)
         draw.line([(ax, py), (ax + aw, py)], fill=_GRID, width=1)
-        _text(draw, (ax - 7, py), y_fmt.format(val), 11, _SUB, anchor="rm")
+        _text(draw, (ax - 7, py), lab, 11, _SUB, anchor="rm")
     for k in range(5):
         t = t_max * k / 4
         tx, _ = px(t, y_min)
@@ -262,8 +280,11 @@ def _draw_state_timeline(draw, box, logs, t_max):
         lx += 150
         if lx > x + w - 160:
             lx, ly = ax, ly + 22
+    zero_states = [st for st, (_, dur) in counts.items() if dur <= 1e-9]
+    note = (f"  |  {len(zero_states)} 个状态为单步内瞬时切换（记 0.00s，见色条右端细条）"
+            if len(zero_states) >= 3 else "")
     _text(draw, (ax, y + h - 20),
-          f"总仿真时长 {total:.2f}s  |  日志条目 {len(logs)}  |  终态 {logs[-1]['next']}", 11, _SUB)
+          f"总仿真时长 {total:.2f}s  |  日志条目 {len(logs)}  |  终态 {logs[-1]['next']}{note}", 11, _SUB)
 
 
 def render_dashboard(result, out_png, grid=None, inflated=None, params=None,
@@ -459,7 +480,7 @@ def render_a04_result(result, out_png, grid=None, inflated=None, params=None,
           and h_err <= 5.0 and bool(exec_audit.get("all_gates_pass"))
           and bool(stow.get("ok")) and bool(lidar.get("lidar_clear")))
 
-    W, H = 1800, 1440
+    W, H = 1800, 1500
     img = Image.new("RGB", (W, H), _BG)
     draw = ImageDraw.Draw(img)
     draw.rectangle([0, 0, W, 88], fill=(30, 58, 95))
@@ -510,7 +531,7 @@ def render_a04_result(result, out_png, grid=None, inflated=None, params=None,
     _draw_lidar_sector(draw, (936, 806, 844, 390), lidar)
 
     # 七相位交接门控条 + 状态机流转 + 如实边界
-    px, py, pw, ph = _panel(draw, (20, 1216, 1760, 196),
+    px, py, pw, ph = _panel(draw, (20, 1216, 1760, 250),
                             "⑥ A04 放箱/取箱交接门控核对与如实边界",
                             "任一相位拒绝立即 SAFE_STOP · 输出原因码 · 软件门控不等于安全认证")
     names = ["RAISE", "IDENTIFY", "ALIGN", "FORK", "LOWER", "RETRACT", "RESET"]
@@ -545,7 +566,7 @@ def render_a04_result(result, out_png, grid=None, inflated=None, params=None,
           10, _SUB)
     _text(draw, (px + 4, py + 146),
           "边界：C 侧按清单与 A Rev.2 参数实现交接时序与解析门控；质量/质心、门架屈曲、货叉挠度、防坠制动与整机倾覆校核尚未落地；"
-          "相机无 FOV/实测标定；D 侧 Rev.2 30 单待重跑。",
+          "相机无 FOV/实测标定；D 侧已按 Rev.2 复核 60 个对接格、放箱 30/30、取放往返 60/60（软件门控，非实物取放验证）。",
           10, _SUB)
     _text(draw, (px + 4, py + 168),
           "依据：A04货架分层存取_分工改动清单.docx §0.3/§0.4/C1–C5 + A_Cainiao_AGV/parameters_tote.json；"

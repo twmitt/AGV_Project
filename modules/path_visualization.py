@@ -50,11 +50,13 @@ def save_path_image(grid, path, start, goal, output, *, inflated=None, resolutio
         cv2.putText(canvas, str(y), (left - 27, center((0, y))[1] + 5),
                     font, 0.4, (70, 80, 95), 1, cv2.LINE_AA)
     legend_y = top + height * cell + 48
-    for x, color, label in ((left, (70, 160, 45), "Start"),
-                            (left + 110, (55, 65, 220), "Goal"),
-                            (left + 210, (210, 105, 30), "Path"),
-                            (left + 310, (65, 72, 84), "Obstacle"),
-                            (left + 440, (152, 205, 255), "Inflated")):
+    legend = [(left, (70, 160, 45), "Start"),
+              (left + 110, (55, 65, 220), "Goal"),
+              (left + 210, (210, 105, 30), "Path"),
+              (left + 310, (65, 72, 84), "Obstacle")]
+    if inflated is not None:
+        legend.append((left + 440, (152, 205, 255), "Inflated"))
+    for x, color, label in legend:
         cv2.circle(canvas, (x + 7, legend_y), 6, color, -1, cv2.LINE_AA)
         cv2.putText(canvas, label, (x + 18, legend_y + 5), font, 0.43,
                     (60, 70, 85), 1, cv2.LINE_AA)
