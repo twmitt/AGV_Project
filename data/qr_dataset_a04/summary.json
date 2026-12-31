@@ -1,0 +1,351 @@
+{
+  "basis": "A04货架分层存取_分工改动清单.docx B1/B2；data/b_sensor_spec.json:a04",
+  "generator": "tools/generate_b_a04_dataset.py",
+  "seed": 42,
+  "note": "识别率为本仿真投影 + D2 扰动模型经 OpenCV QRCodeDetector 的实测，不是实物相机实测；相机内参为设计标称基线",
+  "layer_camera": {
+    "camera": "lower_layer_camera",
+    "camera_id": "A04LowerLayerCamera",
+    "resolution_px": [
+      640,
+      480
+    ],
+    "geometry": {
+      "lift_scan_formula": "H - 470",
+      "horizontal_mm": 270.0,
+      "vertical_offset_mm": 16.0,
+      "slant_distance_mm": 270.474,
+      "pitch_down_deg": 3.3913,
+      "module_px_at_scan": 5.855,
+      "hfov_deg": 60.0,
+      "vfov_deg": 46.8264,
+      "dof_m": {
+        "near_m": 0.1442,
+        "far_m": 2.1644,
+        "hyperfocal_mm": 308.86
+      },
+      "working_distance_m": [
+        0.15,
+        0.5
+      ]
+    },
+    "total_frames": 114,
+    "decode_ok": 108,
+    "decode_rate": 0.9474,
+    "content_match_ok": 108,
+    "content_match_rate": 0.9474,
+    "verify_fork_ok": 108,
+    "verify_fork_rate": 0.9474,
+    "by_layer": {
+      "L1": {
+        "payload": "RACK-A1-L1",
+        "frames": 19,
+        "decode_ok": 18,
+        "content_match": 18,
+        "verify_ok": 18,
+        "decode_rate": 0.9474,
+        "content_match_rate": 0.9474,
+        "verify_rate": 0.9474,
+        "gate": {
+          "max_failures": 3,
+          "final_failures": 1,
+          "safe_stop_triggered": false
+        }
+      },
+      "L2": {
+        "payload": "RACK-A2-L2",
+        "frames": 19,
+        "decode_ok": 18,
+        "content_match": 18,
+        "verify_ok": 18,
+        "decode_rate": 0.9474,
+        "content_match_rate": 0.9474,
+        "verify_rate": 0.9474,
+        "gate": {
+          "max_failures": 3,
+          "final_failures": 1,
+          "safe_stop_triggered": false
+        }
+      },
+      "L3": {
+        "payload": "RACK-A3-L3",
+        "frames": 19,
+        "decode_ok": 18,
+        "content_match": 18,
+        "verify_ok": 18,
+        "decode_rate": 0.9474,
+        "content_match_rate": 0.9474,
+        "verify_rate": 0.9474,
+        "gate": {
+          "max_failures": 3,
+          "final_failures": 1,
+          "safe_stop_triggered": false
+        }
+      },
+      "L4": {
+        "payload": "RACK-B1-L4",
+        "frames": 19,
+        "decode_ok": 18,
+        "content_match": 18,
+        "verify_ok": 18,
+        "decode_rate": 0.9474,
+        "content_match_rate": 0.9474,
+        "verify_rate": 0.9474,
+        "gate": {
+          "max_failures": 3,
+          "final_failures": 1,
+          "safe_stop_triggered": false
+        }
+      },
+      "L5": {
+        "payload": "RACK-B2-L5",
+        "frames": 19,
+        "decode_ok": 18,
+        "content_match": 18,
+        "verify_ok": 18,
+        "decode_rate": 0.9474,
+        "content_match_rate": 0.9474,
+        "verify_rate": 0.9474,
+        "gate": {
+          "max_failures": 3,
+          "final_failures": 1,
+          "safe_stop_triggered": false
+        }
+      },
+      "L6": {
+        "payload": "RACK-B3-L6",
+        "frames": 19,
+        "decode_ok": 18,
+        "content_match": 18,
+        "verify_ok": 18,
+        "decode_rate": 0.9474,
+        "content_match_rate": 0.9474,
+        "verify_rate": 0.9474,
+        "gate": {
+          "max_failures": 3,
+          "final_failures": 1,
+          "safe_stop_triggered": false
+        }
+      }
+    },
+    "by_disturbance": {
+      "clean": {
+        "frames": 6,
+        "decode_ok": 6,
+        "content_match": 6,
+        "verify_ok": 6,
+        "decode_rate": 1.0,
+        "content_match_rate": 1.0,
+        "verify_rate": 1.0
+      },
+      "brightness": {
+        "frames": 30,
+        "decode_ok": 30,
+        "content_match": 30,
+        "verify_ok": 30,
+        "decode_rate": 1.0,
+        "content_match_rate": 1.0,
+        "verify_rate": 1.0
+      },
+      "rotation": {
+        "frames": 42,
+        "decode_ok": 42,
+        "content_match": 42,
+        "verify_ok": 42,
+        "decode_rate": 1.0,
+        "content_match_rate": 1.0,
+        "verify_rate": 1.0
+      },
+      "blur": {
+        "frames": 18,
+        "decode_ok": 18,
+        "content_match": 18,
+        "verify_ok": 18,
+        "decode_rate": 1.0,
+        "content_match_rate": 1.0,
+        "verify_rate": 1.0
+      },
+      "occlusion": {
+        "frames": 18,
+        "decode_ok": 12,
+        "content_match": 12,
+        "verify_ok": 12,
+        "decode_rate": 0.6667,
+        "content_match_rate": 0.6667,
+        "verify_rate": 0.6667
+      }
+    },
+    "failed_frames": [
+      {
+        "file": "frame_018_layer_L1_occlusion_16.png",
+        "layer": "L1",
+        "payload": "RACK-A1-L1",
+        "disturbance": "occlusion",
+        "value": 16,
+        "reason": "decode_failed"
+      },
+      {
+        "file": "frame_037_layer_L2_occlusion_16.png",
+        "layer": "L2",
+        "payload": "RACK-A2-L2",
+        "disturbance": "occlusion",
+        "value": 16,
+        "reason": "decode_failed"
+      },
+      {
+        "file": "frame_056_layer_L3_occlusion_16.png",
+        "layer": "L3",
+        "payload": "RACK-A3-L3",
+        "disturbance": "occlusion",
+        "value": 16,
+        "reason": "decode_failed"
+      },
+      {
+        "file": "frame_075_layer_L4_occlusion_16.png",
+        "layer": "L4",
+        "payload": "RACK-B1-L4",
+        "disturbance": "occlusion",
+        "value": 16,
+        "reason": "decode_failed"
+      },
+      {
+        "file": "frame_094_layer_L5_occlusion_16.png",
+        "layer": "L5",
+        "payload": "RACK-B2-L5",
+        "disturbance": "occlusion",
+        "value": 16,
+        "reason": "decode_failed"
+      },
+      {
+        "file": "frame_113_layer_L6_occlusion_16.png",
+        "layer": "L6",
+        "payload": "RACK-B3-L6",
+        "disturbance": "occlusion",
+        "value": 16,
+        "reason": "decode_failed"
+      }
+    ]
+  },
+  "cargo_camera": {
+    "camera": "inward_cargo_camera",
+    "camera_id": "A04InwardCargoCamera",
+    "resolution_px": [
+      640,
+      480
+    ],
+    "geometry": {
+      "lens_mm": [
+        300.0,
+        600.0,
+        130.0
+      ],
+      "distance_mm": 179.725,
+      "yaw_inward_deg": 46.353,
+      "pitch_down_deg": 1.594,
+      "module_px_frontal": 7.343,
+      "module_px_foreshortened": 5.068,
+      "hfov_deg": 60.0,
+      "vfov_deg": 46.8264,
+      "dof_m": {
+        "near_m": 0.1138,
+        "far_m": 0.4275,
+        "hyperfocal_mm": 308.86
+      }
+    },
+    "total_frames": 57,
+    "decode_ok": 57,
+    "decode_rate": 1.0,
+    "content_match_ok": 57,
+    "content_match_rate": 1.0,
+    "verify_ok": 57,
+    "verify_rate": 1.0,
+    "by_payload": {
+      "AGV-BIN-001": {
+        "frames": 19,
+        "decode_ok": 19,
+        "content_match": 19,
+        "verify_ok": 19,
+        "decode_rate": 1.0,
+        "content_match_rate": 1.0,
+        "verify_rate": 1.0
+      },
+      "AGV-BIN-002": {
+        "frames": 19,
+        "decode_ok": 19,
+        "content_match": 19,
+        "verify_ok": 19,
+        "decode_rate": 1.0,
+        "content_match_rate": 1.0,
+        "verify_rate": 1.0
+      },
+      "AGV-BIN-003": {
+        "frames": 19,
+        "decode_ok": 19,
+        "content_match": 19,
+        "verify_ok": 19,
+        "decode_rate": 1.0,
+        "content_match_rate": 1.0,
+        "verify_rate": 1.0
+      }
+    },
+    "by_disturbance": {
+      "clean": {
+        "frames": 3,
+        "decode_ok": 3,
+        "content_match": 3,
+        "verify_ok": 3,
+        "decode_rate": 1.0,
+        "content_match_rate": 1.0,
+        "verify_rate": 1.0
+      },
+      "brightness": {
+        "frames": 15,
+        "decode_ok": 15,
+        "content_match": 15,
+        "verify_ok": 15,
+        "decode_rate": 1.0,
+        "content_match_rate": 1.0,
+        "verify_rate": 1.0
+      },
+      "rotation": {
+        "frames": 21,
+        "decode_ok": 21,
+        "content_match": 21,
+        "verify_ok": 21,
+        "decode_rate": 1.0,
+        "content_match_rate": 1.0,
+        "verify_rate": 1.0
+      },
+      "blur": {
+        "frames": 9,
+        "decode_ok": 9,
+        "content_match": 9,
+        "verify_ok": 9,
+        "decode_rate": 1.0,
+        "content_match_rate": 1.0,
+        "verify_rate": 1.0
+      },
+      "occlusion": {
+        "frames": 9,
+        "decode_ok": 9,
+        "content_match": 9,
+        "verify_ok": 9,
+        "decode_rate": 1.0,
+        "content_match_rate": 1.0,
+        "verify_rate": 1.0
+      }
+    },
+    "failed_frames": []
+  },
+  "down_camera": {
+    "camera": "front_down_camera",
+    "source_dataset": "data/qr_dataset_pose",
+    "frames": 100,
+    "decode_rate": 0.98,
+    "pose_valid_rate": 0.98,
+    "note": "与 D6 位姿引导同一标称口径（h=0.32 m、fx=457.0074、HFOV 70°、数据区 0.10 m），沿用 100 帧带真值位姿集，本次未重测"
+  },
+  "overall_measured_frames": 171,
+  "overall_content_match_ok": 165,
+  "overall_content_match_rate": 0.9649
+}
