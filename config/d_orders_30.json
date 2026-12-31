@@ -1,5 +1,5 @@
 {
-  "description": "30 个教学假设订单，仅用于多订单回归测试。正式货物与目的地对应表待组长与 A 确认；随机的是测试订单，不代表真实货物目的地。到站目标码按 B 的 D6 规范统一为货物码 AGV-BIN-（cargo）；height_m 的六层层高 0.30~1.80 m 依据 A_Cainiao_AGV/parameters.json 的 shelf_system.layer_levels_m，A03/A03-R 运动学可达 >=1.80 m；无真实单据与货物，仅作仿真测试。",
+  "description": "30 个教学假设订单，仅用于多订单回归测试。正式货物与目的地对应表待组长与 A 确认；随机的是测试订单，不代表真实货物目的地。到站目标码按 B 的 D6 规范统一为货物码 AGV-BIN-（cargo）；height_m 的六层层高 0.30~1.80 m 依据 A_Cainiao_AGV/parameters.json 的 shelf_system.layer_levels_m，A03/A03-R 运动学可达 >=1.80 m；无真实单据与货物，仅作仿真测试。；已按 A04 分层对接口径重映射至 6 组货架合规对接格（面距 500 mm、车头正对货架面），新增 shelf_id / shelf_cell / layer / lift_mm / fork_x_mm 字段，a04_shelf_access 启用软件门控。",
   "scope": "simulation_only",
   "seed": 20261229,
   "source_map": "config/a03_map_raw.json（50x40 格，0.20 m/格）",
@@ -25,273 +25,583 @@
   "orders": {
     "AGV-BIN-001": {
       "goal_cell": [
-        41,
-        35
+        14,
+        23
       ],
       "target_qr": "AGV-BIN-001",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 0.3
+      "goal_theta_rad": 1.5707963267948966,
+      "height_m": 0.3,
+      "shelf_id": "RACK_B1",
+      "shelf_cell": [
+        14,
+        20
+      ],
+      "dock_face_m": 0.5,
+      "layer": 1,
+      "layer_height_m": 0.3,
+      "lift_mm": -170.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-002": {
       "goal_cell": [
-        37,
-        18
+        20,
+        20
       ],
       "target_qr": "AGV-BIN-002",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 1.2
+      "goal_theta_rad": 0.0,
+      "height_m": 1.2,
+      "shelf_id": "RACK_B2",
+      "shelf_cell": [
+        23,
+        20
+      ],
+      "dock_face_m": 0.5,
+      "layer": 4,
+      "layer_height_m": 1.2,
+      "lift_mm": 730.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-003": {
       "goal_cell": [
-        7,
-        24
+        15,
+        14
       ],
       "target_qr": "AGV-BIN-003",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 0.6
+      "goal_theta_rad": 1.5707963267948966,
+      "height_m": 0.6,
+      "shelf_id": "RACK_A1",
+      "shelf_cell": [
+        15,
+        11
+      ],
+      "dock_face_m": 0.5,
+      "layer": 2,
+      "layer_height_m": 0.6,
+      "lift_mm": 130.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-004": {
       "goal_cell": [
-        15,
-        34
+        38,
+        20
       ],
       "target_qr": "AGV-BIN-004",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 0.6
+      "goal_theta_rad": 0.0,
+      "height_m": 0.6,
+      "shelf_id": "RACK_B3",
+      "shelf_cell": [
+        41,
+        20
+      ],
+      "dock_face_m": 0.5,
+      "layer": 2,
+      "layer_height_m": 0.6,
+      "lift_mm": 130.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-005": {
       "goal_cell": [
-        21,
-        30
+        20,
+        11
       ],
       "target_qr": "AGV-BIN-005",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 0.6
+      "goal_theta_rad": 0.0,
+      "height_m": 0.6,
+      "shelf_id": "RACK_A2",
+      "shelf_cell": [
+        23,
+        11
+      ],
+      "dock_face_m": 0.5,
+      "layer": 2,
+      "layer_height_m": 0.6,
+      "lift_mm": 130.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-006": {
       "goal_cell": [
-        39,
-        16
+        38,
+        11
       ],
       "target_qr": "AGV-BIN-006",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 1.8
+      "goal_theta_rad": 0.0,
+      "height_m": 1.8,
+      "shelf_id": "RACK_A3",
+      "shelf_cell": [
+        41,
+        11
+      ],
+      "dock_face_m": 0.5,
+      "layer": 6,
+      "layer_height_m": 1.8,
+      "lift_mm": 1330.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-007": {
       "goal_cell": [
-        20,
-        8
+        13,
+        23
       ],
       "target_qr": "AGV-BIN-007",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 1.2
+      "goal_theta_rad": 1.5707963267948966,
+      "height_m": 1.2,
+      "shelf_id": "RACK_B1",
+      "shelf_cell": [
+        13,
+        20
+      ],
+      "dock_face_m": 0.5,
+      "layer": 4,
+      "layer_height_m": 1.2,
+      "lift_mm": 730.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-008": {
       "goal_cell": [
-        42,
-        15
+        23,
+        23
       ],
       "target_qr": "AGV-BIN-008",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 0.6
+      "goal_theta_rad": 1.5707963267948966,
+      "height_m": 0.6,
+      "shelf_id": "RACK_B2",
+      "shelf_cell": [
+        23,
+        20
+      ],
+      "dock_face_m": 0.5,
+      "layer": 2,
+      "layer_height_m": 0.6,
+      "lift_mm": 130.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-009": {
       "goal_cell": [
-        35,
-        6
+        18,
+        11
       ],
       "target_qr": "AGV-BIN-009",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 0.9
+      "goal_theta_rad": 3.141592653589793,
+      "height_m": 0.9,
+      "shelf_id": "RACK_A1",
+      "shelf_cell": [
+        15,
+        11
+      ],
+      "dock_face_m": 0.5,
+      "layer": 3,
+      "layer_height_m": 0.9,
+      "lift_mm": 430.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-010": {
       "goal_cell": [
-        8,
-        28
+        41,
+        23
       ],
       "target_qr": "AGV-BIN-010",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 1.5
+      "goal_theta_rad": 1.5707963267948966,
+      "height_m": 1.5,
+      "shelf_id": "RACK_B3",
+      "shelf_cell": [
+        41,
+        20
+      ],
+      "dock_face_m": 0.5,
+      "layer": 5,
+      "layer_height_m": 1.5,
+      "lift_mm": 1030.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-011": {
       "goal_cell": [
-        20,
-        33
+        23,
+        14
       ],
       "target_qr": "AGV-BIN-011",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 0.3
+      "goal_theta_rad": 1.5707963267948966,
+      "height_m": 0.3,
+      "shelf_id": "RACK_A2",
+      "shelf_cell": [
+        23,
+        11
+      ],
+      "dock_face_m": 0.5,
+      "layer": 1,
+      "layer_height_m": 0.3,
+      "lift_mm": -170.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-012": {
       "goal_cell": [
-        11,
+        41,
         14
       ],
       "target_qr": "AGV-BIN-012",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 0.6
+      "goal_theta_rad": 1.5707963267948966,
+      "height_m": 0.6,
+      "shelf_id": "RACK_A3",
+      "shelf_cell": [
+        41,
+        11
+      ],
+      "dock_face_m": 0.5,
+      "layer": 2,
+      "layer_height_m": 0.6,
+      "lift_mm": 130.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-013": {
       "goal_cell": [
-        20,
-        21
+        15,
+        23
       ],
       "target_qr": "AGV-BIN-013",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 1.8
+      "goal_theta_rad": 1.5707963267948966,
+      "height_m": 1.8,
+      "shelf_id": "RACK_B1",
+      "shelf_cell": [
+        15,
+        20
+      ],
+      "dock_face_m": 0.5,
+      "layer": 6,
+      "layer_height_m": 1.8,
+      "lift_mm": 1330.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-014": {
       "goal_cell": [
-        6,
-        14
+        20,
+        19
       ],
       "target_qr": "AGV-BIN-014",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 1.8
+      "goal_theta_rad": 0.0,
+      "height_m": 1.8,
+      "shelf_id": "RACK_B2",
+      "shelf_cell": [
+        23,
+        19
+      ],
+      "dock_face_m": 0.5,
+      "layer": 6,
+      "layer_height_m": 1.8,
+      "lift_mm": 1330.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-015": {
       "goal_cell": [
-        30,
-        26
+        14,
+        14
       ],
       "target_qr": "AGV-BIN-015",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 1.5
+      "goal_theta_rad": 1.5707963267948966,
+      "height_m": 1.5,
+      "shelf_id": "RACK_A1",
+      "shelf_cell": [
+        14,
+        11
+      ],
+      "dock_face_m": 0.5,
+      "layer": 5,
+      "layer_height_m": 1.5,
+      "lift_mm": 1030.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-016": {
       "goal_cell": [
-        37,
-        27
+        38,
+        19
       ],
       "target_qr": "AGV-BIN-016",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 1.5
+      "goal_theta_rad": 0.0,
+      "height_m": 1.5,
+      "shelf_id": "RACK_B3",
+      "shelf_cell": [
+        41,
+        19
+      ],
+      "dock_face_m": 0.5,
+      "layer": 5,
+      "layer_height_m": 1.5,
+      "lift_mm": 1030.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-017": {
       "goal_cell": [
-        26,
-        16
+        20,
+        10
       ],
       "target_qr": "AGV-BIN-017",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 0.9
+      "goal_theta_rad": 0.0,
+      "height_m": 0.9,
+      "shelf_id": "RACK_A2",
+      "shelf_cell": [
+        23,
+        10
+      ],
+      "dock_face_m": 0.5,
+      "layer": 3,
+      "layer_height_m": 0.9,
+      "lift_mm": 430.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-018": {
       "goal_cell": [
-        18,
-        23
+        38,
+        10
       ],
       "target_qr": "AGV-BIN-018",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 0.9
+      "goal_theta_rad": 0.0,
+      "height_m": 0.9,
+      "shelf_id": "RACK_A3",
+      "shelf_cell": [
+        41,
+        10
+      ],
+      "dock_face_m": 0.5,
+      "layer": 3,
+      "layer_height_m": 0.9,
+      "lift_mm": 430.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-019": {
       "goal_cell": [
-        43,
-        5
+        12,
+        23
       ],
       "target_qr": "AGV-BIN-019",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 0.6
+      "goal_theta_rad": 1.5707963267948966,
+      "height_m": 0.6,
+      "shelf_id": "RACK_B1",
+      "shelf_cell": [
+        12,
+        20
+      ],
+      "dock_face_m": 0.5,
+      "layer": 2,
+      "layer_height_m": 0.6,
+      "lift_mm": 130.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-020": {
       "goal_cell": [
-        36,
-        6
+        24,
+        23
       ],
       "target_qr": "AGV-BIN-020",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 0.9
+      "goal_theta_rad": 1.5707963267948966,
+      "height_m": 0.9,
+      "shelf_id": "RACK_B2",
+      "shelf_cell": [
+        24,
+        20
+      ],
+      "dock_face_m": 0.5,
+      "layer": 3,
+      "layer_height_m": 0.9,
+      "lift_mm": 430.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-021": {
       "goal_cell": [
-        24,
-        3
+        18,
+        10
       ],
       "target_qr": "AGV-BIN-021",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 1.8
+      "goal_theta_rad": 3.141592653589793,
+      "height_m": 1.8,
+      "shelf_id": "RACK_A1",
+      "shelf_cell": [
+        15,
+        10
+      ],
+      "dock_face_m": 0.5,
+      "layer": 6,
+      "layer_height_m": 1.8,
+      "lift_mm": 1330.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-022": {
       "goal_cell": [
-        20,
-        14
+        42,
+        23
       ],
       "target_qr": "AGV-BIN-022",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 1.2
+      "goal_theta_rad": 1.5707963267948966,
+      "height_m": 1.2,
+      "shelf_id": "RACK_B3",
+      "shelf_cell": [
+        42,
+        20
+      ],
+      "dock_face_m": 0.5,
+      "layer": 4,
+      "layer_height_m": 1.2,
+      "lift_mm": 730.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-023": {
       "goal_cell": [
         24,
-        6
+        14
       ],
       "target_qr": "AGV-BIN-023",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 1.5
+      "goal_theta_rad": 1.5707963267948966,
+      "height_m": 1.5,
+      "shelf_id": "RACK_A2",
+      "shelf_cell": [
+        24,
+        11
+      ],
+      "dock_face_m": 0.5,
+      "layer": 5,
+      "layer_height_m": 1.5,
+      "lift_mm": 1030.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-024": {
       "goal_cell": [
-        18,
-        18
+        42,
+        14
       ],
       "target_qr": "AGV-BIN-024",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 0.3
+      "goal_theta_rad": 1.5707963267948966,
+      "height_m": 0.3,
+      "shelf_id": "RACK_A3",
+      "shelf_cell": [
+        42,
+        11
+      ],
+      "dock_face_m": 0.5,
+      "layer": 1,
+      "layer_height_m": 0.3,
+      "lift_mm": -170.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-025": {
       "goal_cell": [
-        44,
-        15
+        11,
+        23
       ],
       "target_qr": "AGV-BIN-025",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 1.2
+      "goal_theta_rad": 1.5707963267948966,
+      "height_m": 1.2,
+      "shelf_id": "RACK_B1",
+      "shelf_cell": [
+        11,
+        20
+      ],
+      "dock_face_m": 0.5,
+      "layer": 4,
+      "layer_height_m": 1.2,
+      "lift_mm": 730.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-026": {
       "goal_cell": [
-        36,
-        16
+        25,
+        23
       ],
       "target_qr": "AGV-BIN-026",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 1.2
+      "goal_theta_rad": 1.5707963267948966,
+      "height_m": 1.2,
+      "shelf_id": "RACK_B2",
+      "shelf_cell": [
+        25,
+        20
+      ],
+      "dock_face_m": 0.5,
+      "layer": 4,
+      "layer_height_m": 1.2,
+      "lift_mm": 730.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-027": {
       "goal_cell": [
-        31,
-        28
+        13,
+        14
       ],
       "target_qr": "AGV-BIN-027",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 0.3
+      "goal_theta_rad": 1.5707963267948966,
+      "height_m": 0.3,
+      "shelf_id": "RACK_A1",
+      "shelf_cell": [
+        13,
+        11
+      ],
+      "dock_face_m": 0.5,
+      "layer": 1,
+      "layer_height_m": 0.3,
+      "lift_mm": -170.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-028": {
       "goal_cell": [
-        27,
-        32
+        43,
+        23
       ],
       "target_qr": "AGV-BIN-028",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 0.9
+      "goal_theta_rad": 1.5707963267948966,
+      "height_m": 0.9,
+      "shelf_id": "RACK_B3",
+      "shelf_cell": [
+        43,
+        20
+      ],
+      "dock_face_m": 0.5,
+      "layer": 3,
+      "layer_height_m": 0.9,
+      "lift_mm": 430.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-029": {
       "goal_cell": [
-        23,
-        26
+        25,
+        14
       ],
       "target_qr": "AGV-BIN-029",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 1.5
+      "goal_theta_rad": 1.5707963267948966,
+      "height_m": 1.5,
+      "shelf_id": "RACK_A2",
+      "shelf_cell": [
+        25,
+        11
+      ],
+      "dock_face_m": 0.5,
+      "layer": 5,
+      "layer_height_m": 1.5,
+      "lift_mm": 1030.0,
+      "fork_x_mm": 600.0
     },
     "AGV-BIN-030": {
       "goal_cell": [
-        7,
-        25
+        43,
+        14
       ],
       "target_qr": "AGV-BIN-030",
-      "goal_theta_rad": -1.5707963267948966,
-      "height_m": 1.2
+      "goal_theta_rad": 1.5707963267948966,
+      "height_m": 1.2,
+      "shelf_id": "RACK_A3",
+      "shelf_cell": [
+        43,
+        11
+      ],
+      "dock_face_m": 0.5,
+      "layer": 4,
+      "layer_height_m": 1.2,
+      "lift_mm": 730.0,
+      "fork_x_mm": 600.0
     }
+  },
+  "a04_shelf_access": {
+    "enabled": true,
+    "spec_source": "docs/A04货架分层存取_分工改动清单.md（软件门控口径，A04 三维机构待 A 确认）",
+    "dock_face_m": 0.5,
+    "fork_x_mm": 600.0,
+    "lift_range_mm": [
+      -200.0,
+      1340.0
+    ]
   }
 }

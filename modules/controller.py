@@ -103,15 +103,15 @@ def _speed(dist: float, alpha: float, max_v: float) -> float:
 
 
 if __name__ == "__main__":
-    """在 PyCharm 中直接运行本文件：A03-R2 官方地图 + 冻结 track_step 跟踪自检。"""
+    """在 PyCharm 中直接运行本文件：A04 官方地图 + 冻结 track_step 跟踪自检。"""
     from modules.astar import astar_plan
     from modules.actuator import limit_velocity
-    from modules.controller_a03_r2 import A03R2_SPEC, r2_params
+    from modules.controller_a04 import A04_SPEC, a04_params
     from modules.d_a03_planning import GOAL, START, load_world_map
     from modules.map_model import map_inflate
 
-    spec = A03R2_SPEC
-    params = r2_params(spec)
+    spec = A04_SPEC
+    params = a04_params(spec)
     res, dt = params["resolution_m"], params["dt_s"]
     max_v = params["max_linear_speed_mps"]
     max_omega = params["max_angular_speed_radps"]
@@ -121,7 +121,7 @@ if __name__ == "__main__":
     pose = cell_to_pose(START, res)
     idx, elapsed, collisions = 0, 0.0, 0
     while elapsed < 180.0:
-        r = track_step(pose, path, idx, res, dt, max_v, max_omega, spec.goal_theta_rad)
+        r = track_step(pose, path, idx, res, dt, max_v, max_omega, 0.0)
         idx = r.waypoint_index
         cmd = limit_velocity(r.velocity, max_v, max_omega)
         if r.arrived:
@@ -136,9 +136,9 @@ if __name__ == "__main__":
             break
     goal_pose = cell_to_pose(GOAL, res)
     pos_err = math.hypot(pose.x_m - goal_pose.x_m, pose.y_m - goal_pose.y_m)
-    heading_err = math.degrees(abs(_wrap_angle(pose.theta_rad - spec.goal_theta_rad)))
+    heading_err = math.degrees(abs(_wrap_angle(pose.theta_rad)))
     ok = r.arrived and collisions == 0 and pos_err <= 0.10 and heading_err <= 5.0
-    print(f"AGV-A03-R2 跟踪自检：到达={r.arrived} 耗时={elapsed:.2f}s 碰撞={collisions} "
+    print(f"AGV-A04 跟踪自检：到达={r.arrived} 耗时={elapsed:.2f}s 碰撞={collisions} "
           f"位置误差={pos_err:.4f}m 航向误差={heading_err:.2f}° "
           f"对接精度={'PASS' if ok else 'FAIL'}")
     assert ok, "对接精度未达任务书要求（位置≤0.10m、航向≤5°、零碰撞）"

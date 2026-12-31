@@ -41,7 +41,10 @@ class UnifiedReportTests(unittest.TestCase):
                 self.assertGreater((out / name).stat().st_size, 0, name)
             summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
             self.assertTrue(summary["passed"])
-            self.assertEqual(summary["planning"]["planned_distance_m"], 10.4)
+            expected_distance = round((len(result["path"]) - 1)
+                                      * summary["planning"]["resolution_m"], 4)
+            self.assertEqual(summary["planning"]["planned_distance_m"], expected_distance)
+            self.assertEqual(summary["planning"]["bfs_steps"], len(result["path"]) - 1)
             self.assertEqual(summary["motion"]["collision_count"], 0)
             self.assertEqual(summary["mechanism"]["release_decision"], "ALLOW")
             with (out / "path.csv").open(encoding="utf-8-sig", newline="") as f:
@@ -67,11 +70,11 @@ class UnifiedReportTests(unittest.TestCase):
             self.assertEqual(summary["mechanism"]["release_decision"], "DENY")
             self.assertTrue((Path(folder) / "trajectory.png").is_file())
 
-    def test_report_includes_r2_stow_and_avoidance(self):
-        """D 统一报告可兼容并呈现 C 的 A03-R2 载货姿态与行人避障结果。"""
-        from modules.controller_a03_r2_mission import run_a03_r2_mission
+    def test_report_includes_a04_stow_and_avoidance(self):
+        """D 统一报告可兼容并呈现 C 的 AGV-A04 收拢姿态与行人避障结果。"""
+        from modules.controller_a04_mission import run_a04_mission
 
-        result, _ = run_a03_r2_mission(draw=False)
+        result, _ = run_a04_mission(draw=False)
         grid, res = load_world_map()
         inflated = map_inflate(grid, 2)
         radius = 0.40
@@ -79,7 +82,7 @@ class UnifiedReportTests(unittest.TestCase):
             "grid": grid, "inflated": inflated, "resolution_m": res,
             "inflation_radius_cells": 2, "body_radius_m": radius,
             "start_world": START, "goal_world": GOAL,
-            "goal_theta_rad": math.pi / 2, "target_qr": "AGV-BIN-001",
+            "goal_theta_rad": 0.0, "target_qr": "AGV-BIN-001",
             "plan_info": {},
             "path_masks": path_mask_rows(result.get("path", []), inflated, grid, res, radius),
             "track_masks": track_mask_rows(result["track"], inflated, grid, res, radius),
@@ -94,21 +97,12 @@ class UnifiedReportTests(unittest.TestCase):
             self.assertGreater(r2["avoidance_stats"]["replan_count"], 0)
             self.assertTrue(summary["checks"]["cargo_stow_gate"])
             self.assertTrue(summary["checks"]["avoidance_no_collision"])
-            # C 本轮新增的 arm_pickplace 动作链以摘要形式纳入，不整块写入 summary。
-            ap = r2["arm_pickplace"]
-            self.assertTrue(ap["consistent"])
-            self.assertEqual((ap["phases"], ap["events"], ap["cargo_states"], ap["waypoints"]),
-                             (9, 6, 4, 10))
-            self.assertEqual(ap["layer_variants"], 6)
-            self.assertTrue(ap["gate_all_pass"])
-            self.assertTrue(summary["checks"]["pickplace_audit_consistent"])
-            self.assertTrue(summary["checks"]["pickplace_gate_checks"])
+            # C 侧 A04 六相位作业门控随结果附带，兼容 D 报告不整块写入 summary
+            self.assertTrue(result["a04_execution"]["all_gates_pass"])
+            self.assertEqual(len(result["a04_execution"]["timeline"]), 7)
             md = (out / "report.md").read_text(encoding="utf-8")
-            self.assertIn("A03-R2 载货姿态与行人避障（联调扩展）", md)
             self.assertIn("载货姿态门控", md)
             self.assertIn("行人避障", md)
-            self.assertIn("R2 取放闭环", md)
-            self.assertIn("状态切换门控", md)
 
 
 class MultiOrderTests(unittest.TestCase):

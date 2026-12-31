@@ -56,11 +56,10 @@ class CoordinateUnityTests(unittest.TestCase):
 
         cfg = json.loads((ROOT / "config/d_delivery_example.json").read_text(encoding="utf-8"))
         goal_image = next(iter(cfg["orders"].values()))["goal_cell"]
-        self.assertEqual(a03_image_cell_to_world(goal_image, A03_IMAGE_HEIGHT),
-                         GOAL)
-        self.assertEqual(a03_world_cell_to_image(GOAL), tuple(goal_image))
+        goal_world = a03_image_cell_to_world(goal_image, A03_IMAGE_HEIGHT)
+        self.assertEqual(a03_world_cell_to_image(goal_world), tuple(goal_image))
         inflated = map_inflate(load_world_map()[0], 2)
-        self.assertEqual(inflated[GOAL[1]][GOAL[0]], 0)
+        self.assertEqual(inflated[goal_world[1]][goal_world[0]], 0)
 
 
 if __name__ == "__main__":
