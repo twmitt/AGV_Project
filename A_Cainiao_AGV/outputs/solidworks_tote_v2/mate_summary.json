@@ -1,0 +1,38 @@
+[
+  {
+    "name": "Carriage_Lift_Concentric",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "Carriage_Lift_AntiRotation",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "ForkStage1_Concentric",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "ForkStage1_AntiRotation",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "ForkStage2_Concentric",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "ForkStage2_AntiRotation",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "Tote_Level_Parallel",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "Tote_Yaw_Parallel",
+    "type": "<COMObject <unknown>>"
+  },
+  {
+    "name": "Parcel_Locked_In_Tote",
+    "type": "lock"
+  }
+]

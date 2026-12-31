@@ -1,132 +1,337 @@
 # -*- coding: utf-8 -*-
-"""成员A｜AGV-A04 高料箱车报告图：结构总览 + 随托台相机的二维码投递流程。"""
+"""成员A｜AGV-A04-L Rev.2 方案图（不依赖SolidWorks预览，可离线复现）。
+
+生成：
+  A04L_overview.png            结构/参数总览
+  A04L_tolerance_envelope.png nomial / 后溜75 / 前冲75 的对接裁决图
+  A04L_motion_sequence.png      14 s 顺序时序与层位表
+
+这些是二维方案图，不是CAD总装截图，也不能用于替代结构/碰撞求解。
+"""
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
 import build_report_figures as f
-import build_tote_agv as t
+import a04_layer_design as d
 
-OUT = t.OUT
+OUT = d_out = Path(__file__).resolve().parents[1] / "outputs" / "solidworks_tote_v2"
 PREV = OUT / "previews"
-BLUE, BLUE_D, SILVER = t.BLUE, t.BLUE_DARK, t.SILVER
-LANE = "#EEF1F5"; INK = "#111A23"; MUTED = "#5D6C7D"; ORANGE = "#F27A1A"; GREEN = "#0FA77A"
+LANE = "#EEF1F5"; INK = "#111A23"; MUTED = "#5D6C7D"; BLUE = "#155E9E"; ORANGE = "#F27A1A"
+GREEN = "#0FA77A"; RED = "#B43E33"; SILVER = "#B7C4D2"; BLUE_D = "#153C76"; WHITE = "#FFFFFF"
+
+
+def T(dr, xy, s, size=20, bold=False, fill=INK):
+    dr.text(xy, s, font=f.font(size, bold), fill=fill)
+
+
+def wrap_lines(dr, text, size, max_width, bold=False):
+    font = f.font(size, bold)
+    lines, cur = [], ""
+    for ch in text:
+        trial = cur + ch
+        if dr.textlength(trial, font=font) > max_width and cur:
+            lines.append(cur)
+            cur = ch
+        else:
+            cur = trial
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def arrow(dr, p0, p1, fill=INK, width=3, head=12):
+    dr.line((p0, p1), fill=fill, width=width)
+    ang = math.atan2(p1[1] - p0[1], p1[0] - p0[0])
+    for side in (-0.45, 0.45):
+        dr.line((p1, (p1[0] - head * math.cos(ang + side), p1[1] - head * math.sin(ang + side))),
+                fill=fill, width=width)
+
+
+def hdim(dr, x0, x1, y, label, fill=MUTED, up=True):
+    arrow(dr, (x0, y), (x1, y), fill, 2, 9)
+    arrow(dr, (x1, y), (x0, y), fill, 2, 9)
+    T(dr, ((x0 + x1) / 2 - len(label) * 6, y - 28 if up else y + 8), label, 16, False, fill)
+
+
+def sheet_header(dr, kicker, title, subtitle):
+    dr.rectangle((0, 0, 2400, 170), fill="#0D2742")
+    dr.rectangle((0, 164, 2400, 170), fill=ORANGE)
+    T(dr, (70, 26), kicker, 20, True, "#64CEFF")
+    T(dr, (70, 62), title, 44, True, "#F2F8FF")
+    T(dr, (72, 124), subtitle, 20, False, "#B8CBDE")
+
+
+def floor_side(dr, xmap, ymap, floor_px, world_x0, world_x1, y_px):
+    dr.line((xmap(world_x0), floor_px, xmap(world_x1), floor_px), fill="#98A6B5", width=4)
 
 
 def overview():
-    W, H = 2400, 1390
-    im = Image.new("RGBA", (W, H), LANE); d = ImageDraw.Draw(im)
-    d.text((80, 32), "项目B ｜ 成员A · 结构与机构 ｜ 原型参照改型", font=f.font(24, True), fill=f.BLUE)
-    d.text((80, 70), "AGV-A04 高料箱升降与前伸定位移动机器人（缩比教学版）", font=f.font(48, True), fill=INK)
-    d.text((82, 144), "按文章蓝色多层料箱AGV缩比；不使用关节臂。当前仅验证“高位可达+前伸定位”，不含放箱/取箱交接。", font=f.font(23), fill=MUTED)
-    f.rounded_card(im, (60, 195, 1160, 1120), radius=28)
-    f.rounded_card(im, (1240, 195, 2340, 1120), radius=28)
-    st = f.auto_crop(Image.open(PREV / "agv_tote_stowed_hi.png").convert("RGB"), pad=35)
-    lf = f.auto_crop(Image.open(PREV / "agv_tote_lifted_hi.png").convert("RGB"), pad=28)
-    f.fit_paste(im, st, (100, 225, 1120, 1010)); f.fit_paste(im, lf, (1280, 225, 2300, 1010))
-    d = ImageDraw.Draw(im)
-    d.rounded_rectangle((98, 1034, 170, 1088), radius=14, fill=BLUE); d.text((116, 1039), "01", font=f.font(31, True), fill="white")
-    d.text((192, 1028), "收拢/搬运：托台低位，货叉缩回", font=f.font(32, True), fill=INK)
-    d.text((192, 1074), "固定门架高2136 mm；收拢包络640×418×2136 mm；A包0.20 m/格、R=2时0.40 m行驶半径", font=f.font(19), fill=MUTED)
-    d.rounded_rectangle((1278, 1034, 1350, 1088), radius=14, fill=BLUE); d.text((1296, 1039), "02", font=f.font(31, True), fill="white")
-    d.text((1372, 1028), "高位前伸定位：托台+1322 mm，货叉+300 mm", font=f.font(30, True), fill=INK)
-    d.text((1372, 1074), "叉齿下表面1.800 m、组件最低1.780 m；下层/顶部相机升至1.808/2.098 m；仅到层口定位", font=f.font(18), fill=MUTED)
-    d.rounded_rectangle((60, 1150, 2340, 1230), radius=22, fill="#E1EAF5", outline="#CFDCEC", width=2)
-    specs = [("2.136 m", "固定门架高度"), ("1.322 m", "升降行程"), ("300 mm", "货叉前伸"), ("2", "AEMLinearMotor"), ("4", "麦克纳姆轮")]
-    for i, (val, txt) in enumerate(specs):
-        xx = 100 + i * 445
-        d.text((xx, 1162), val, font=f.font(35, True), fill=BLUE); d.text((xx, 1203), txt, font=f.font(19), fill=MUTED)
-    d.text((82, 1268), "结构：9类参数化零件 / 12个顶层组件 / 4个配合；新建5类、复用A03四类。托台Y、货叉X各只有一个移动自由度。", font=f.font(20), fill=INK)
-    d.text((82, 1308), "边界：仅两直线轴运动学；料箱/包裹固定在TransferFork上，收叉会一起带回；无货架承托、脱叉/抓取，不证明完整放箱/取箱。承载/稳定/防坠/强度未校核。", font=f.font(18), fill=MUTED)
-    d.text((82, 1338), "相机：下层对上1.8 m层口仅作几何对轴；顶部外露双目相机为更高靶点辅助预留，当前无俯仰/FOV，不能宣称能读1.8 m目标。", font=f.font(18), fill=MUTED)
-    out = OUT / "A04_high_tote_overview.png"; im.convert("RGB").save(out, optimize=True); return out
-
-
-def qr_workflow():
-    W, H = 2400, 1300
-    im = Image.new("RGBA", (W, H), LANE); d = ImageDraw.Draw(im)
-    d.text((80, 32), "项目B ｜ 成员A · 结构与机构 ｜ AGV-A04 视觉接口", font=f.font(24, True), fill=f.BLUE)
-    d.text((80, 70), "高料箱车：下层相机随托台扫码，校验通过后仅伸叉定位", font=f.font(46, True), fill=INK)
-    d.text((82, 140), "文章只写“惯性导航+二维码导航”；本项目新增目标层/格口身份码识别。A04用A包六层最高1.8 m示例，不是团队四层基线的L4码。", font=f.font(21), fill=MUTED)
-    f.rounded_card(im, (60, 195, 1120, 945), radius=28)
-    d.text((92, 218), "相机位置：两台都在升降托台上；下层负责1.8 m层口", font=f.font(28, True), fill=INK)
-    d.text((92, 258), "高货架二维码要用升降把下层相机带到约1.8 m扫码高度", font=f.font(18), fill=MUTED)
-    # 简化侧视：蓝色底座、银柱、蓝色高位托台、伸缩货叉和二维码
-    d.rounded_rectangle((180, 760, 760, 890), radius=24, fill=BLUE, outline=BLUE_D, width=3)
-    for x in (300, 640):
-        d.ellipse((x - 48, 830, x + 48, 926), fill="#11161B", outline=SILVER, width=4)
-        d.ellipse((x - 18, 860, x + 18, 896), fill=BLUE)
-    d.rectangle((325, 300, 365, 790), fill="#B8C4D0", outline="#647586", width=2)
-    d.rectangle((445, 300, 470, 790), fill="#D9E1EA", outline="#647586", width=2)
-    d.rounded_rectangle((305, 275, 520, 310), radius=8, fill=BLUE, outline=BLUE_D, width=2)
-    d.rounded_rectangle((500, 345, 730, 390), radius=14, fill=BLUE, outline=BLUE_D, width=2)
-    d.rectangle((650, 360, 890, 376), fill=SILVER)
-    d.rectangle((850, 360, 875, 390), fill=SILVER)
-    # 相机在托台前端，光纤/镜头朝右
-    d.rounded_rectangle((690, 318, 752, 353), radius=10, fill="#222C36", outline=ORANGE, width=2)
-    d.ellipse((735, 325, 760, 350), fill="#0D1B28", outline=SILVER, width=3)
-    d.line((766, 335, 955, 318), fill=GREEN, width=3)
-    for k in range(8):
-        xx = 766 + (955 - 766) * k / 7; yy = 335 + (318 - 335) * k / 7
-        d.ellipse((xx - 2, yy - 2, xx + 2, yy + 2), fill=GREEN)
-    d.polygon([(955, 318), (938, 311), (943, 329)], fill=GREEN)
-    f.rounded_card(im, (920, 228, 1085, 435), radius=14, fill="#FFFFFF", outline="#C7D2DE")
-    d.text((943, 242), "目标层二维码", font=f.font(18, True), fill=INK)
-    # 简单QR图案
-    qx, qy, qs, n = 954, 275, 100, 9; cell = qs / n
-    d.rectangle((qx - 6, qy - 6, qx + qs + 6, qy + qs + 6), fill="white")
-    for i in range(n):
-        for j in range(n):
-            if (i < 3 and j < 3) or (i < 3 and j >= n - 3) or (i >= n - 3 and j < 3):
-                on = not (i == 1 and j == 1)
-            else:
-                on = ((i * 7 + j * 5 + i * j) % 4 == 0)
-            if on:
-                d.rectangle((qx + j * cell, qy + i * cell, qx + (j + 1) * cell, qy + (i + 1) * cell), fill="#111A23")
-    d.text((925, 420), "如某个 L6 层口身份码", font=f.font(15), fill=MUTED)
-    d.text((180, 688), "下层相机中心从 y=486 mm 升到 y=1808 mm；", font=f.font(19), fill="#33465C")
-    d.text((180, 716), "示例目标 (480,1800,-147) mm：镜头前距离270 mm，轴线偏约1.7°；只是几何对轴。", font=f.font(17), fill="#5D6C7D")
-    d.text((180, 596), "顶部外露双目相机升到 y=2098 mm，无俯仰/FOV；对1.8 m目标需下压47.8°，", font=f.font(17), fill="#5D6C7D")
-    d.text((180, 622), "只作更高靶点的辅助预留，不计入当前1.8 m层口识别。", font=f.font(17), fill="#5D6C7D")
-    d.text((180, 936), "左图仅流程示意、非CAD侧视，省略连接件，不能用于判断接触；QR安装高度/俯仰/FOV需C/D联调标定", font=f.font(16, True), fill="#B43E33")
-
-    f.rounded_card(im, (1150, 195, 2340, 945), radius=28, fill="#FFFFFF", outline="#D8E0EA")
-    d.text((1182, 218), "建议作业时序（A04 高料箱版，仅前伸定位）", font=f.font(28, True), fill=INK)
-    d.text((1182, 258), "团队主状态机无RAISE/FORK枚举；3D脚本已有“识码后举升”。A04要把举升前移到识码前，DROP暂只做到伸叉定位。", font=f.font(16), fill=MUTED)
-    steps = [
-        ("① DRIVE｜到站停稳", "车体停在目标货架前；托台低位，货叉缩回。", BLUE),
-        ("② RAISE｜升到目标层扫码位", "升降托台把相机带到二维码高度，例如L6顶层；相机约1.808 m。", BLUE),
-        ("③ IDENTIFY｜校验目标层QR内容", "必须 success 且 content == 目标格口qr；仅qr_success不算通过，错码按失败计数。", "#0FA77A"),
-        ("④ FORK｜前伸300 mm到层口（仅定位）", "只把料箱带到层口；没有托台下落、脱叉或收叉留下，放箱/取箱是未建模的未来动作。", ORANGE),
+    W, H = 2400, 1460
+    im = Image.new("RGBA", (W, H), LANE); dr = ImageDraw.Draw(im)
+    sheet_header(dr, "A 组｜结构与机构｜2026-12-31｜Rev.2",
+                 "AGV-A04-L 高料箱分层存取车方案",
+                 "两级伸缩货叉 + 解耦料箱 + 六层贯通槽货架；±75 mm 停靠偏差双端校核")
+    f.rounded_card(im, (55, 205, 1450, 1190), radius=26)
+    f.rounded_card(im, (1485, 205, 2345, 1190), radius=26, fill="#0F2A44")
+    dr = ImageDraw.Draw(im)
+    T(dr, (90, 224), "侧视几何（示意，不按比例）", 28, True, BLUE)
+    # mapping
+    xmap = lambda x: 450 + 0.72 * x
+    ymap = lambda y: 1085 - 0.37 * y
+    floor = ymap(0)
+    dr.line((110, floor, 1390, floor), fill="#A9B5C3", width=3)
+    # shelf
+    for xx in (500, 1000):
+        dr.rounded_rectangle((xmap(xx) - 7, ymap(2000), xmap(xx) + 7, floor), radius=4, fill="#7C8B9C")
+    for layer, h in zip(d.LAYER_NAMES, d.LAYER_HEIGHTS_MM):
+        dr.rectangle((xmap(500), ymap(h) - 5, xmap(1000), ymap(h) + 2), fill="#C6D0DC", outline="#73879A")
+        T(dr, (xmap(1014), ymap(h) - 12), "%s %d" % (layer, h), 15, True, MUTED)
+    T(dr, (xmap(745), floor + 18), "货架层板深500 mm，槽贯通500 mm", 18, True, MUTED)
+    # vehicle base
+    dr.rounded_rectangle((xmap(-318), ymap(260), xmap(318), ymap(115)), radius=22, fill="#1E4F9C", outline=BLUE_D, width=3)
+    for wx in (-190, 180):
+        cy = ymap(61.17)
+        dr.ellipse((xmap(wx) - 30, cy - 30, xmap(wx) + 30, cy + 30), fill="#11161B", outline=SILVER, width=4)
+        dr.ellipse((xmap(wx) - 10, cy - 10, xmap(wx) + 10, cy + 10), fill="#3168B8")
+    dr.rounded_rectangle((xmap(-255), ymap(350), xmap(-130), ymap(235)), radius=8, fill="#9EADBE", outline="#647586", width=2)
+    dr.rectangle((xmap(-200), ymap(2136), xmap(-100), ymap(245)), fill=SILVER, outline="#647586", width=2)
+    dr.rounded_rectangle((xmap(-245), ymap(2136), xmap(-65), ymap(2090)), radius=5, fill="#1E4F9C", outline=BLUE_D)
+    T(dr, (xmap(-400), ymap(1850)), "2136", 17, True, MUTED)
+    arrow(dr, (xmap(-430), ymap(0)), (xmap(-430), ymap(2136)), MUTED, 2, 10)
+    arrow(dr, (xmap(-430), ymap(2136)), (xmap(-430), ymap(0)), MUTED, 2, 10)
+    # carriage at L3 scan height
+    up = d.raise_lift_mm(900)
+    deck = 462 + up
+    dr.rounded_rectangle((xmap(-150), ymap(deck + 70), xmap(300), ymap(deck - 22)), radius=10, fill="#2D67B2", outline=BLUE_D, width=2)
+    T(dr, (xmap(-190), ymap(deck + 220)), "Lift_Y %+d @ L3" % up, 16, True, BLUE)
+    # fork second stage, tines, cargo camera, tote
+    dr.rectangle((xmap(360), ymap(deck) - 20, xmap(890), ymap(deck) - 11), fill=SILVER, outline="#647586", width=2)
+    dr.rectangle((xmap(360), ymap(deck - 4), xmap(390), ymap(deck + 35)), fill="#647586")
+    dr.rounded_rectangle((xmap(378), ymap(deck + 95), xmap(407), ymap(deck + 128)), radius=5, fill="#222C36", outline=ORANGE, width=2)
+    dr.rounded_rectangle((xmap(602), ymap(1130), xmap(878), ymap(920)), radius=10, fill="#2D67B2", outline=BLUE_D, width=3)
+    dr.rectangle((xmap(620), ymap(1080), xmap(860), ymap(950)), fill="#B7865D")
+    # cargo code/camera labels
+    arrow(dr, (xmap(890), ymap(deck + 150)), (xmap(878), ymap(deck + 130)), RED, 2, 10)
+    # dims shelf depth and tote length
+    hdim(dr, xmap(500), xmap(1000), floor - 25, "层板深 500（贯通槽=500）", BLUE)
+    hdim(dr, xmap(602), xmap(878), floor - 62, "276", MUTED)
+    # workspace camera marker lower/top
+    dr.ellipse((xmap(210) - 5, ymap(486 + up) - 5, xmap(210) + 5, ymap(486 + up) + 5), fill=GREEN)
+    dr.ellipse((xmap(210) - 5, ymap(776 + up) - 5, xmap(210) + 5, ymap(776 + up) + 5), fill=ORANGE)
+    T(dr, (xmap(240), ymap(776 + up) + 12), "下层相机", 14, True, GREEN)
+    # ground camera
+    dr.rectangle((xmap(325), ymap(334), xmap(352), ymap(300)), fill="#222C36", outline=ORANGE)
+    T(dr, (xmap(325), ymap(345) + 36), "下视相机", 14, True, ORANGE)
+    # right key cards
+    items = [
+        ("640×418 mm", "底盘；静态R=2（0.40 m）", "带固定下视相机外廓670×418，半对角394.9 mm"),
+        ("-200…+1340 mm", "Lift_Y双向；L1落箱需-190", "旧清单下限-180不足；本方案留10 mm"),
+        ("670 mm = 390+280", "两级伸缩 Fork_X", "料箱 x=602..878；叉尖 x=890；横梁/相机随叉留在层前"),
+        ("H=300…1800 mm", "六层；落箱 δ=20 mm", "raise=H+20-490；lower=H-490"),
+        ("层板 500 mm", "槽中心 z=±80；槽宽34；贯通", "叉齿28 mm，两侧各3 mm；中间实体条126 mm"),
+        ("±75 mm", "后溜后壁仍进27；前冲叉尖余35", "前冲时横梁余35、载货相机余18；横梁不再随料箱撞前缘"),
+        ("0–14 s / 141帧", "升→保持→伸→降→退→复位", "5条位移样条；Tote脱叉由独立X/Y重放"),
     ]
-    yy = 304
-    for title, desc, col in steps:
-        f.rounded_card(im, (1190, yy, 2296, yy + 112), radius=16, fill="#F0F6FC", outline="#C9DBEE")
-        d.text((1210, yy + 13), title, font=f.font(24, True), fill=col)
-        d.text((1210, yy + 52), desc, font=f.font(18), fill=INK)
+    yy = 235
+    for i, (big, mid, small) in enumerate(items):
+        T(dr, (1515, yy), big, 29, True, "#F2F8FF")
+        T(dr, (1515, yy + 40), mid, 17, True, "#64CEFF")
+        T(dr, (1515, yy + 65), small, 14, False, "#B6C8DA")
         yy += 128
-    f.rounded_card(im, (1190, 838, 2296, 918), radius=16, fill="#FFF3F1", outline="#E5A59D")
-    d.text((1210, 849), "识别失败、错码或不在扫码位：累计重试，超过 qr_max_retries=3 → SAFE_STOP；不得伸叉。", font=f.font(17, True), fill="#B43E33")
+    # bottom
+    f.rounded_card(im, (55, 1220, 2345, 1415), radius=22, fill="#E1EAF5", outline="#CFDCEC")
+    dr = ImageDraw.Draw(im)
+    T(dr, (88, 1238), "本轮裁决", 25, True, BLUE)
+    T(dr, (250, 1238), "不用 600/400；改为 Fork_X=670、层板深500、贯通槽500（槽中心±80、槽宽34）。", 24, True, INK)
+    T(dr, (88, 1284), "D侧必须回填：层板深500 → 原2格/400 mm障碍投影容纳不了，需按3格/600 mm或等效实体碰撞几何复核；", 18, True, RED)
+    T(dr, (88, 1315), "内存敏感性显示R=2四种3格扩展仍可达、52步，但123个对接格需重枚举。Rev.2 SLDASM/STEP已实机重生成，L3 Motion已求解14 s/141帧/5马达；本图是方案几何，不是CAD截图。", 17, False, MUTED)
+    T(dr, (88, 1352), "质量/质心、叉挠度、门架屈曲仅做了预算级初算；FEA、模态、制动/互锁和样机试验未完成。", 17, True, MUTED)
+    out = OUT / "A04L_overview.png"; OUT.mkdir(parents=True, exist_ok=True); im.convert("RGB").save(out, optimize=True); return out
 
-    f.rounded_card(im, (60, 975, 2340, 1240), radius=24, fill="#E1EAF5", outline="#CFDCEC")
-    d.text((92, 992), "审查后的口径与边界（只改A包，团队B/C/D代码不动）", font=f.font(25, True), fill=BLUE)
-    notes = [
-        "1. A04下层相机随托台上行；顶部外露双目相机高出料箱，但无俯仰/FOV，对1.8 m目标需下压约47.8°，只作更高靶点的辅助预留。",
-        "2. 行程：托台Y +1322 mm、货叉X +300 mm；仅两轴定位。蓝色料箱固定在TransferFork上，收叉会一起带回，没有放箱/取箱、货架承托或脱叉动作。",
-        "3. 基线：A04沿用A包六层（最高1.8 m）、0.20 m/格、R=2；团队主工程是四层（最高1.0 m）、0.10 m/格、R=1，暂不直接并入。",
-        "4. 状态机：主状态机无RAISE/FORK枚举；3D脚本已有识码后举升。A04须把举升前移，并在伸叉前校验 content==目标格口qr；仅qr_success不够。",
-        "5. 边界：A04未实现二维码识别算法、FOV/成功率、状态机或团队代码修改；相机是结构和位置示意。qr_max_retries=3来自团队。",
+
+def tolerance_figure():
+    W, H = 2400, 1420
+    im = Image.new("RGBA", (W, H), LANE); dr = ImageDraw.Draw(im)
+    sheet_header(dr, "A 组｜±75 mm 停靠误差裁决",
+                 "为什么不能按 Fork_X=600 / 层板深400 建",
+                 "车体系坐标：货架前缘随停靠误差平移；料箱前移至叉唇处后仍保持双端完整承托")
+    T(dr, (1660, 128), "红线=叉尖890　蓝线=横梁前390　橙线=载货相机407", 17, True, "#DDEBFA")
+    rows = [
+        ("名义停靠", 0, "层板前500 / 后1000", "料箱后壁进层 102；叉尖距后板 110", "#155E9E"),
+        ("后溜 75 mm", +75, "层板前575 / 后1075", "料箱后壁仍进层 27；料箱前端距后板 197", "#B06A00"),
+        ("前冲 75 mm", -75, "层板前425 / 后925", "叉尖距后板35；横梁余35；相机余18；料箱前端余47", "#B43E33"),
     ]
-    yy = 1028
-    for note in notes:
-        d.text((96, yy), note, font=f.font(18), fill=INK); yy += 36
-    d.text((96, 1210), "边界：只证明高位可达和前伸定位，不证明放箱/取箱完成；没有识别试验，也不是成功率证据。", font=f.font(16), fill=MUTED)
-    out = OUT / "A04_qr_workflow.png"; im.convert("RGB").save(out, optimize=True); return out
+    xleft, xscale = 160, 2.62
+    xmap = lambda x: xleft + (x - 350) * xscale
+    for i, (name, err, shelf_label, verdict, col) in enumerate(rows):
+        top = 215 + i * 305
+        f.rounded_card(im, (55, top, 2345, top + 270), radius=22, fill=WHITE, outline="#D8E0EA")
+        dr = ImageDraw.Draw(im)
+        T(dr, (82, top + 18), name, 30, True, col)
+        T(dr, (82, top + 60), shelf_label, 18, True, MUTED)
+        T(dr, (82, top + 90), "e = %+d mm" % err, 16, False, MUTED)
+        T(dr, (82, top + 208), verdict, 18, True, col)
+        y = top + 135
+        front, back = 500 + err, 500 + err + 500
+        # shelf span
+        dr.rounded_rectangle((xmap(front), y, xmap(back), y + 46), radius=8, fill="#D5E3F3", outline=BLUE, width=3)
+        # slots narrative stripes
+        for frac in (0.2, 0.4, 0.6):
+            pass
+        T(dr, (xmap(front) + 14, y + 10), "层板 / 贯通叉槽", 16, True, "#315A83")
+        # tote
+        dr.rounded_rectangle((xmap(602), y - 80, xmap(878), y - 10), radius=8, fill="#2D67B2", outline=BLUE_D, width=3)
+        T(dr, (xmap(620), y - 62), "Tote 602..878", 18, True, WHITE)
+        # fork tip & crossbar/camera markers
+        dr.line((xmap(890), y - 90, xmap(890), y + 58), fill=RED, width=4)
+        T(dr, (xmap(890) - 38, y + 62), "叉尖890", 15, True, RED)
+        dr.line((xmap(390), y - 20, xmap(390), y + 58), fill=BLUE, width=3)
+        dr.line((xmap(407), y - 5, xmap(407), y + 44), fill=ORANGE, width=2)
+        # edge labels
+        T(dr, (xmap(front) - 20, y - 34), "前 %d" % front, 15, True, col)
+        T(dr, (xmap(back) - 40, y - 34), "后 %d" % back, 15, True, col)
+        # arrows margins
+        if err >= 0:
+            hdim(dr, xmap(front), xmap(602), y - 112, "后壁进层 %d" % (602 - front), col)
+        else:
+            hdim(dr, xmap(front), xmap(602), y - 112, "前侧余量 %d" % (602 - front), col)
+            hdim(dr, xmap(878), xmap(back), y - 112, "前端余 %d" % (back - 878), col)
+            hdim(dr, xmap(890), xmap(back), y + 98, "叉尖余 %d" % (back - 890), col, up=False)
+    # bottom notes
+    f.rounded_card(im, (55, 1138, 2345, 1394), radius=22, fill="#E1EAF5", outline="#CFDCEC")
+    dr = ImageDraw.Draw(im)
+    T(dr, (88, 1154), "裁决口径", 25, True, BLUE)
+    notes = [
+        "1) Fork_X=600 / 层板400：后溜75时料箱后壁仍差75 mm进不了层口；若把料箱前移补足，前冲时叉尖/横梁会撞后板或层板前缘，因此不是“调一点点数”，而是必须同时改行程与层板深度。",
+        "2) 本方案 Fork_X=670、层板深500、贯通槽500；料箱局部x=-68..208（前壁x=208与叉唇接触），全伸后x=602..878；叉尖全伸x=890；横梁/相机在x=390/407，低于/高于层板而避开其前缘。",
+        "3) 槽中心z=±80、槽宽34、贯通500；叉齿z=±66..94（宽28，侧隙3）。料箱底实际由中条z=-63..+63支承126 mm；清单中116 mm是误把两槽全宽都从184中减去，不能据此低估支承。",
+    ]
+    yy = 1200
+    for j, s in enumerate(notes):
+        for line in wrap_lines(dr, s, 16, 2200, j == 1):
+            T(dr, (95, yy), line, 16, j == 1, INK if j != 1 else RED)
+            yy += 28
+        yy += 4
+    out = OUT / "A04L_tolerance_envelope.png"; im.convert("RGB").save(out, optimize=True); return out
+
+
+def line_chart(dr, box, xs, ys, title, ymin, ymax, color, phase_bounds):
+    x0, y0, x1, y1 = box
+    dr.rounded_rectangle((x0, y0, x1, y1), radius=16, fill="#FFFFFF", outline="#D8E0EA")
+    T(dr, (x0 + 22, y0 + 14), title, 20, True, INK)
+    gx0, gtop, gx1, gbottom = x0 + 65, y0 + 58, x1 - 24, y1 - 48
+    for val in (ymin, (ymin + ymax) / 2, ymax):
+        yy = gbottom - (val - ymin) / (ymax - ymin) * (gbottom - gtop)
+        dr.line((gx0, yy, gx1, yy), fill="#E1E8F0", width=1)
+        T(dr, (gx0 - 52, yy - 11), "%d" % round(val), 13, False, MUTED)
+    tmax = max(xs)
+    def px(t): return gx0 + t / tmax * (gx1 - gx0)
+    def py(v): return gbottom - (v - ymin) / (ymax - ymin) * (gbottom - gtop)
+    for a, b, label in phase_bounds:
+        for tv in (a, b):
+            dr.line((px(tv), gtop, px(tv), gbottom), fill="#DCE5EF", width=1)
+    pts = [(px(x), py(y)) for x, y in zip(xs, ys)]
+    dr.line(pts, fill=color, width=5)
+    for tv, label in ((0, "0"), (14, "14 s")):
+        T(dr, (px(tv) - 10, gbottom + 8), label, 13, False, MUTED)
+    return
+
+
+def motion_sequence():
+    W, H = 2400, 1510
+    im = Image.new("RGBA", (W, H), LANE); dr = ImageDraw.Draw(im)
+    sheet_header(dr, "A 组｜顺序运动学时间轴（默认 L3 示意）",
+                 "升 → 校验窗口 → 两级伸叉 → 降20落箱 → 空叉退 → 托台复位",
+                 "14.0 s / 10 fps / 141 帧；保存重开后应读到5个线性马达。QR识别本身不在Motion内。")
+    # timeline
+    f.rounded_card(im, (55, 200, 2345, 373), radius=22)
+    dr = ImageDraw.Draw(im)
+    x0, x1 = 90, 2300
+    colors = {"RAISE": "#2D67B2", "IDENTIFY": "#0FA77A", "FORK": "#F27A1A",
+              "LOWER": "#7A4DB8", "RETRACT": "#C04A3A", "RESET": "#4D7C8A"}
+    for name, a, b, _ in d.PHASES:
+        pa = x0 + a / d.DURATION_S * (x1 - x0); pb = x0 + b / d.DURATION_S * (x1 - x0)
+        dr.rounded_rectangle((pa + 2, 226, pb - 2, 300), radius=10, fill=colors[name])
+        T(dr, (pa + 10, 241), name, 19, True, WHITE)
+        T(dr, (pa + 10, 270), "%.1f–%.1f s" % (a, b), 14, False, WHITE)
+    for tv in range(15):
+        px = x0 + tv / 14 * (x1 - x0)
+        T(dr, (px - 8, 326), "%d" % tv, 14, False, MUTED)
+    T(dr, (90, 342), "料箱在4.0–7.0 s随伸叉前移；7.6 s后空叉收回、托台复位时，Tote x/y均保持不动。", 15, True, MUTED)
+    # charts
+    rows = d.sample_schedule("L3", 0.05)
+    ts = [r["t_s"] for r in rows]
+    pb = [(a, b, n) for n, a, b, _ in d.PHASES]
+    line_chart(dr, (55, 400, 1130, 790), ts, [r["lift_y"] for r in rows],
+               "Lift_Y / mm（L3：0→430→410→0）", -50, 500, "#2D67B2", pb)
+    line_chart(dr, (1165, 400, 2345, 790), ts, [r["fork_total_mm"] for r in rows],
+               "Fork_X 两级合计 / mm（0→670→0）", -50, 720, "#F27A1A", pb)
+    line_chart(dr, (55, 820, 1130, 1210), ts, [r["tote_x"] for r in rows],
+               "Tote_X / mm（0→670，空叉收回时不动）", -50, 720, "#0FA77A", pb)
+    line_chart(dr, (1165, 820, 2345, 1210), ts, [r["tote_y"] for r in rows],
+               "Tote_Y / mm（随升/降到层位后保持）", -50, 500, "#7A4DB8", pb)
+    # layer table
+    f.rounded_card(im, (55, 1243, 2345, 1470), radius=20, fill="#E1EAF5", outline="#CFDCEC")
+    dr = ImageDraw.Draw(im)
+    T(dr, (88, 1258), "L1–L6 层位行程（mm）", 23, True, BLUE)
+    colx = [600, 810, 970, 1130, 1290, 1450, 1610, 1770, 1930, 2090]
+    heads = ["层", "层高H", "RAISE lift", "LOWER lift", "料箱底升起", "落箱后", "相机扫码高", "Fork_X", "槽/板深", "状态"]
+    for xx, hh in zip(colx, heads):
+        T(dr, (xx, 1290), hh, 16, True, INK)
+    for j, row in enumerate(d.layer_table()):
+        vals = [row["layer"], row["shelf_surface_y_mm"], row["raise_lift_mm"], row["lower_lift_mm"],
+                row["tote_bottom_raised_y_mm"], row["tote_bottom_landed_y_mm"],
+                row["lower_camera_y_at_scan_mm"], "670", "500贯通", "通过" if -200 <= row["lower_lift_mm"] <= 1340 and row["raise_lift_mm"] <= 1340 else "超限"]
+        yy = 1322 + j * 19
+        for xx, vv in zip(colx, vals):
+            T(dr, (xx, yy), str(vv), 15, j == 0, BLUE if j == 0 else INK)
+    T(dr, (88, 1438), "注意：旧清单Lift下限-180不够，L1落箱需-190；本方案机械下限-200。最高L6 RAISE+1330、LOWER+1310，均在-200..+1340内。", 16, True, RED)
+    out = OUT / "A04L_motion_sequence.png"; im.convert("RGB").save(out, optimize=True); return out
+
+
+def sw_evidence():
+    """把SolidWorks实际重生成的预览和Motion结果汇总成证据图。"""
+    W, H = 2400, 1460
+    im = Image.new("RGBA", (W, H), LANE); dr = ImageDraw.Draw(im)
+    sheet_header(dr, "A 组｜SolidWorks 2022 SP05｜实机重生成",
+                 "AGV-A04-L Rev.2：SLDASM / STEP 与顺序 Motion 已运行",
+                 "L3实例：14.0 s、10 fps、141帧；5个AEMLinearMotor；保存重开后读到5个马达")
+    for i, (name, title, sub) in enumerate((
+        ("A04L_extended_L3.png", "7.0 s｜伸叉到位（升 H+20）", "一级 +390、二级相对 +280，总 Fork_X=+670"),
+        ("A04L_tote_left_on_shelf_L3.png", "14.0 s｜空叉收回、托台复位", "Tote 留在L3，x/y保持 +670 / +410 mm；Parcel随Tote"),
+    )):
+        x0 = 55 + i * 1170
+        f.rounded_card(im, (x0, 205, x0 + 1120, 1110), radius=24)
+        dr = ImageDraw.Draw(im)
+        T(dr, (x0 + 28, 225), title, 30, True, BLUE)
+        T(dr, (x0 + 28, 266), sub, 18, False, MUTED)
+        src = f.auto_crop(Image.open(PREV / name).convert("RGB"), pad=30)
+        f.fit_paste(im, src, (x0 + 45, 320, x0 + 1075, 1050))
+    f.rounded_card(im, (55, 1150, 2345, 1375), radius=22, fill="#E1EAF5", outline="#CFDCEC")
+    dr = ImageDraw.Draw(im)
+    T(dr, (88, 1166), "Motion实测读数（{0}）".format("L3"), 25, True, BLUE)
+    vals = [
+        ("430 → 410 → 0", "托台 Lift_Y/mm", "升到H+20，降20落箱，再复位"),
+        ("+390 / +670", "一级 / 二级绝对/mm", "二级相对一级+280，合计+670"),
+        ("+670 / +410", "空叉退出后Tote/mm", "托台复位时Tote仍保持，脱叉成立"),
+        ("5 / 141 / 14", "重开马达 / 帧 / 秒", "5个AEMLinearMotor，保存重开读取成功"),
+    ]
+    for j, (big, mid, small) in enumerate(vals):
+        xx = 90 + j * 555
+        T(dr, (xx, 1207), big, 31, True, BLUE)
+        T(dr, (xx, 1250), mid, 19, True, INK)
+        T(dr, (xx, 1280), small, 15, False, MUTED)
+    T(dr, (92, 1332), "同一L3实例只求解一次；关键姿态/位移读取自SolidWorks求解结果。边界：Tote的X/Y为运动学重放，不是接触/重力/力控求解；未做QR算法、防坠制动或结构FEA。", 16, True, RED)
+    out = OUT / "A04L_SW_evidence.png"; im.convert("RGB").save(out, optimize=True); return out
 
 
 if __name__ == "__main__":
     print(overview())
-    print(qr_workflow())
+    print(tolerance_figure())
+    print(motion_sequence())
+    print(sw_evidence())

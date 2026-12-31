@@ -1,0 +1,579 @@
+{
+  "schema": "A04-LAYER-REV2-2026.12.31",
+  "robot": "AGV-A04-L",
+  "maps_and_radius": {
+    "map_cells": "50x40 (frozen)",
+    "resolution_m": 0.2,
+    "radius_cells": 2,
+    "radius_m": 0.4,
+    "base_envelope_mm": [
+      640.0,
+      418.0
+    ],
+    "envelope_with_ground_camera_mm": [
+      670.0,
+      418.0,
+      2136.0
+    ]
+  },
+  "shelf": {
+    "layer_names": [
+      "L1",
+      "L2",
+      "L3",
+      "L4",
+      "L5",
+      "L6"
+    ],
+    "layer_heights_mm": [
+      300.0,
+      600.0,
+      900.0,
+      1200.0,
+      1500.0,
+      1800.0
+    ],
+    "front_face_x_mm": 500.0,
+    "depth_mm": 500.0,
+    "board_thickness_mm": 20.0,
+    "board_width_mm": 340.0,
+    "slot_center_z_mm": [
+      80.0,
+      -80.0
+    ],
+    "slot_width_mm": 34.0,
+    "slot_through": true,
+    "slot_length_mm": 500.0,
+    "slot_z_ranges_mm": [
+      [
+        -97.0,
+        -63.0
+      ],
+      [
+        63.0,
+        97.0
+      ]
+    ],
+    "physical_footprint_over_map": "层板深500 mm超过旧2格/400 mm图示；D须按3格/600 mm的物理占位或等效实体碰撞几何复核，不能仍按400 mm障碍投影宣称为无碰。R=2在内存敏感性中仍可达（52步），但123个对接格必须重枚举。"
+  },
+  "lift": {
+    "min_mm": -200.0,
+    "max_mm": 1340.0,
+    "default_height_at_zero_mm": 490.0,
+    "raise_formula_mm": "H + 20 - 490",
+    "lower_formula_mm": "H - 490",
+    "raise_targets_mm": {
+      "L1": -170.0,
+      "L2": 130.0,
+      "L3": 430.0,
+      "L4": 730.0,
+      "L5": 1030.0,
+      "L6": 1330.0
+    },
+    "lower_targets_mm": {
+      "L1": -190.0,
+      "L2": 110.0,
+      "L3": 410.0,
+      "L4": 710.0,
+      "L5": 1010.0,
+      "L6": 1310.0
+    },
+    "important_correction": "A3旧表下限-180不足：L1落箱到-190；本方案机械下限取-200，给10 mm余量。"
+  },
+  "fork": {
+    "total_stroke_mm": 670.0,
+    "stages_mm": [
+      390.0,
+      280.0
+    ],
+    "tip_local_x_mm": 220.0,
+    "crossbar_local_x_mm": [
+      -310.0,
+      -280.0
+    ],
+    "tine_z_mm": [
+      66.0,
+      94.0
+    ],
+    "tine_width_mm": 28.0,
+    "lid_local_x_mm": [
+      208.0,
+      220.0
+    ],
+    "tote_local_x_mm": [
+      -68.0,
+      208.0
+    ],
+    "tote_full_extension_x_mm": [
+      602.0,
+      878.0
+    ],
+    "tote_support": "两只货叉叉齿顶面 y=490 支承料箱底；叉唇内侧面 x=208 与料箱前面接触；无锁止"
+  },
+  "shelf_interface_checks": {
+    "dock_error_mm": 75.0,
+    "nominal_shelf_front_mm": 500.0,
+    "nominal_shelf_back_mm": 1000.0,
+    "nominal_tote_x_min_mm": 602.0,
+    "nominal_tote_x_max_mm": 878.0,
+    "tote_length_mm": 276.0,
+    "nominal_tote_rear_inside_shelf_mm": 102.0,
+    "nominal_fork_tip_mm": 890.0,
+    "nominal_fork_tip_to_back_mm": 110.0,
+    "lag75_shelf_front_mm": 575.0,
+    "lag75_tote_rear_inside_shelf_mm": 27.0,
+    "lag75_tote_front_to_shelf_back_mm": 197.0,
+    "over75_shelf_back_mm": 925.0,
+    "over75_tote_rear_inside_shelf_mm": 177.0,
+    "over75_tote_front_to_shelf_back_mm": 47.0,
+    "over75_fork_tip_to_back_mm": 35.0,
+    "over75_crossbar_front_to_shelf_front_clearance_mm": 35.0,
+    "over75_cargo_camera_lens_to_shelf_front_clearance_mm": 18.0,
+    "slot_through": 1.0,
+    "slot_length_mm": 500.0,
+    "slot_width_mm": 34.0,
+    "slot_center_abs_z_mm": 80.0,
+    "tine_width_mm": 28.0,
+    "tine_side_clearance_mm": 3.0,
+    "tote_support_width_mm": 126.0
+  },
+  "layers": [
+    {
+      "layer": "L1",
+      "shelf_surface_y_mm": 300.0,
+      "raise_lift_mm": -170.0,
+      "lower_lift_mm": -190.0,
+      "reset_lift_mm": 0.0,
+      "tote_bottom_raised_y_mm": 320.0,
+      "tote_bottom_landed_y_mm": 300.0,
+      "fork_total_stroke_mm": 670.0,
+      "lower_camera_y_at_scan_mm": 316.0,
+      "top_camera_y_at_scan_mm": 606.0,
+      "code_plate_center_mm": [
+        480.0,
+        300.0,
+        -147.0
+      ]
+    },
+    {
+      "layer": "L2",
+      "shelf_surface_y_mm": 600.0,
+      "raise_lift_mm": 130.0,
+      "lower_lift_mm": 110.0,
+      "reset_lift_mm": 0.0,
+      "tote_bottom_raised_y_mm": 620.0,
+      "tote_bottom_landed_y_mm": 600.0,
+      "fork_total_stroke_mm": 670.0,
+      "lower_camera_y_at_scan_mm": 616.0,
+      "top_camera_y_at_scan_mm": 906.0,
+      "code_plate_center_mm": [
+        480.0,
+        600.0,
+        -147.0
+      ]
+    },
+    {
+      "layer": "L3",
+      "shelf_surface_y_mm": 900.0,
+      "raise_lift_mm": 430.0,
+      "lower_lift_mm": 410.0,
+      "reset_lift_mm": 0.0,
+      "tote_bottom_raised_y_mm": 920.0,
+      "tote_bottom_landed_y_mm": 900.0,
+      "fork_total_stroke_mm": 670.0,
+      "lower_camera_y_at_scan_mm": 916.0,
+      "top_camera_y_at_scan_mm": 1206.0,
+      "code_plate_center_mm": [
+        480.0,
+        900.0,
+        -147.0
+      ]
+    },
+    {
+      "layer": "L4",
+      "shelf_surface_y_mm": 1200.0,
+      "raise_lift_mm": 730.0,
+      "lower_lift_mm": 710.0,
+      "reset_lift_mm": 0.0,
+      "tote_bottom_raised_y_mm": 1220.0,
+      "tote_bottom_landed_y_mm": 1200.0,
+      "fork_total_stroke_mm": 670.0,
+      "lower_camera_y_at_scan_mm": 1216.0,
+      "top_camera_y_at_scan_mm": 1506.0,
+      "code_plate_center_mm": [
+        480.0,
+        1200.0,
+        -147.0
+      ]
+    },
+    {
+      "layer": "L5",
+      "shelf_surface_y_mm": 1500.0,
+      "raise_lift_mm": 1030.0,
+      "lower_lift_mm": 1010.0,
+      "reset_lift_mm": 0.0,
+      "tote_bottom_raised_y_mm": 1520.0,
+      "tote_bottom_landed_y_mm": 1500.0,
+      "fork_total_stroke_mm": 670.0,
+      "lower_camera_y_at_scan_mm": 1516.0,
+      "top_camera_y_at_scan_mm": 1806.0,
+      "code_plate_center_mm": [
+        480.0,
+        1500.0,
+        -147.0
+      ]
+    },
+    {
+      "layer": "L6",
+      "shelf_surface_y_mm": 1800.0,
+      "raise_lift_mm": 1330.0,
+      "lower_lift_mm": 1310.0,
+      "reset_lift_mm": 0.0,
+      "tote_bottom_raised_y_mm": 1820.0,
+      "tote_bottom_landed_y_mm": 1800.0,
+      "fork_total_stroke_mm": 670.0,
+      "lower_camera_y_at_scan_mm": 1816.0,
+      "top_camera_y_at_scan_mm": 2106.0,
+      "code_plate_center_mm": [
+        480.0,
+        1800.0,
+        -147.0
+      ]
+    }
+  ],
+  "cameras": {
+    "lower_layer_camera": [
+      {
+        "layer": "L1",
+        "camera_mm": [
+          210.0,
+          316.0,
+          -147.0
+        ],
+        "qr_mm": [
+          480.0,
+          300.0,
+          -147.0
+        ],
+        "horizontal_distance_mm": 270.0,
+        "vertical_offset_mm": -16.0,
+        "axis_down_deg": 3.391,
+        "slant_distance_mm": 270.47
+      },
+      {
+        "layer": "L2",
+        "camera_mm": [
+          210.0,
+          616.0,
+          -147.0
+        ],
+        "qr_mm": [
+          480.0,
+          600.0,
+          -147.0
+        ],
+        "horizontal_distance_mm": 270.0,
+        "vertical_offset_mm": -16.0,
+        "axis_down_deg": 3.391,
+        "slant_distance_mm": 270.47
+      },
+      {
+        "layer": "L3",
+        "camera_mm": [
+          210.0,
+          916.0,
+          -147.0
+        ],
+        "qr_mm": [
+          480.0,
+          900.0,
+          -147.0
+        ],
+        "horizontal_distance_mm": 270.0,
+        "vertical_offset_mm": -16.0,
+        "axis_down_deg": 3.391,
+        "slant_distance_mm": 270.47
+      },
+      {
+        "layer": "L4",
+        "camera_mm": [
+          210.0,
+          1216.0,
+          -147.0
+        ],
+        "qr_mm": [
+          480.0,
+          1200.0,
+          -147.0
+        ],
+        "horizontal_distance_mm": 270.0,
+        "vertical_offset_mm": -16.0,
+        "axis_down_deg": 3.391,
+        "slant_distance_mm": 270.47
+      },
+      {
+        "layer": "L5",
+        "camera_mm": [
+          210.0,
+          1516.0,
+          -147.0
+        ],
+        "qr_mm": [
+          480.0,
+          1500.0,
+          -147.0
+        ],
+        "horizontal_distance_mm": 270.0,
+        "vertical_offset_mm": -16.0,
+        "axis_down_deg": 3.391,
+        "slant_distance_mm": 270.47
+      },
+      {
+        "layer": "L6",
+        "camera_mm": [
+          210.0,
+          1816.0,
+          -147.0
+        ],
+        "qr_mm": [
+          480.0,
+          1800.0,
+          -147.0
+        ],
+        "horizontal_distance_mm": 270.0,
+        "vertical_offset_mm": -16.0,
+        "axis_down_deg": 3.391,
+        "slant_distance_mm": 270.47
+      }
+    ],
+    "top_camera_example_L6": {
+      "camera_mm": [
+        210.0,
+        2106.0,
+        -147.0
+      ],
+      "target_mm": [
+        480.0,
+        1800.0,
+        -147.0
+      ],
+      "horizontal_distance_mm": 270.0,
+      "vertical_offset_mm": -306.0,
+      "axis_down_deg": 48.576,
+      "slant_distance_mm": 408.09,
+      "reads_layer_qr": false
+    },
+    "cargo_camera": {
+      "mount": "两级伸缩货叉二级滑架上，随叉移动；镜头朝 +X 看料箱后向码面",
+      "center_local_mm": [
+        -280.0,
+        537.0,
+        0.0
+      ],
+      "lens_local_mm": [
+        -263.0,
+        537.0,
+        0.0
+      ],
+      "tote_rear_face_local_x_mm": -68.0,
+      "lens_to_tote_rear_face_mm": 195.0,
+      "nominal_extended_lens_x_mm": 407.0
+    },
+    "ground_camera": {
+      "mount": "ToteFrame 前部，固定，镜头朝 -Y",
+      "center_mm": [
+        338.0,
+        317.0,
+        0.0
+      ],
+      "lens_mm": [
+        338.0,
+        300.0,
+        0.0
+      ],
+      "working_distance_m": 0.3
+    }
+  },
+  "motion": {
+    "duration_s": 14.0,
+    "fps": 10.0,
+    "frames": 141,
+    "phases": [
+      {
+        "phase": "RAISE",
+        "start_s": 0.0,
+        "end_s": 3.2,
+        "note": "升到目标层扫码位（料箱底 H+20）"
+      },
+      {
+        "phase": "IDENTIFY",
+        "start_s": 3.2,
+        "end_s": 4.0,
+        "note": "保持；目标码校验通过才允许伸叉"
+      },
+      {
+        "phase": "FORK",
+        "start_s": 4.0,
+        "end_s": 7.0,
+        "note": "两级同步前伸，总行程 670 mm"
+      },
+      {
+        "phase": "LOWER",
+        "start_s": 7.0,
+        "end_s": 7.6,
+        "note": "托台下降 20 mm，料箱落到层板"
+      },
+      {
+        "phase": "RETRACT",
+        "start_s": 7.6,
+        "end_s": 10.6,
+        "note": "空叉两级同步收回，料箱留在层板"
+      },
+      {
+        "phase": "RESET",
+        "start_s": 10.6,
+        "end_s": 14.0,
+        "note": "托台降到行驶位"
+      }
+    ],
+    "profile_keys": {
+      "lift_y": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          3.2,
+          430.0
+        ],
+        [
+          7.0,
+          430.0
+        ],
+        [
+          7.6,
+          410.0
+        ],
+        [
+          10.6,
+          410.0
+        ],
+        [
+          14.0,
+          0.0
+        ]
+      ],
+      "stage1_x": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          4.0,
+          0.0
+        ],
+        [
+          7.0,
+          390.0
+        ],
+        [
+          7.6,
+          390.0
+        ],
+        [
+          10.6,
+          0.0
+        ],
+        [
+          14.0,
+          0.0
+        ]
+      ],
+      "stage2_x": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          4.0,
+          0.0
+        ],
+        [
+          7.0,
+          280.0
+        ],
+        [
+          7.6,
+          280.0
+        ],
+        [
+          10.6,
+          0.0
+        ],
+        [
+          14.0,
+          0.0
+        ]
+      ],
+      "tote_x": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          4.0,
+          0.0
+        ],
+        [
+          7.0,
+          670.0
+        ],
+        [
+          14.0,
+          670.0
+        ]
+      ],
+      "tote_y": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          3.2,
+          430.0
+        ],
+        [
+          7.0,
+          430.0
+        ],
+        [
+          7.6,
+          410.0
+        ],
+        [
+          14.0,
+          410.0
+        ]
+      ]
+    },
+    "motors": [
+      "Lift_Y 托台（相对 MastFrame）",
+      "Stage1_X 一级叉（相对 LiftCarriage）",
+      "Stage2_X 二级叉（相对 ForkStage1）",
+      "Tote_X 料箱横向随动（相对 MastFrame）",
+      "Tote_Y 料箱竖向随动（相对 MastFrame）"
+    ],
+    "note": "顺序运动学；Tote 的 X/Y 由独立曲线驱动以表达脱叉，Parcel Lock 在 Tote 内。没有接触、重力、摩擦、力控或碰撞求解。"
+  },
+  "moving_envelope": {
+    "drive_envelope_mm": [
+      -318.0,
+      352.0
+    ],
+    "working_tip_full_extension_x_mm": 890.0,
+    "working_tote_full_extension_x_mm": [
+      602.0,
+      878.0
+    ]
+  }
+}

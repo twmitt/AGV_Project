@@ -1,0 +1,378 @@
+{
+  "schema": "A04-LAYER-REV2-2026.12.31",
+  "envelope": {
+    "base_length_mm": 640.0,
+    "base_width_mm": 418.0,
+    "ground_camera_front_x_mm": 352.0,
+    "overall_length_with_camera_mm": 670.0,
+    "overall_width_mm": 418.0,
+    "overall_half_diagonal_mm": 394.85,
+    "radius_mm": 400.0,
+    "required_radius_cells": 2
+  },
+  "tolerance": {
+    "dock_error_mm": 75.0,
+    "nominal_shelf_front_mm": 500.0,
+    "nominal_shelf_back_mm": 1000.0,
+    "nominal_tote_x_min_mm": 602.0,
+    "nominal_tote_x_max_mm": 878.0,
+    "tote_length_mm": 276.0,
+    "nominal_tote_rear_inside_shelf_mm": 102.0,
+    "nominal_fork_tip_mm": 890.0,
+    "nominal_fork_tip_to_back_mm": 110.0,
+    "lag75_shelf_front_mm": 575.0,
+    "lag75_tote_rear_inside_shelf_mm": 27.0,
+    "lag75_tote_front_to_shelf_back_mm": 197.0,
+    "over75_shelf_back_mm": 925.0,
+    "over75_tote_rear_inside_shelf_mm": 177.0,
+    "over75_tote_front_to_shelf_back_mm": 47.0,
+    "over75_fork_tip_to_back_mm": 35.0,
+    "over75_crossbar_front_to_shelf_front_clearance_mm": 35.0,
+    "over75_cargo_camera_lens_to_shelf_front_clearance_mm": 18.0,
+    "slot_through": 1.0,
+    "slot_length_mm": 500.0,
+    "slot_width_mm": 34.0,
+    "slot_center_abs_z_mm": 80.0,
+    "tine_width_mm": 28.0,
+    "tine_side_clearance_mm": 3.0,
+    "tote_support_width_mm": 126.0
+  },
+  "layers": [
+    {
+      "layer": "L1",
+      "shelf_surface_y_mm": 300.0,
+      "raise_lift_mm": -170.0,
+      "lower_lift_mm": -190.0,
+      "reset_lift_mm": 0.0,
+      "tote_bottom_raised_y_mm": 320.0,
+      "tote_bottom_landed_y_mm": 300.0,
+      "fork_total_stroke_mm": 670.0,
+      "lower_camera_y_at_scan_mm": 316.0,
+      "top_camera_y_at_scan_mm": 606.0,
+      "code_plate_center_mm": [
+        480.0,
+        300.0,
+        -147.0
+      ]
+    },
+    {
+      "layer": "L2",
+      "shelf_surface_y_mm": 600.0,
+      "raise_lift_mm": 130.0,
+      "lower_lift_mm": 110.0,
+      "reset_lift_mm": 0.0,
+      "tote_bottom_raised_y_mm": 620.0,
+      "tote_bottom_landed_y_mm": 600.0,
+      "fork_total_stroke_mm": 670.0,
+      "lower_camera_y_at_scan_mm": 616.0,
+      "top_camera_y_at_scan_mm": 906.0,
+      "code_plate_center_mm": [
+        480.0,
+        600.0,
+        -147.0
+      ]
+    },
+    {
+      "layer": "L3",
+      "shelf_surface_y_mm": 900.0,
+      "raise_lift_mm": 430.0,
+      "lower_lift_mm": 410.0,
+      "reset_lift_mm": 0.0,
+      "tote_bottom_raised_y_mm": 920.0,
+      "tote_bottom_landed_y_mm": 900.0,
+      "fork_total_stroke_mm": 670.0,
+      "lower_camera_y_at_scan_mm": 916.0,
+      "top_camera_y_at_scan_mm": 1206.0,
+      "code_plate_center_mm": [
+        480.0,
+        900.0,
+        -147.0
+      ]
+    },
+    {
+      "layer": "L4",
+      "shelf_surface_y_mm": 1200.0,
+      "raise_lift_mm": 730.0,
+      "lower_lift_mm": 710.0,
+      "reset_lift_mm": 0.0,
+      "tote_bottom_raised_y_mm": 1220.0,
+      "tote_bottom_landed_y_mm": 1200.0,
+      "fork_total_stroke_mm": 670.0,
+      "lower_camera_y_at_scan_mm": 1216.0,
+      "top_camera_y_at_scan_mm": 1506.0,
+      "code_plate_center_mm": [
+        480.0,
+        1200.0,
+        -147.0
+      ]
+    },
+    {
+      "layer": "L5",
+      "shelf_surface_y_mm": 1500.0,
+      "raise_lift_mm": 1030.0,
+      "lower_lift_mm": 1010.0,
+      "reset_lift_mm": 0.0,
+      "tote_bottom_raised_y_mm": 1520.0,
+      "tote_bottom_landed_y_mm": 1500.0,
+      "fork_total_stroke_mm": 670.0,
+      "lower_camera_y_at_scan_mm": 1516.0,
+      "top_camera_y_at_scan_mm": 1806.0,
+      "code_plate_center_mm": [
+        480.0,
+        1500.0,
+        -147.0
+      ]
+    },
+    {
+      "layer": "L6",
+      "shelf_surface_y_mm": 1800.0,
+      "raise_lift_mm": 1330.0,
+      "lower_lift_mm": 1310.0,
+      "reset_lift_mm": 0.0,
+      "tote_bottom_raised_y_mm": 1820.0,
+      "tote_bottom_landed_y_mm": 1800.0,
+      "fork_total_stroke_mm": 670.0,
+      "lower_camera_y_at_scan_mm": 1816.0,
+      "top_camera_y_at_scan_mm": 2106.0,
+      "code_plate_center_mm": [
+        480.0,
+        1800.0,
+        -147.0
+      ]
+    }
+  ],
+  "camera": {
+    "lower_layer_camera": [
+      {
+        "layer": "L1",
+        "camera_mm": [
+          210.0,
+          316.0,
+          -147.0
+        ],
+        "qr_mm": [
+          480.0,
+          300.0,
+          -147.0
+        ],
+        "horizontal_distance_mm": 270.0,
+        "vertical_offset_mm": -16.0,
+        "axis_down_deg": 3.391,
+        "slant_distance_mm": 270.47
+      },
+      {
+        "layer": "L2",
+        "camera_mm": [
+          210.0,
+          616.0,
+          -147.0
+        ],
+        "qr_mm": [
+          480.0,
+          600.0,
+          -147.0
+        ],
+        "horizontal_distance_mm": 270.0,
+        "vertical_offset_mm": -16.0,
+        "axis_down_deg": 3.391,
+        "slant_distance_mm": 270.47
+      },
+      {
+        "layer": "L3",
+        "camera_mm": [
+          210.0,
+          916.0,
+          -147.0
+        ],
+        "qr_mm": [
+          480.0,
+          900.0,
+          -147.0
+        ],
+        "horizontal_distance_mm": 270.0,
+        "vertical_offset_mm": -16.0,
+        "axis_down_deg": 3.391,
+        "slant_distance_mm": 270.47
+      },
+      {
+        "layer": "L4",
+        "camera_mm": [
+          210.0,
+          1216.0,
+          -147.0
+        ],
+        "qr_mm": [
+          480.0,
+          1200.0,
+          -147.0
+        ],
+        "horizontal_distance_mm": 270.0,
+        "vertical_offset_mm": -16.0,
+        "axis_down_deg": 3.391,
+        "slant_distance_mm": 270.47
+      },
+      {
+        "layer": "L5",
+        "camera_mm": [
+          210.0,
+          1516.0,
+          -147.0
+        ],
+        "qr_mm": [
+          480.0,
+          1500.0,
+          -147.0
+        ],
+        "horizontal_distance_mm": 270.0,
+        "vertical_offset_mm": -16.0,
+        "axis_down_deg": 3.391,
+        "slant_distance_mm": 270.47
+      },
+      {
+        "layer": "L6",
+        "camera_mm": [
+          210.0,
+          1816.0,
+          -147.0
+        ],
+        "qr_mm": [
+          480.0,
+          1800.0,
+          -147.0
+        ],
+        "horizontal_distance_mm": 270.0,
+        "vertical_offset_mm": -16.0,
+        "axis_down_deg": 3.391,
+        "slant_distance_mm": 270.47
+      }
+    ],
+    "top_camera_example_L6": {
+      "camera_mm": [
+        210.0,
+        2106.0,
+        -147.0
+      ],
+      "target_mm": [
+        480.0,
+        1800.0,
+        -147.0
+      ],
+      "horizontal_distance_mm": 270.0,
+      "vertical_offset_mm": -306.0,
+      "axis_down_deg": 48.576,
+      "slant_distance_mm": 408.09,
+      "reads_layer_qr": false
+    },
+    "cargo_camera": {
+      "mount": "两级伸缩货叉二级滑架上，随叉移动；镜头朝 +X 看料箱后向码面",
+      "center_local_mm": [
+        -280.0,
+        537.0,
+        0.0
+      ],
+      "lens_local_mm": [
+        -263.0,
+        537.0,
+        0.0
+      ],
+      "tote_rear_face_local_x_mm": -68.0,
+      "lens_to_tote_rear_face_mm": 195.0,
+      "nominal_extended_lens_x_mm": 407.0
+    },
+    "ground_camera": {
+      "mount": "ToteFrame 前部，固定，镜头朝 -Y",
+      "center_mm": [
+        338.0,
+        317.0,
+        0.0
+      ],
+      "lens_mm": [
+        338.0,
+        300.0,
+        0.0
+      ],
+      "working_distance_m": 0.3
+    }
+  },
+  "limits": {
+    "lift_y_mm": {
+      "min": -200.0,
+      "max": 1340.0,
+      "raise_targets": {
+        "L1": -170.0,
+        "L2": 130.0,
+        "L3": 430.0,
+        "L4": 730.0,
+        "L5": 1030.0,
+        "L6": 1330.0
+      },
+      "lower_targets": {
+        "L1": -190.0,
+        "L2": 110.0,
+        "L3": 410.0,
+        "L4": 710.0,
+        "L5": 1010.0,
+        "L6": 1310.0
+      }
+    },
+    "fork_stage1_x_mm": {
+      "min": 0.0,
+      "max": 390.0
+    },
+    "fork_stage2_x_mm": {
+      "min": 0.0,
+      "max": 280.0
+    },
+    "fork_total_x_mm": {
+      "min": 0.0,
+      "max": 670.0
+    }
+  },
+  "map_sensitivity": {
+    "scope": "仅内存敏感性；未改 official parameters.json，也未改任何 B/C/D 接口。",
+    "old_400mm_R2": {
+      "reachable": true,
+      "steps": 52
+    },
+    "old_400mm_R3": {
+      "reachable": true,
+      "steps": 52
+    },
+    "old_400mm_R4": {
+      "reachable": false,
+      "steps": null
+    },
+    "old_400mm_R5": {
+      "reachable": false,
+      "steps": null
+    },
+    "old_400mm_R2_steps": 52,
+    "three_cell_600mm_shelf_sensitivity": [
+      {
+        "mode": "south",
+        "reachable_R2": true,
+        "steps": 52,
+        "points": 53
+      },
+      {
+        "mode": "north",
+        "reachable_R2": true,
+        "steps": 52,
+        "points": 53
+      },
+      {
+        "mode": "split",
+        "reachable_R2": true,
+        "steps": 52,
+        "points": 53
+      },
+      {
+        "mode": "center_out",
+        "reachable_R2": true,
+        "steps": 52,
+        "points": 53
+      }
+    ],
+    "conclusion": "旧2格/400 mm的障碍投影容纳不了500 mm实体层板；D须按3格/600 mm或等效实体包络复核。四种3格扩展方向均保持R2起点-终点可达和52步；123个对接格的坐标/数量必须按最终占位重新枚举，不能直接沿用。"
+  }
+}
