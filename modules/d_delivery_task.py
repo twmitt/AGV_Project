@@ -5,7 +5,7 @@ from functools import partial
 from .contracts import cell_to_pose
 from .d_a03_planning import (START, a03_image_cell_to_world, bfs_steps,
                              load_world_map)
-from .d_a04_docking import make_pickplace_executor
+from .d_a04_docking import make_a04_docking_auditor, make_pickplace_executor
 from .d_body_safety import swept_circle_clear
 from .d_unified_report import build_summary, path_mask_rows, save_report, track_mask_rows
 from .d_visual_gate import (DELIVERY_TARGET_CATEGORY, height_allowed,
@@ -26,6 +26,9 @@ def _failure_reason(result):
     deploy = result.get("deploy_check") or {}
     if deploy and not deploy.get("safe"):
         return "deploy_rejected"
+    a04_check = result.get("a04_check") or {}
+    if a04_check and not a04_check.get("ok", True):
+        return a04_check.get("reason_code") or a04_check.get("reason") or "a04_gate_failed"
     visual = result.get("visual_check") or {}
     if visual and not visual.get("ok"):
         return visual.get("reason") or "visual_check_failed"
@@ -37,10 +40,14 @@ def _failure_reason(result):
     return "motion_or_plan_failed"
 
 
-def run_delivery_task(cargo_image, arrival_image, config, report_dir=None):
+def run_delivery_task(cargo_image, arrival_image, config, report_dir=None,
+                      channel="arm", a04_mode="deposit"):
     """二维码图像代表仿真输入，未连接真实相机或机构。
 
     report_dir 非空时自动输出统一测试报告（路线图、轨迹图、掩码与汇总指标）。
+    channel="a04" 时走方案一（C 七相位控制器为主控 + D 实际到位门控，支持
+    a04_mode="deposit"/"retrieve"）；默认 "arm" 沿用旧 pickplace_executor 通道，
+    两条通道仅在 a04_shelf_access.enabled 为真时生效。
     """
     params = active_params()
     radius_cells = params["inflation_radius_cells"]
@@ -203,20 +210,51 @@ def run_delivery_task(cargo_image, arrival_image, config, report_dir=None):
                                       expected_category=expected_category)
 
     # A04 分层对接门控：配置驱动启用，未启用时与既有主线/D4 冻结流完全一致。
-    # 回调签名沿用 simulation.run_mission 的 pickplace_executor，不依赖 C 尚未落地的状态机相位。
+    # channel="arm"（默认，旧通道）：pickplace_executor 回调挂在 ARM_DEPLOY 单状态；
+    # channel="a04"（方案一合并通道）：C 侧 A04TaskController 七相位状态机为主控，
+    # 注入 D 侧实际到位几何 auditor（面距/航向/横向偏移），支持放箱与取箱。
     a04_cfg = config.get("a04_shelf_access")
-    pickplace_executor = (make_pickplace_executor(order)
-                          if isinstance(a04_cfg, dict) and a04_cfg.get("enabled")
-                          else None)
-    result = run_mission(grid, start_world, goal_world, arrival_image, motion,
-                         goal_theta_rad=theta,
-                         expected_payload=target_qr, identify_validator=identify,
-                         motion_validator=clear,
-                         arm_enabled=True,
-                         deploy_checker=partial(check_deploy_safety,
-                                                goal_theta_rad=theta),
-                         accel_limit_mps2=motion.get("max_accel_mps2"),
-                         pickplace_executor=pickplace_executor)
+    a04_enabled_cfg = isinstance(a04_cfg, dict) and a04_cfg.get("enabled")
+    if a04_enabled_cfg and channel == "a04":
+        from .a04_camera_feed import SyntheticA04CameraFeed
+        from .controller_a04 import A04Structure, A04TaskController
+        spec_c = A04Structure()
+        layer_idx = order.get("layer")
+        if layer_idx is None:
+            layer_idx = int(round(height_m * 1000.0 / spec_c.layer_height_mm))
+        layer_idx = max(1, min(len(spec_c.layers), int(layer_idx)))
+        layer_name = f"L{layer_idx}"
+        # B4 层口牌码：优先订单显式 layer_code（RACK-<排><组>-L<层>），否则由 rack/shelf_id 推得；
+        # 两者都没有时不启用层口码门控，避免落到 B 侧默认 A1 排架造成错配。
+        rack = order.get("rack") or str(order.get("shelf_id") or "").split("_", 1)[-1] or None
+        layer_code = order.get("layer_code") or (f"RACK-{rack}-{layer_name}" if rack else None)
+        camera_feed = (SyntheticA04CameraFeed(cargo_code=target_qr, plate_code=layer_code,
+                                              layer=layer_name)
+                       if layer_code else None)
+        auditor = make_a04_docking_auditor(cell_to_pose(goal_world, res), theta,
+                                           float(height_m))
+        a04_controller = A04TaskController(
+            layer=layer_name, expected_qr=target_qr, mode=a04_mode,
+            docking_auditor=auditor, layer_code=layer_code, camera_feed=camera_feed,
+            spec=spec_c)
+        result = run_mission(grid, start_world, goal_world, arrival_image, motion,
+                             goal_theta_rad=theta,
+                             expected_payload=target_qr, identify_validator=identify,
+                             motion_validator=clear,
+                             accel_limit_mps2=motion.get("max_accel_mps2"),
+                             a04_enabled=True, a04_controller=a04_controller)
+    else:
+        pickplace_executor = (make_pickplace_executor(order) if a04_enabled_cfg
+                              else None)
+        result = run_mission(grid, start_world, goal_world, arrival_image, motion,
+                             goal_theta_rad=theta,
+                             expected_payload=target_qr, identify_validator=identify,
+                             motion_validator=clear,
+                             arm_enabled=True,
+                             deploy_checker=partial(check_deploy_safety,
+                                                    goal_theta_rad=theta),
+                             accel_limit_mps2=motion.get("max_accel_mps2"),
+                             pickplace_executor=pickplace_executor)
     result.update(cargo=cargo, goal_cell=list(goal), height_m=height_m,
                   body_radius_m=radius, scope="simulation_only")
     if result["state"] != "DONE":

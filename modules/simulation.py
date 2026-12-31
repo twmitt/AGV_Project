@@ -67,7 +67,8 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
     a04_enabled / a04_controller 为 AGV-A04 可选扩展：
     - a04_enabled=True 时状态流按《A04货架分层存取_分工改动清单》§0.4 走：
       放箱 DRIVE→RAISE→IDENTIFY→ALIGN→FORK(600)→LOWER(降20落箱)→RETRACT(空叉收叉)
-           →RESET(回行驶位)→DONE；取货为逆过程（LOWER 替换为 PICKUP 升20托起）；
+           →RESET(回行驶位)→DONE；取货为逆过程（RAISE 停扫码位 H−470、FORK 降 20 mm
+           入槽后伸叉、LOWER 替换为 PICKUP 升 20 mm 托起）；
     - a04_controller 需实现 step(phase, pose, ped_poses) -> (ok, reason, detail)，
       逐相位执行举升、内容校验、横移精对准、伸叉、落箱/托起、收叉与复位门控；
       结果附加 a04_execution 与 a04_check。

@@ -47,12 +47,13 @@ def build_camera_to_categories():
 
 def validate():
     cam_cats = build_camera_to_categories()
-    cat_to_cam = {
-        cat: cam
-        for cam, cats in cam_cats.items()
-        for cat in cats
-    }
-    rows = list(csv.DictReader(open(LABELS, encoding="utf-8-sig")))
+    # 按 camera_roles() 的声明顺序与 codes 顺序生成，避免 set 迭代顺序导致落盘 JSON 键序漂移
+    cat_to_cam = {}
+    for role in camera_roles():
+        for pattern in role["codes"]:
+            cat_to_cam.setdefault(code_pattern_to_category(pattern), role["name"])
+    with open(LABELS, encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
 
     stats = defaultdict(lambda: {"frames": 0, "decode_ok": 0, "class_ok": 0,
                                  "route_ok": 0, "cross_camera": 0})
