@@ -473,7 +473,8 @@ class A04TaskController:
                  lateral_error_mm: float = 0.0,
                  lidar: A04Lidar = None, spec: A04Structure = A04_SPEC,
                  mode: str = "deposit", face_distance_mm: float = None,
-                 heading_error_deg: float = 0.0, slot_offset_mm: float = 0.0):
+                 heading_error_deg: float = 0.0, slot_offset_mm: float = 0.0,
+                 docking_auditor=None):
         self.spec = spec
         self.layer = str(layer).upper()
         self.expected_qr = expected_qr
@@ -495,6 +496,11 @@ class A04TaskController:
         self.reason_code = None
         self.last_lidar = None
         self.docking_detail = None
+        # 方案一（D/C 合并）：注入实际到位几何 auditor（pose -> dict）后，面距/航向/
+        # 横向偏移改由实际停靠位计算；未注入时保持 C 侧名义口径，既有回归不受影响。
+        self.docking_auditor = docking_auditor
+        self.actual_docking = None
+        self.actual_pose = None
 
     @property
     def phases(self) -> tuple:
@@ -527,6 +533,23 @@ class A04TaskController:
         ), self.spec)
         return ok, reason, detail
 
+    def _sync_actual_docking(self, pose):
+        """把实际停靠位几何同步为门控输入（车位姿不变时只刷新一次，避免覆盖 ALIGN 残差）。"""
+        if self.docking_auditor is None or pose is None:
+            return
+        if (self.actual_pose is not None
+                and abs(pose.x_m - self.actual_pose[0]) <= 1e-6
+                and abs(pose.y_m - self.actual_pose[1]) <= 1e-6
+                and abs(pose.theta_rad - self.actual_pose[2]) <= 1e-6):
+            return
+        info = self.docking_auditor(pose)
+        self.actual_docking = dict(info)
+        self.actual_pose = (pose.x_m, pose.y_m, pose.theta_rad)
+        self.face_distance_mm = float(info.get("face_distance_mm", 0.0))
+        self.heading_error_deg = float(info.get("heading_error_deg", 0.0))
+        self.lateral_error_mm = float(info.get("lateral_error_mm", 0.0))
+        self.lateral_residual_mm = self.lateral_error_mm
+
     def docking_gate(self) -> tuple:
         """C3 货架对接门控：面距、正对、行程、门架高度、叉槽包络、LiDAR 净空。"""
         spec = self.spec
@@ -539,6 +562,10 @@ class A04TaskController:
                 code = c
             reasons.append(msg)
 
+        # 方案一：注入了 D 侧实际到位审计器时，以实际停靠位的几何判定为准
+        if self.actual_docking is not None and not self.actual_docking.get("ok", False):
+            _fail(self.actual_docking.get("reason_code") or "E_DOCK_ACTUAL",
+                  f"实际到位几何不合格：{self.actual_docking.get('reason') or ''}")
         if abs(self.face_distance_mm - spec.docking_face_distance_mm) > spec.docking_distance_tol_mm:
             _fail("E_FACE_DIST", f"停靠面距 {self.face_distance_mm:.1f} mm "
                                  f"偏离 {spec.docking_face_distance_mm:.0f}±{spec.docking_distance_tol_mm:.0f} mm")
@@ -561,6 +588,8 @@ class A04TaskController:
             "reason": "；".join(reasons) if reasons else "C3 货架对接门控通过",
             "face_distance_mm": round(self.face_distance_mm, 2),
             "heading_error_deg": round(self.heading_error_deg, 3),
+            "docking_source": "actual_pose" if self.actual_docking is not None else "nominal",
+            "actual": self.actual_docking,
             "geom": geom,
         }
         self.docking_detail = detail
@@ -576,6 +605,10 @@ class A04TaskController:
                                   "reason_code": reason_code})
         self.timeline.append({"phase": phase, "ok": bool(ok),
                               "reason": reason, "reason_code": reason_code,
+                              "lift_mm": round(self.lift_mm, 3),
+                              "fork_mm": round(self.fork_extended_mm, 1),
+                              "tote_on_fork": self.tote_on_fork,
+                              "tote_on_shelf": self.tote_on_shelf,
                               "detail": detail or {}})
         return bool(ok), reason, detail or {}
 
@@ -583,6 +616,7 @@ class A04TaskController:
         """执行单个 A04 相位，返回 (ok, reason, detail)。"""
         p = str(phase).upper()
         spec = self.spec
+        self._sync_actual_docking(pose)
         if p == "RAISE":
             target = (self.target_lift_release_mm if self.mode == "retrieve"
                       else self.target_lift_scan_mm)
@@ -764,6 +798,7 @@ class A04TaskController:
             "lift_range_mm": [self.spec.lift_min_mm, self.spec.lift_max_mm],
             "fork_stroke_mm": self.spec.fork_stroke_mm,
             "docking": self.docking_detail,
+            "actual_docking": self.actual_docking,
             "handoff": {
                 "mode": self.mode,
                 "layer": self.layer,

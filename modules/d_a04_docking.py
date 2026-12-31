@@ -249,6 +249,62 @@ def make_pickplace_executor(order, spec=A04_SPEC):
     return executor
 
 
+def make_a04_docking_auditor(goal_pose, theta_rad, height_m, spec=A04_SPEC,
+                             blocks=None, res=0.20):
+    """生成注入 C 侧 A04TaskController 的实际到位门控：pose -> dict。
+
+    合并口径（方案一：C 七相位为主控，D 以实际停靠位补对接门控）：
+    - 面距按实际车头方向射线量到最近货架前立面，公差取 D 侧 ±0.08 m；
+    - 航向偏差取实际停靠航向与目标朝向之差，公差取 D 侧 ±3°；
+    - 横向偏移为实际停靠点相对目标对接格中心沿货架面方向的偏差（mm），
+      交给 C 侧 ALIGN 麦轮横移消解；
+    - 叉槽/层板包络（叉尖不顶槽底、料箱完整落层板、叉齿不压层板）沿用
+      docking_audit，判据与 pickplace_executor 通道完全一致。
+    """
+    blocks = blocks if blocks is not None else load_shelf_blocks()
+    if hasattr(goal_pose, "x_m"):
+        gx, gy = float(goal_pose.x_m), float(goal_pose.y_m)
+    else:
+        gx, gy = float(goal_pose[0]), float(goal_pose[1])
+
+    def auditor(pose):
+        dist, shelf_id, _ = face_distance(pose, theta_rad, blocks, res)
+        face_mm = dist * 1000.0 if math.isfinite(dist) else 0.0
+        heading_deg = math.degrees((pose.theta_rad - theta_rad + math.pi)
+                                   % (2 * math.pi) - math.pi)
+        lateral_mm = (-(pose.x_m - gx) * math.sin(theta_rad)
+                      + (pose.y_m - gy) * math.cos(theta_rad)) * 1000.0
+        ok, reason, detail = docking_audit(pose, theta_rad, height_m, spec,
+                                           blocks, res)
+        code = None
+        if not ok:
+            code = {"dock_face_distance_out_of_range": "E_FACE_DIST",
+                    "no_shelf_in_heading": "E_FACE_DIST",
+                    "lift_out_of_range": "E_LIFT_RANGE"}.get(reason, "E_SLOT_GEOM")
+        elif abs(heading_deg) > spec["heading_tol_deg"]:
+            ok = False
+            reason = f"航向偏差 {heading_deg:.2f}° 超出 ±{spec['heading_tol_deg']:.0f}°"
+            code = "E_HEADING"
+        return {
+            "ok": bool(ok),
+            "reason": "actual_docking_ok" if ok else reason,
+            "reason_code": code,
+            "face_distance_mm": round(face_mm, 2),
+            "heading_error_deg": round(heading_deg, 3),
+            "lateral_error_mm": round(lateral_mm, 2),
+            "shelf_id": shelf_id,
+            "lift_mm": detail.get("lift_mm") if isinstance(detail, dict) else None,
+            "tine_tip_margin_mm": (detail.get("tine_tip_margin_mm")
+                                   if isinstance(detail, dict) else None),
+            "tote_tip_margin_mm": (detail.get("tote_tip_margin_mm")
+                                   if isinstance(detail, dict) else None),
+            "tine_in_mm": (detail.get("tine_in_mm")
+                           if isinstance(detail, dict) else None),
+        }
+
+    return auditor
+
+
 def remap_orders(config, grid=None, res=0.20, radius_cells=2, spec=A04_SPEC):
     """把订单表的 goal_cell/goal_theta_rad 重映射到合规对接格，并补层位字段。
 
