@@ -42,7 +42,8 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
                 start_pose=None, arm_enabled=False, deploy_checker=None,
                 accel_limit_mps2=None, identify_validator=None, motion_validator=None,
                 cargo_stow_checker=None, pickplace_executor=None,
-                landmark_servo=None, lidar_feedback=None):
+                landmark_servo=None, lidar_feedback=None,
+                a04_enabled=False, a04_controller=None):
     """返回状态日志和轨迹。时间为仿真秒数，异常由调用者记录。
 
     pedestrians 可选：传入 Pedestrian 列表后启用移动行人动态避障（安全停等 +
@@ -63,6 +64,12 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
     lidar_feedback 可选：DRIVE 每拍与 ARM_DEPLOY 的 LiDAR 扇区观测回调，签名
     (pose, ped_poses) -> (ok, reason, detail)；近距行人触发停等、遮挡触发安全停车，
     结果附加 lidar_check 与 lidar_steps。两者均默认 None，不改变冻结流。
+    a04_enabled / a04_controller 为 AGV-A04 可选扩展：
+    - a04_enabled=True 时状态流按 A 说明 §3 走
+      DRIVE→RAISE→IDENTIFY→ALIGN→FORK→RETRACT→LOWER→DONE；
+    - a04_controller 需实现 step(phase, pose, ped_poses) -> (ok, reason, detail)，
+      逐相位执行举升、横移精对准、伸叉/收叉与回落门控；结果附加 a04_execution。
+    二者均默认关闭，不改变 D4 冻结流。
     """
     res = params["resolution_m"]
     dt = params["dt_s"]
@@ -90,6 +97,7 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
     landmark_check = None
     lidar_check = None
     lidar_steps = []
+    a04_check = None
     if pedestrians:
         cfg = avoidance_config or AvoidanceConfig()
         fleet = PedestrianFleet(pedestrians, res, dt, cfg)
@@ -221,10 +229,19 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
                 qr_ok = qr_ok and bool(lm_ok)
             if not qr_ok:
                 retries += 1
+            elif a04_controller is not None:
+                ident_ok, _, ident_detail = a04_controller.step("IDENTIFY", pose, [])
+                events["a04_step_ok"] = bool(ident_ok)
             events.update(qr_success=qr_ok, retries=retries,
                           max_retries=params["qr_max_retries"])
             if arm_enabled:
                 events["arm_enabled"] = True
+        elif state in (State.RAISE, State.ALIGN, State.FORK, State.RETRACT, State.LOWER):
+            ped_poses = fleet.poses if dynamic is not None else []
+            ok, reason, detail = a04_controller.step(state.value, pose, ped_poses)
+            a04_check = {"phase": state.value, "ok": bool(ok),
+                         "reason": reason, "detail": detail}
+            events["a04_step_ok"] = bool(ok)
         elif state == State.ARM_DEPLOY:
             ped_poses = fleet.poses if dynamic is not None else []
             checker = deploy_checker or check_deploy_safety
@@ -252,6 +269,8 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
                     deploy_check["reason"] = f"{deploy_check['reason']}；LiDAR 净空拒绝：{ld_reason}"
             events["arm_enabled"] = True
             events["deploy_safe"] = bool(safe)
+        if a04_enabled:
+            events["a04_enabled"] = True
         nxt = next_state(state, **events)
         logs.append({"time_s": elapsed, "state": state.value, "next": nxt.value})
         state = nxt
@@ -269,6 +288,8 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
     if lidar_feedback is not None:
         out["lidar_check"] = lidar_check
         out["lidar_steps"] = lidar_steps
+    if a04_controller is not None:
+        out["a04_execution"] = a04_controller.audit()
     if dynamic is not None:
         out["avoidance"] = {
             "pedestrians": [{"pid": p.pid, "waypoints": list(p.waypoints),
@@ -308,57 +329,57 @@ def _write_evidence(result, out_dir):
 
 
 if __name__ == "__main__":
-    """PyCharm 直接运行：A03-R2 官方地图 + 地标位姿闭环 + LiDAR 观测端到端基线。"""
+    """PyCharm 直接运行：AGV-A04 六相位闭环 + LiDAR 观测端到端基线。"""
     from functools import partial
     import numpy as np
-    from modules.controller_a03 import A03_SPEC, check_deploy_safety
-    from modules.controller_a03_r2 import A03R2_SPEC, r2_params
-    from modules.controller_r2_perception import (
-        make_landmark_servo_callback, make_lidar_feedback_callback,
+    from modules.controller_a04 import (
+        A04_SPEC, A04TaskController, a04_avoidance_config, a04_default_pedestrians,
+        a04_params,
     )
     from modules.d_a03_planning import GOAL, START, load_world_map
     from modules.d_visual_gate import make_delivery_validator
 
     root = _FsPath(__file__).resolve().parent.parent
-    spec = A03R2_SPEC
-    params = r2_params(spec)
+    spec = A04_SPEC
+    params = a04_params(spec)
     out = root / "outputs"
     grid, _ = load_world_map()
     inflated = map_inflate(grid, spec.inflation_radius_cells)
     qr = root / "data" / "qr_dataset" / "base.png"
-    landmark = root / "data" / "qr_dataset_pose" / "frame_013_rotation_0.png"
-    if not qr.is_file() or not landmark.is_file():
-        raise FileNotFoundError("未找到 AGV-A03-R2 标准二维码或地标帧")
+    if not qr.is_file():
+        raise FileNotFoundError("未找到 AGV-A04 标准二维码")
 
     qr_content = "AGV-BIN-001"
+    ctrl = A04TaskController(layer="L6", expected_qr=qr_content, lateral_error_mm=42.0)
     result = run_mission(
         grid, START, GOAL, str(qr), params,
-        goal_theta_rad=spec.goal_theta_rad,
+        goal_theta_rad=0.0,
         expected_payload=qr_content,
+        pedestrians=a04_default_pedestrians(),
+        avoidance_config=a04_avoidance_config(spec),
         identify_validator=make_delivery_validator(qr_content, expected_category="cargo"),
-        landmark_servo=make_landmark_servo_callback(str(landmark)),
-        lidar_feedback=make_lidar_feedback_callback(
-            grid, res=spec.resolution_m, inflated=inflated),
-        arm_enabled=True,
-        deploy_checker=partial(check_deploy_safety, spec=A03_SPEC,
-                               goal_theta_rad=spec.goal_theta_rad),
+        lidar_feedback=lambda pose, ped_poses: ctrl.lidar_feedback(
+            grid, pose, ped_poses, inflated=inflated),
+        cargo_stow_checker=ctrl.stow_checker,
         accel_limit_mps2=spec.design_accel_mps2,
+        a04_enabled=True,
+        a04_controller=ctrl,
     )
-    result["goal_theta_rad"] = spec.goal_theta_rad
+    result["goal_theta_rad"] = 0.0
     _write_evidence(result, out)
     track = result["track"]
     collisions = sum(bool(row["collision"]) for row in track)
     last = track[-1]
     target = cell_to_pose(GOAL, params["resolution_m"])
     pos_err = math.hypot(last["x_m"] - target.x_m, last["y_m"] - target.y_m)
-    heading_err = math.degrees(abs((last["theta_rad"] - spec.goal_theta_rad + math.pi)
+    heading_err = math.degrees(abs((last["theta_rad"] + math.pi)
                                    % (2 * math.pi) - math.pi))
-    print(f"AGV-A03-R2 状态={result['state']} 路径点={len(result['path'])} "
+    print(f"AGV-A04 状态={result['state']} 路径点={len(result['path'])} "
           f"轨迹步数={len(track)} 碰撞={collisions} 耗时={last['time_s']:.2f}s")
     print(f"位置误差={pos_err:.4f}m(≤0.10) 航向误差={heading_err:.3f}°(≤5)")
-    print(f"地标闭环={result['landmark_check']['ok']}  "
+    print(f"收拢姿态={result['cargo_stow_check']['ok']}  "
           f"LiDAR 净空={result['lidar_check']['lidar_clear']}  "
-          f"最小障碍距={result['lidar_check']['min_obstacle_distance_m']} m")
+          f"六相位门控={result['a04_execution']['all_gates_pass']}")
     print(f"证据已写出：{out / 'mission.json'}、{out / 'track.csv'}、{out / 'state_log.csv'}")
 
     from modules.controller_visualization import render_dashboard
@@ -373,5 +394,6 @@ if __name__ == "__main__":
     print(f"异常分支：空白二维码 -> {blank['state']}，识别重试 {blank_attempts} 次")
     assert result["state"] == "DONE" and collisions == 0
     assert pos_err <= 0.10 and heading_err <= 5.0
-    assert result["landmark_check"]["ok"] and result["lidar_check"]["lidar_clear"]
+    assert result["cargo_stow_check"]["ok"] and result["lidar_check"]["lidar_clear"]
+    assert result["a04_execution"]["all_gates_pass"]
     assert blank["state"] == "SAFE_STOP" and blank_attempts == params["qr_max_retries"]

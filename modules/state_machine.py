@@ -8,6 +8,11 @@ class State(str, Enum):
     DRIVE = "DRIVE"
     IDENTIFY = "IDENTIFY"
     ARM_DEPLOY = "ARM_DEPLOY"   # AGV-A03 展开作业安全门控（默认关闭，保持 D4 冻结流）
+    RAISE = "RAISE"             # AGV-A04 托台升至目标层扫码位（默认关闭）
+    ALIGN = "ALIGN"             # AGV-A04 麦轮横移精对准叉槽（默认关闭）
+    FORK = "FORK"               # AGV-A04 货叉前伸 300 mm 定位（默认关闭）
+    RETRACT = "RETRACT"         # AGV-A04 货叉收回（默认关闭）
+    LOWER = "LOWER"             # AGV-A04 托台回落至收拢位（默认关闭）
     DROP = "DROP"
     DONE = "DONE"
     SAFE_STOP = "SAFE_STOP"
@@ -18,12 +23,15 @@ def next_state(state: State, *, path_found: bool = False,
                retries: int = 0, max_retries: int = 3,
                timeout: bool = False,
                arm_enabled: bool = False, deploy_safe: bool = False,
-               cargo_stow_ready: bool = True) -> State:
+               cargo_stow_ready: bool = True,
+               a04_enabled: bool = False, a04_step_ok: bool = False) -> State:
     """纯状态转换。重试次数为已失败次数，超时进入安全停车。
 
-    arm_enabled=False 时完全保持 D4 冻结的六状态成功流；
-    arm_enabled=True（AGV-A03）时，二维码识别成功后须先经 ARM_DEPLOY 安全门控：
-    停稳且作业区前方无人才能进入 DROP，否则 SAFE_STOP（依据 A 说明 §3.2/§7.6）。
+    a04_enabled=False 且 arm_enabled=False 时完全保持 D4 冻结的六状态成功流；
+    a04_enabled=True（AGV-A04）时按 A 说明 §3 的时序：
+    DRIVE->RAISE->IDENTIFY(内容校验)->ALIGN->FORK->RETRACT->LOWER->DONE，
+    任一相位门控失败立即 SAFE_STOP；
+    arm_enabled=True（AGV-A03）时，识别成功后须先经 ARM_DEPLOY 安全门控。
     """
     if state in (State.DONE, State.SAFE_STOP):
         return state
@@ -34,13 +42,27 @@ def next_state(state: State, *, path_found: bool = False,
     if state == State.PLAN:
         return State.DRIVE if path_found else State.SAFE_STOP
     if state == State.DRIVE:
-        return State.IDENTIFY if arrived else State.DRIVE
+        if arrived:
+            return State.RAISE if a04_enabled else State.IDENTIFY
+        return State.DRIVE
+    if state == State.RAISE:
+        return State.IDENTIFY if a04_step_ok else State.SAFE_STOP
     if state == State.IDENTIFY:
         if qr_success:
+            if a04_enabled:
+                return State.ALIGN
             return State.ARM_DEPLOY if arm_enabled else State.DROP
         return State.SAFE_STOP if retries >= max_retries else State.IDENTIFY
     if state == State.ARM_DEPLOY:
         return State.DROP if deploy_safe else State.SAFE_STOP
+    if state == State.ALIGN:
+        return State.FORK if a04_step_ok else State.SAFE_STOP
+    if state == State.FORK:
+        return State.RETRACT if a04_step_ok else State.SAFE_STOP
+    if state == State.RETRACT:
+        return State.LOWER if a04_step_ok else State.SAFE_STOP
+    if state == State.LOWER:
+        return State.DONE if a04_step_ok else State.SAFE_STOP
     if state == State.DROP:
         return State.DONE if cargo_stow_ready else State.SAFE_STOP
     raise ValueError("未知状态")
@@ -87,7 +109,27 @@ if __name__ == "__main__":
     assert next_state(State.ARM_DEPLOY, arm_enabled=True, deploy_safe=False) == State.SAFE_STOP
     print("AGV-A03 展开门控自检通过：安全放行 DROP、不安全 SAFE_STOP")
 
-    # AGV-A03-R2 载货行驶姿态门控自检（默认开启，不改变既有成功流）
+    # AGV-A04 六相位作业流自检（默认 a04_enabled=False，不影响 D4 冻结流）
+    a04_flow = [State.START, State.PLAN, State.DRIVE, State.RAISE, State.IDENTIFY,
+                State.ALIGN, State.FORK, State.RETRACT, State.LOWER, State.DONE]
+    a04_events = [
+        {},
+        {"path_found": True},
+        {"arrived": True, "a04_enabled": True},
+        {"a04_step_ok": True, "a04_enabled": True},
+        {"qr_success": True, "a04_enabled": True},
+        {"a04_step_ok": True, "a04_enabled": True},
+        {"a04_step_ok": True, "a04_enabled": True},
+        {"a04_step_ok": True, "a04_enabled": True},
+        {"a04_step_ok": True, "a04_enabled": True},
+    ]
+    for state, ev in zip(a04_flow, a04_events):
+        nxt = next_state(state, **ev)
+        assert nxt == a04_flow[a04_flow.index(state) + 1], (state, nxt)
+    assert next_state(State.FORK, a04_enabled=True, a04_step_ok=False) == State.SAFE_STOP
+    print("AGV-A04 六相位作业流自检通过：RAISE→IDENTIFY→ALIGN→FORK→RETRACT→LOWER→DONE")
+
+    # 收拢行驶姿态门控自检（默认开启，不改变既有成功流）
     assert next_state(State.DROP, cargo_stow_ready=True) == State.DONE
     assert next_state(State.DROP, cargo_stow_ready=False) == State.SAFE_STOP
-    print("AGV-A03-R2 载货姿态门控自检通过：姿态就绪放行 DONE、未就绪 SAFE_STOP")
+    print("收拢行驶姿态门控自检通过：姿态就绪放行 DONE、未就绪 SAFE_STOP")
