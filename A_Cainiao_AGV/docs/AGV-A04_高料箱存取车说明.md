@@ -45,7 +45,7 @@ A04目前**沿用A包的六层货架与地图基线**，不是团队当前主工
 - 视觉识别算法、状态机、实际货架控制器均未实现；
 - 原AGV-A03关节臂方案仍在同包中保留，不覆盖A03文件。
 
-![A04总览](../outputs/solidworks_tote/A04_high_tote_overview.png)
+*（旧版总览图 `outputs/solidworks_tote/A04_high_tote_overview.png` 已随旧 300 mm 单级叉模型清理删除；当前 Rev.2 总览见 `outputs/solidworks_tote_v2/A04L_overview.png`）*
 
 ## 1. 外形和机构
 
@@ -59,7 +59,7 @@ A04目前**沿用A包的六层货架与地图基线**，不是团队当前主工
 | 机械臂 | 无 | 无 |
 | 人机界面 | 蓝色外壳、警示牌、红色急停、状态灯 | 沿用A03的LiDAR、开放计算板、绿色状态灯、红色急停和橙色警示条 |
 
-![A04二维码接口示意](../outputs/solidworks_tote/A04_qr_workflow.png)
+*（旧版二维码接口示意图 `outputs/solidworks_tote/A04_qr_workflow.png` 已随旧 300 mm 单级叉模型清理删除；Rev.2 动作序列见 `outputs/solidworks_tote_v2/A04L_motion_sequence.png`）*
 
 ### 1.2 零件和顶层组件
 

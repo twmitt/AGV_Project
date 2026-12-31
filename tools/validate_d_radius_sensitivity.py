@@ -98,7 +98,7 @@ def render_comparison(rows, grid, start, goal, output):
                  + (f"{row['astar_steps']} steps" if row["reachable"] else "UNREACHABLE"))
         cv2.putText(canvas, label, (offset_x, 32), font, 0.55,
                     (35, 50, 70), 1, cv2.LINE_AA)
-    cv2.putText(canvas, "A03 body inflation radius sensitivity | 50x40 grid @ 0.20 m/cell",
+    cv2.putText(canvas, "AGV-A04-L body inflation radius sensitivity | 50x40 grid @ 0.20 m/cell",
                 (gap, 18), font, 0.6, (45, 55, 70), 1, cv2.LINE_AA)
     ok, encoded = cv2.imencode(".png", canvas)
     if not ok:

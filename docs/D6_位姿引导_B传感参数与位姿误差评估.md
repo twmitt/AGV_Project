@@ -1,5 +1,11 @@
 # D6 位姿引导｜B（传感与驱动）传感参数与位姿误差评估
 
+> **口径更新（AGV-A04-L 主线，2026-12-31）**：主线已切至 AGV-A04-L（A03/A03-R/A03-R2 模型已删除）。车头下视相机改按
+> `data/b_sensor_spec.json:a04.cameras.front_down_camera`（lens=(338,300,0) 镜高 0.30 m；内参 640×480 / fx=fy=457.0074、HFOV 70° 与 A03-R2 相同；
+> 工作距离 0.30 m 见 `A_Cainiao_AGV/parameters_tote.json:cameras.ground_camera`），`pose_guidance.lens_height_above_ground_m` 已由 0.32 改为 0.30 m，
+> 100 帧真值集与内参/QR 边长沿用不重生成。下文 A03-R2 安装位（x=545 mm, y=320 mm）与 `wrist_camera_for_reference`（A03-R2 腕部相机，A04 无此相机）为历史留档，
+> A04 相机分工以 `a04.cameras` 与 `modules/controller_a04.py camera_roles()` 为准。
+
 > 依据：阶段审核老师要求「加二维码地标 + 做视觉位姿引导」（对应任务书 L3，纯软件仿真，
 > 严禁 ROS/Gazebo/深度学习）。相机参数已按成员 A 的 **AGV-A03-R2 落地模型标称相机**
 > 对齐（`A_Cainiao_AGV/parameters_A03R2_cameras.json` 的 `front_down_camera`，

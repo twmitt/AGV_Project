@@ -1,6 +1,6 @@
 """D6 产出：按 R2 双相机分工的分相机类别路由验证（B 侧）。
 
-依据 A03-R2 锁定双相机分工 modules/controller_a03_r2.py camera_roles()：
+依据 B 侧历史三类码路由数据集口径（modules/controller_a03_r2.py 兼容 shim 的 camera_roles()；A04 相机分工以 modules/controller_a04.py camera_roles() / data/b_sensor_spec.json:a04.cameras 为准）：
   腕部 WristCameraHead  读 AGV-BIN-（cargo）、RACK-（shelf）
   下视 DownCamera       读 LMK-（landmark）
 LiDAR 不计入相机模块。
@@ -83,7 +83,7 @@ def validate():
         all_cross += int(cross)
 
     result = {
-        "basis": "modules/controller_a03_r2.py camera_roles() + modules.vision.classify_qr",
+        "basis": "modules/controller_a03_r2.py camera_roles()（历史路由数据集口径）+ modules.vision.classify_qr",
         "source": "data/qr_dataset_three/labels.csv",
         "seed": 42,
         "total_frames": total,

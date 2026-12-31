@@ -1,4 +1,4 @@
-"""A03 货物派单、车身安全及到站放行的仿真编排。"""
+"""A04-L 货物派单、车身安全及到站放行的仿真编排。"""
 import math
 from functools import partial
 
@@ -126,7 +126,7 @@ def run_delivery_task(cargo_image, arrival_image, config, report_dir=None,
     # 接线做成配置驱动：现行演示/30 单配置均显式 expected_category="cargo"；
     # A 已将库内 8 点投递码统一为 AGV-BIN-001~008，与三类码口径一致。
     # 显式省略或置 None 时关闭类别门控（仅用于兼容旧配置与测试注入）；
-    # 类别门控只落在 D 侧 A03 统一入口的包装函数里，不改共享 run_mission
+    # 类别门控只落在 D 侧 A04-L 统一入口的包装函数里，不改共享 run_mission
     # 与 D4 冻结接口 decode_qr。
     expected_category = config.get("expected_category")
     arrival_qr = decode_qr(arrival_image)

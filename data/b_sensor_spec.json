@@ -33,7 +33,7 @@
     ]
   },
   "pose_guidance": {
-    "basis": "A_Cainiao_AGV/parameters_A03R2_cameras.json (front_down_camera) + modules/controller_a03_r2.py camera_roles；B 侧据 A03-R2 落地模型标称相机重算，替代已作废的 fx=700/300x300 旧假设",
+    "basis": "A_Cainiao_AGV/parameters_tote.json cameras.ground_camera + data/b_sensor_spec.json:a04.cameras.front_down_camera（AGV-A04-L Rev.2：lens=(338,300,0) 即镜高 0.30 m；内参 fx=457.0074 / 640×480 与旧 A03-R2 相同）+ modules/controller_a04.py camera_roles；B 侧按 A04 车头下视相机标称重标，替代已作废的 fx=700/300x300 旧假设与 A03-R2 腕部相机口径",
     "status": "design_nominal_baseline_not_measured",
     "camera_role": "front_down_camera（车头下视，光轴垂直向下读地面地标码 LMK-，解相对位姿）",
     "code_category": "landmark",
@@ -53,7 +53,7 @@
       0.0,
       0.0
     ],
-    "lens_height_above_ground_m": 0.32,
+    "lens_height_above_ground_m": 0.3,
     "lens_height_allowed_range_m": [
       0.3,
       0.35
@@ -97,7 +97,7 @@
         0.0,
         0.3109
       ],
-      "note": "数据区 21 模块×7px=147px，Z0=fx·0.10/147≈0.311m，落在 A 标称镜头高 0.30–0.35m 允许带内"
+      "note": "数据区 21 模块×7px=147px，Z0=fx·0.10/147≈0.311m，落在 A04 车头下视相机镜高 0.30 m 的工作距离允许带（0.30–0.35 m）内"
     },
     "pose_error_threshold": {
       "position_m": 0.1,

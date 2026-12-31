@@ -6,7 +6,7 @@
 输入：`data/b_sensor_spec.json:pose_guidance`、`data/qr_dataset_pose/labels_pose.csv` + 帧图
 输出：`outputs/d_pose_guidance/summary.json`、`outputs/d_pose_guidance/report.md`
 
-说明：这是纯软件仿真验证，相机参数为 A03-R2 设计标称基线，非实物标定。
+说明：这是纯软件仿真验证，相机参数为 AGV-A04-L 车头下视相机设计标称基线（镜高 0.30 m，内参 fx=457.0074 与 A03-R2 相同），非实物标定。
 """
 import argparse
 import csv

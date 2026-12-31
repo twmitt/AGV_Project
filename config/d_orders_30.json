@@ -1,5 +1,5 @@
 {
-  "description": "30 个教学假设订单，仅用于多订单回归测试。正式货物与目的地对应表待组长与 A 确认；随机的是测试订单，不代表真实货物目的地。到站目标码按 B 的 D6 规范统一为货物码 AGV-BIN-（cargo）；height_m 的六层层高 0.30~1.80 m 依据 A_Cainiao_AGV/parameters.json 的 shelf_system.layer_levels_m，A03/A03-R 运动学可达 >=1.80 m；无真实单据与货物，仅作仿真测试。；已按 A04 分层对接口径重映射至 6 组货架合规对接格（面距 500 mm、车头正对货架面），新增 shelf_id / shelf_cell / layer / lift_mm / fork_x_mm 字段，a04_shelf_access 启用软件门控；并按 B 侧 B4 层口牌口径为每单补 rack（排+组，如 B1）与 layer_code（RACK-<rack>-L<层>，shelf 类，与 cargo 类 target_qr 区分）。Rev.2（A 的 d32ad08）：Fork_X 600→670（两级 390+280）、层板深/槽长 400→500（3 格=600 占位，向背面外扩 1 格）、料箱局部 x −68..208、叉齿局部 x −310..220；对接格只保留正面 60 格（A 排 theta=+90°、B 排 theta=−90°，车头从中央通道正对层口牌）",
+  "description": "30 个教学假设订单，仅用于多订单回归测试。正式货物与目的地对应表待组长与 A 确认；随机的是测试订单，不代表真实货物目的地。到站目标码按 B 的 D6 规范统一为货物码 AGV-BIN-（cargo）；height_m 的六层层高 0.30~1.80 m 依据 A_Cainiao_AGV/parameters.json 的 shelf_system.layer_levels_m，A04-L Lift_Y 行程 -200..+1340 mm 可达 >=1.80 m；无真实单据与货物，仅作仿真测试。；已按 A04 分层对接口径重映射至 6 组货架合规对接格（面距 500 mm、车头正对货架面），新增 shelf_id / shelf_cell / layer / lift_mm / fork_x_mm 字段，a04_shelf_access 启用软件门控；并按 B 侧 B4 层口牌口径为每单补 rack（排+组，如 B1）与 layer_code（RACK-<rack>-L<层>，shelf 类，与 cargo 类 target_qr 区分）。Rev.2（A 的 d32ad08）：Fork_X 600→670（两级 390+280）、层板深/槽长 400→500（3 格=600 占位，向背面外扩 1 格）、料箱局部 x −68..208、叉齿局部 x −310..220；对接格只保留正面 60 格（A 排 theta=+90°、B 排 theta=−90°，车头从中央通道正对层口牌）",
   "scope": "simulation_only",
   "seed": 20261229,
   "source_map": "config/a03_map_raw.json（50x40 格，0.20 m/格）",
@@ -14,13 +14,13 @@
   "mechanism_limits": {
     "min_m": 0.3,
     "max_m": 1.8,
-    "note": "按 A03 六层货架层高暂设的假设范围，最终可达高度待 A 的机构设计确认"
+    "note": "按 A04-L 六层货架层高暂设的假设范围，可达高度已由 Lift_Y -200..+1340 mm 覆盖"
   },
   "visual": {
     "max_offset_norm": 0.15,
     "note": "图像层中心偏差阈值，待相机安装位置确定后与 C 联调"
   },
-  "_parameter_source": "运动与地图参数统一读取根目录 parameters.json（A03 口径）；本文件 motion 仅作任务级覆盖槽，默认为空。",
+  "_parameter_source": "运动与地图参数统一读取根目录 parameters.json（A04-L 口径）；本文件 motion 仅作任务级覆盖槽，默认为空。",
   "motion": {},
   "orders": {
     "AGV-BIN-001": {
