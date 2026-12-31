@@ -307,7 +307,26 @@ def render_sensitivity(rows, path):
         d.text((cx - 32, 214), names.get(row["R"], ""), font=_font(16), fill=INK if row["R"] == 2 else MUTED)
     # 基础障碍、安全带堆叠指示（借用柱顶线的文字说明）
     d.text((94, 838), "绿色 = 膨胀后起终点仍可达；红色 = 起终点被安全带覆盖或通路被切断。", font=_font(17), fill=MUTED)
-    d.text((90, 925), "结论：R=1～3 格（0.20～0.60 m）均保持起终点可达；R=4 格（0.80 m）起失效。", font=_font(19, True), fill=INK)
+    # 结论按本次扫描结果动态生成，避免换终点后文案与柱状图不一致
+    reach = [row for row in rows if row.get("reachable")]
+    fail = [row for row in rows if not row.get("reachable")]
+
+    def _span(items):
+        if len(items) == 1:
+            return "R=%d 格（%.2f m）" % (items[0]["R"], items[0]["R_m"])
+        if all(b["R"] == a["R"] + 1 for a, b in zip(items, items[1:])):
+            return "R=%d～%d 格（%.2f～%.2f m）" % (items[0]["R"], items[-1]["R"],
+                                                   items[0]["R_m"], items[-1]["R_m"])
+        return "、".join("R=%d 格（%.2f m）" % (r["R"], r["R_m"]) for r in items)
+
+    if reach and fail:
+        line1 = "结论：%s保持起终点可达；%s起失效（目标格被膨胀带覆盖或主通道被切断）。" % (
+            _span(reach), _span(fail))
+    elif reach:
+        line1 = "结论：%s均保持起终点可达。" % _span(reach)
+    else:
+        line1 = "结论：所列膨胀半径下起终点均不可达。"
+    d.text((90, 925), line1, font=_font(19, True), fill=INK)
     d.text((90, 958), "设计采用 R=2 格（0.40 m）；1.40 m 主通道仍保留 0.20 m 的额外半径余量。", font=_font(19, True), fill=INK)
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     img.save(path, optimize=True)
