@@ -43,6 +43,17 @@ def main():
     os.makedirs(out, exist_ok=True)
 
     p = load_parameters(os.path.abspath(args.config))
+    # 图中车体外廓用当前AGV-A04-L Rev.2；parameters.json的robot段仍保留A03历史结构参数，
+    # 这里只覆盖地图展示字段，不改变栅格、R=2或任何导航参数。
+    p["robot"].update({
+        "id": "AGV-A04-L",
+        "overall_length_m": 0.670,
+        "overall_width_m": 0.418,
+        "overall_height_m": 2.136,
+        "half_diagonal_m": 0.3949,
+        "radius_m": 0.40,
+        "radius_cells": 2,
+    })
     W, H = grid_shape(p)
     res = float(p["map"]["resolution_m_per_cell"])
     R = int(p["robot"]["radius_cells"])
