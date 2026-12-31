@@ -54,6 +54,9 @@ class A04DockingTests(unittest.TestCase):
         self.assertEqual(self.grid[30][5], 1)
         self.assertEqual(self.grid[18][5], 1)
         self.assertEqual(bfs_steps(self.grid, START, GOAL), 52)
+        # 幂等：A 官方图将来改成 3 格后不会再向外多扩
+        _, again = shelf_blocks_for_spec(blocks=blocks)
+        self.assertEqual(len(again), 0)
 
     def test_layer_lift_table(self):
         expected = {0.3: -170.0, 0.6: 130.0, 0.9: 430.0,

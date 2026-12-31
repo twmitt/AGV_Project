@@ -91,11 +91,11 @@ def shelf_blocks_for_spec(blocks=None, spec=A04_SPEC):
     向背面外扩，正面（中央通道侧）不变。返回 (扩展后的 blocks, 新增占用格集合)。"""
     blocks = load_shelf_blocks() if blocks is None else blocks
     cells = int(spec.get("shelf_occupy_cells", 3))
-    extra = max(0, cells - 2)          # 原地图按 2 格=400 mm 投影
-    if extra == 0:
-        return list(blocks), set()
     out, added = [], set()
     for (x0, x1, y0, y1, sid) in blocks:
+        # 逐块按实际占位宽度计算：A 包官方 parameters.json 若已改成 3 格，
+        # 则 extra=0（不会重复外扩）；仍是 2 格/400 投影时向背面补 1 格。
+        extra = max(0, cells - (y1 - y0 + 1))
         if shelf_back_side(sid) > 0:
             new = (x0, x1, y0, y1 + extra, sid)
             for dy in range(1, extra + 1):
