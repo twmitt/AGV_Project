@@ -1,4 +1,4 @@
-"""验证室内地图、A*、控制和二维码识别的完整任务。"""
+"""验证 A04 六组六层货架地图、A*、控制和二维码识别的完整任务。"""
 import argparse
 import json
 import math
@@ -11,9 +11,11 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from modules import station_map
 from modules.astar import astar_plan
 from modules.contracts import cell_to_pose
+from modules.d_a03_planning import GOAL, START, load_world_map
+from modules.map_model import map_inflate
+from modules.params import active_params
 from modules.simulation import run_mission
 from modules.vision_evaluation import standard_image
 
@@ -50,9 +52,10 @@ def main():
     args = parser.parse_args()
     if args.samples < 1:
         parser.error("样本数必须为正")
-    params = json.loads((ROOT / "config" / "station_params.json").read_text(encoding="utf-8-sig"))
-    grid, inflated = station_map.load_map(), station_map.inflate_map(params["inflation_radius_cells"])
-    start, goal = station_map.start_goal()
+    params = active_params()
+    grid = load_world_map()[0]
+    inflated = map_inflate(grid, params["inflation_radius_cells"])
+    start, goal = START, GOAL
     image, _ = standard_image("AGV-BIN-001")
     formal = evaluate(grid, inflated, start, goal, image, params)
     points = [(x, y) for y, row in enumerate(inflated) for x, value in enumerate(row)

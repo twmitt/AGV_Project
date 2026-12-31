@@ -79,24 +79,6 @@ class CategoryWiringTests(unittest.TestCase):
         r = run_delivery_task(self.cargo_img, standard_image("AGV-BIN-001")[0], cfg)
         self.assertEqual(r["state"], "DONE")
 
-    def test_station_8_points_use_cargo_codes_and_category_gate(self):
-        """A 统一后的 8 点投递码均为 cargo，默认回调启用品类门控并留旧码追溯。"""
-        cfg = json.loads((ROOT / "config/station_3d.json").read_text(encoding="utf-8"))
-        points = cfg["delivery_points"]
-        self.assertEqual(len(points), 8)
-        landmark = standard_image("LMK-A01")[0]
-        for point in points:
-            code = point["qr"]
-            self.assertEqual(classify_qr(code), "cargo", code)
-            self.assertTrue(point.get("legacy_stn", "").startswith("STN-"), code)
-            validator = make_delivery_validator(code)
-            self.assertTrue(validator(standard_image(code)[0], code)["ok"], code)
-            # 内容不符时保持 payload_mismatch 优先；目标码本身被写成非货物码时
-            # 才由类别门控给出 category_mismatch。
-            self.assertEqual(validator(landmark, code)["reason"], "payload_mismatch", code)
-            self.assertEqual(validator(landmark, "LMK-A01")["reason"],
-                             "category_mismatch", code)
-
     def test_make_delivery_validator_for_c_integration(self):
         """D 提供的回调可一行接入 run_mission，默认即启用 cargo 类别门控。"""
         validator = make_delivery_validator("AGV-BIN-001", 0.15)

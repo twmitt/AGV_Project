@@ -2,8 +2,8 @@
   {
     "R": 1,
     "R_m": 0.2,
-    "inf_free": 1232,
-    "inf_blocked": 768,
+    "inf_free": 1160,
+    "inf_blocked": 840,
     "start_free": true,
     "goal_free": true,
     "reachable": true,
@@ -12,8 +12,8 @@
   {
     "R": 2,
     "R_m": 0.4,
-    "inf_free": 884,
-    "inf_blocked": 1116,
+    "inf_free": 808,
+    "inf_blocked": 1192,
     "start_free": true,
     "goal_free": true,
     "reachable": true,
@@ -22,8 +22,8 @@
   {
     "R": 3,
     "R_m": 0.6,
-    "inf_free": 544,
-    "inf_blocked": 1456,
+    "inf_free": 464,
+    "inf_blocked": 1536,
     "start_free": true,
     "goal_free": true,
     "reachable": true,
@@ -32,8 +32,8 @@
   {
     "R": 4,
     "R_m": 0.8,
-    "inf_free": 312,
-    "inf_blocked": 1688,
+    "inf_free": 272,
+    "inf_blocked": 1728,
     "start_free": false,
     "goal_free": false,
     "reachable": false,

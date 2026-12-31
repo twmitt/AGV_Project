@@ -7,9 +7,7 @@ from modules.astar import astar_search
 from modules.path_analysis import analyze_path
 from modules.path_visualization import save_path_image
 
-RESOLUTION_M = json.loads(
-    (Path(__file__).resolve().parent / "config" / "station_params.json").read_text(encoding="utf-8-sig")
-)["resolution_m"]
+RESOLUTION_M = 0.10   # 独立示例地图（20×20 手算小例），与主线 6×6 货架地图无关
 START = (2, 4)
 GOAL = (16, 4)
 

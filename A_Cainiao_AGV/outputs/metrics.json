@@ -1,5 +1,5 @@
 {
-  "config": "D:\\zuoye\\A_Cainiao_AGV\\parameters.json",
+  "config": "D:\\AGV_Project\\A_Cainiao_AGV\\parameters.json",
   "scene": "校园菜鸟驿站室内包裹投递场景",
   "width": 50,
   "height": 40,
@@ -18,11 +18,11 @@
     37,
     6
   ],
-  "raw_free": 1585,
-  "raw_blocked": 415,
-  "inf_free": 884,
-  "inf_blocked": 1116,
-  "inflation_band_cells": 701,
+  "raw_free": 1517,
+  "raw_blocked": 483,
+  "inf_free": 808,
+  "inf_blocked": 1192,
+  "inflation_band_cells": 709,
   "total": 2000,
   "start_free": true,
   "goal_free": true,
@@ -109,7 +109,7 @@
     }
   ],
   "obstacle_cells_by_type": {
-    "shelf": 136,
+    "shelf": 204,
     "counter": 34,
     "locker": 38,
     "staging": 27,

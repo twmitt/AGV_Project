@@ -161,7 +161,7 @@ def render_markdown(rows, start, goal, res, order_stats):
         "310 mm 为超出量，不是应缩短量）。本分析已将扫描上限扩至 1.00 m，与 C 的包络复核一致："
         "R=0.80 m 与 R=1.00 m 在当前冻结地图均不可达，须缩短 STOW 后伸或调整通道净宽后再复核。",
         "- 结论范围：仅静态栅格折叠行驶；机械臂展开包络与三维干涉另见 A 的 "
-        "`A_Cainiao_AGV/docs/AGV-A03R2_力学与包络校核.md` 与 C 的 `inflation_audit()`。",
+        "`A_Cainiao_AGV/docs/AGV-A04L_货架分层存取改造说明.md`（Rev.2 几何与 ±80 包络）与 C 的 `inflation_audit()`。",
         "",
         "## 待确认输入",
         "",
