@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""A04-L Rev.2 纯解析回归：不依赖SolidWorks，验证±75、槽、行程与时间轴。"""
+"""A04-L Rev.2 纯解析回归：不依赖SolidWorks，验证±80、槽、行程与时间轴。"""
 from __future__ import annotations
 
 import math
@@ -32,17 +32,48 @@ class A04LayerDesignTests(unittest.TestCase):
         self.assertGreaterEqual(d.TOTE_X_MIN_MM, d.TINE_LOCAL_X_MIN_MM)
         self.assertLessEqual(d.TOTE_X_MAX_MM, d.TINE_LOCAL_X_MAX_MM)
 
-    def test_plus_minus_75_complete_support_and_back_clearance(self):
+    def test_plus_minus_80_complete_support_and_back_clearance(self):
         t = d.tolerance_checks()
-        self.assertAlmostEqual(t["lag75_tote_rear_inside_shelf_mm"], 27.0)
-        self.assertGreater(t["lag75_tote_rear_inside_shelf_mm"], 0.0)
-        self.assertGreater(t["lag75_tote_front_to_shelf_back_mm"], 0.0)
-        self.assertAlmostEqual(t["over75_fork_tip_to_back_mm"], 35.0)
-        self.assertGreater(t["over75_fork_tip_to_back_mm"], 0.0)
-        self.assertAlmostEqual(t["over75_crossbar_front_to_shelf_front_clearance_mm"], 35.0)
-        self.assertGreater(t["over75_cargo_camera_lens_to_shelf_front_clearance_mm"], 0.0)
-        self.assertGreater(t["over75_tote_rear_inside_shelf_mm"], 0.0)
-        self.assertGreater(t["over75_tote_front_to_shelf_back_mm"], 0.0)
+        self.assertEqual(d.DOCK_ERROR_MM, 80.0)
+        self.assertAlmostEqual(t["lag_tote_rear_inside_shelf_mm"], 22.0)
+        self.assertGreater(t["lag_tote_rear_inside_shelf_mm"], 0.0)
+        self.assertGreater(t["lag_tote_front_to_shelf_back_mm"], 0.0)
+        self.assertAlmostEqual(t["over_fork_tip_to_back_mm"], 30.0)
+        self.assertGreater(t["over_fork_tip_to_back_mm"], 0.0)
+        self.assertAlmostEqual(t["over_crossbar_front_to_shelf_front_clearance_mm"], 30.0)
+        self.assertAlmostEqual(t["over_cargo_camera_lens_to_shelf_front_clearance_mm"], 13.0)
+        self.assertGreater(t["over_cargo_camera_lens_to_shelf_front_clearance_mm"], 0.0)
+        self.assertGreater(t["over_tote_rear_inside_shelf_mm"], 0.0)
+        self.assertGreater(t["over_tote_front_to_shelf_back_mm"], 0.0)
+
+    def test_final_rack_direction_and_coordinates(self):
+        layout = d.rack_layout()
+        self.assertEqual(layout["mode_alias_in_A_direction_study"], "center_out")
+        racks = {r["id"]: r for r in layout["racks"]}
+        self.assertEqual(len(racks), 6)
+        for key in ("RACK_A1", "RACK_A2", "RACK_A3"):
+            r = racks[key]
+            self.assertEqual(r["image_cells_inclusive"]["y0"], 9)
+            self.assertEqual(r["image_cells_inclusive"]["y1"], 11)
+            self.assertEqual(r["world_rect_m"]["y0"], 5.6)
+            self.assertEqual(r["world_rect_m"]["y1"], 6.2)
+            self.assertEqual(r["front_side"], "south")
+            self.assertAlmostEqual(r["approach_heading_rad"], math.pi / 2)
+        for key in ("RACK_B1", "RACK_B2", "RACK_B3"):
+            r = racks[key]
+            self.assertEqual(r["image_cells_inclusive"]["y0"], 19)
+            self.assertEqual(r["image_cells_inclusive"]["y1"], 21)
+            self.assertEqual(r["world_rect_m"]["y0"], 3.6)
+            self.assertEqual(r["world_rect_m"]["y1"], 4.2)
+            self.assertEqual(r["front_side"], "north")
+            self.assertAlmostEqual(r["approach_heading_rad"], -math.pi / 2)
+        self.assertEqual(racks["RACK_A1"]["world_rect_m"]["x0"], 0.2)
+        self.assertEqual(racks["RACK_A2"]["world_rect_m"]["x0"], 4.6)
+        self.assertEqual(racks["RACK_A3"]["world_rect_m"]["x0"], 8.2)
+        self.assertEqual(racks["RACK_A1"]["world_rect_m"]["x1"], 3.2)
+        self.assertEqual(racks["RACK_A2"]["world_rect_m"]["x1"], 6.8)
+        self.assertEqual(racks["RACK_A3"]["world_rect_m"]["x1"], 9.8)
+        self.assertEqual(sum(r["front_dock_candidates_precheck"] for r in racks.values()), 60)
 
     def test_slot_and_support(self):
         self.assertEqual((d.SLOT_Z_LEFT_INNER_MM, d.SLOT_Z_LEFT_OUTER_MM), (-97.0, -63.0))
@@ -91,6 +122,18 @@ class A04LayerDesignTests(unittest.TestCase):
         self.assertAlmostEqual(retracted["fork_total_mm"], 0.0)
         self.assertAlmostEqual(retracted["tote_x"], d.FORK_TOTAL_STROKE_MM)
         self.assertAlmostEqual(retracted["tote_y"], d.lower_lift_mm(h))
+
+    def test_fork_stages_move_simultaneously_and_speed_budget(self):
+        args = d.as_handoff()["motion"]["fork_stage_motion"]
+        self.assertEqual(args["stage1_relative_stroke_mm"], 390.0)
+        self.assertEqual(args["stage2_relative_stroke_mm"], 280.0)
+        self.assertEqual(args["extend_duration_s"], 3.0)
+        self.assertEqual(args["retract_duration_s"], 3.0)
+        self.assertEqual(args["stage1_peak_speed_mm_s"], 195.0)
+        self.assertEqual(args["stage2_relative_peak_speed_mm_s"], 140.0)
+        self.assertEqual(args["fork_tip_total_peak_speed_mm_s"], 335.0)
+        self.assertAlmostEqual(args["fork_total_average_speed_mm_s"], 223.333, delta=0.001)
+        self.assertTrue(args["type"].startswith("两级同时"))
 
     def test_motion_phases_cover_duration(self):
         self.assertEqual(d.PHASES[0][1], 0.0)
