@@ -76,7 +76,7 @@ python tools/validate_integration.py
 | C 独立端到端（含 L2） | `python -m modules.controller_a04_mission` | `START→PLAN→DRIVE`（含动态行人 P1 y=10、P2 y=25 + 虚拟 LiDAR 近距门控 0.10 m + 局部重规划 + 安全停等）→ 七相位主控 → `DONE` | `DONE`：578 步 / 28.90 s / 0 碰撞 / 行人最小 0.5855 m / 重规划 4 次 / 终点 0.0329 m、2.770° / **PASS** |
 | C 控制器自检 | `python -m modules.controller_a04` | 逐层核对扫码位 H−470 / 落箱位 H−490 / 叉唇让位位 H−504、Lift −210..+1340、Fork 670=390+280、停靠 ±80 mm / ±3°、横移 ≤3 mm 与放/取七相位门控 | 全 **PASS** |
 | C 参考闭环基线 | `python -m modules.simulation` | 差速参考模型闭环：规划→跟踪→识别（失败重试 3 次）→投放 → 可选 LiDAR/行人 | `DONE`：547 步 / 27.30 s / 0 碰撞 / 0.0329 m、2.661°；空白码 → `SAFE_STOP`（重试 3 次） |
-| 单元测试 | `python -m unittest discover -s tests`；A 包同命令 | 地图、规划、控制、执行器、传感、视觉、D6 类别/位姿、A04 几何门控、参数四方一致、30 单回归等 | 根 **207 项 OK**；`A_Cainiao_AGV` **30 项 OK** |
+| 单元测试 | `python -m unittest discover -s tests`；A 包同命令 | 地图、规划、控制、执行器、传感、视觉、D6 类别/位姿、A04 几何门控、参数四方一致、30 单回归等 | 根 **208 项 OK**；`A_Cainiao_AGV` **30 项 OK** |
 
 **相位门控（流程安全性）**：每个相位在 `modules/controller_a04.py` 内有进入门控与拒绝原因：停靠位姿超 ±80 mm / ±3° 拒绝举升伸叉；`IDENTIFY` 校验货物码 `AGV-BIN-*`（cargo）内容；`FORK` 前用下层相机校验层口牌 `RACK-<排><组>-L<层>`（shelf）；放箱 `LOWER` 到落箱位 H−490 落箱、`RETRACT` 必须先降到让位位 H−504 才允许空叉收回；取货 `FORK` 必须先降到让位位 H−504 才允许空叉前伸、`PICKUP` 从让位位升 34 mm 回到 H−470 才允许带箱收回。任一条件不满足即停在当前相位并记录原因，不会带病伸叉/落箱/行驶；错码、落箱失败、叉未复位时车辆不进入行驶。
 
@@ -116,7 +116,7 @@ python tools/validate_integration.py
 三项铁律落实：
 - **① 手算对标**：`tools/benchmark_astar.py` 的 `manual_detour`（5×5 单障碍，手算最短路 8 步）与 `unreachable` 案例，A* 路径长度与 BFS 最短步数逐案一致（`tests/test_astar_benchmark.py`）；A 包 `outputs/metrics.json` / `connectivity_bfs_check.json` 给出原始/膨胀障碍格数（483 / 1192）与 BFS 连通性核对；跟踪由 `modules/controller.py:track_step` 与 `modules/kinematics.py`、`modules/vehicle_model.py` 的解析模型实现，到位误差用 `tools/validate_integration.py` / `tools/validate_d_multi_order.py` 统计并与任务书 ≤±10 cm / ≤±5° 对表。
 - **② 敏感性分析**：D7 膨胀半径单因素（0.20–1.00 m，`tools/validate_d_radius_sensitivity.py`，失效边界 R≥0.60 m）；二维码亮度单因素（`tools/scan_qr_brightness.py`，29 点，含失效边界说明）；A 包地图侧 R 敏感性 `A_Cainiao_AGV/outputs/sensitivity_R.png`。
-- **③ 模型可复现**：依赖仅 `requirements.txt`（opencv-python / numpy / qrcode）；随机种子固定（评测 `--seed 42`、订单集 `d_orders_30.json`）；所有入口一条命令可复跑并落盘 CSV/JSON/PNG；单元测试使用仓库内相对路径、不读写仓库外目录。
+- **③ 模型可复现**：依赖仅 `requirements.txt`（opencv-python / numpy / qrcode）；随机种子固定（评测 `--seed 42`、订单集 `d_orders_30.json`）；所有入口一条命令可复跑并落盘 CSV/JSON/PNG；单元测试使用仓库内相对路径、不修改仓库文件（个别可视化回归用例会在系统临时目录写中间产物）。
 
 ## 冻结接口与口径出处
 
@@ -169,7 +169,7 @@ pose = cell_to_pose(path[0], 0.1)
 result = decode_qr("qr.png")
 ```
 
-C 联调时参考 `modules/simulation.py`，D 侧 A04 统一任务编排参考 `modules/d_delivery_task.py`（`channel="a04"`）。参数变化需同步记录依据。测试已覆盖任务书 T1–T5 的规划、跟踪、视觉与闭环，并补充随机目标导航、失败注入、手算对标与单因素敏感性分析（根 207 项 + A 包 30 项 unittest 全部通过）。物理距离/方向估计由 D6 位姿引导给出（标称内参、非实物标定），目标高度与机构包络已由 A Rev.2 定稿（Lift −210..+1340、Fork 670、670×418×2136 mm）；接触/重力/力控求解与实物标定不在纯仿真范围内。
+C 联调时参考 `modules/simulation.py`，D 侧 A04 统一任务编排参考 `modules/d_delivery_task.py`（`channel="a04"`）。参数变化需同步记录依据。测试已覆盖任务书 T1–T5 的规划、跟踪、视觉与闭环，并补充随机目标导航、失败注入、手算对标与单因素敏感性分析（根 208 项 + A 包 30 项 unittest 全部通过）。物理距离/方向估计由 D6 位姿引导给出（标称内参、非实物标定），目标高度与机构包络已由 A Rev.2 定稿（Lift −210..+1340、Fork 670、670×418×2136 mm）；接触/重力/力控求解与实物标定不在纯仿真范围内。
 
 ## Gitee 协作
 
