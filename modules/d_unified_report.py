@@ -215,6 +215,7 @@ def build_summary(result, evidence):
             "bfs_steps": plan.get("bfs_steps"),
             "optimal_match": plan.get("optimal_match"),
             "blocked_cells": sum(map(sum, inflated)),
+            "raw_blocked_cells": sum(map(sum, grid)),
             "free_cells": sum(v == 0 for row in inflated for v in row),
         },
         "motion": {
@@ -315,7 +316,8 @@ def _draw_route_map(result, evidence, output):
     start, goal = evidence["start_world"], evidence["goal_world"]
     save_path_image(grid, path, start, goal, output,
                     inflated=inflated, resolution_m=res, y_down=False)
-    image = cv2.imread(str(output), cv2.IMREAD_COLOR)
+    # Windows下cv2.imread/imwrite不能可靠处理中文路径；用字节流读回再绘制。
+    image = cv2.imdecode(np.fromfile(str(output), dtype=np.uint8), cv2.IMREAD_COLOR)
     if image is None:
         return
     if len(track) > 1:
@@ -433,7 +435,7 @@ def _render_markdown(summary, files):
         f"| A* 路径点 / 步数 / 规划距离 | {plan['planned_points']} / {plan['planned_steps']} / {plan['planned_distance_m']:.2f} m |",
         f"| BFS 最短步数核对 | {plan['bfs_steps']}（最优一致：{plan['optimal_match']}） |",
         f"| 规划耗时 / 展开节点 / 队列峰值 | {plan['planning_time_ms']:.4f} ms / {plan['expanded_nodes']} / {plan['frontier_peak']} |",
-        f"| 原始障碍 / 膨胀后禁行格 | {plan['blocked_cells'] - plan['free_cells']} / {plan['blocked_cells']} |",
+        f"| 原始障碍 / 膨胀后禁行格 | {plan['raw_blocked_cells']} / {plan['blocked_cells']} |",
         f"| 轨迹采样点 / 行驶耗时 | {motion['track_samples']} / {motion['drive_time_s']:.2f} s |",
         f"| 碰撞次数 / 路径掩码异常 / 轨迹掩码异常 / 车身包络异常 | {motion['collision_count']} / {motion['path_mask_violations']} / {motion['track_mask_violations']} / {motion['body_envelope_violations']} |",
         f"| 终点位置误差 / 航向误差 | {motion['position_error_m']} m（≤{motion['position_limit_m']}） / {motion['heading_error_deg']}°（≤{motion['heading_limit_deg']}°） |",

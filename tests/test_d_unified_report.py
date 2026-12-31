@@ -29,7 +29,7 @@ class UnifiedReportTests(unittest.TestCase):
     def test_report_outputs_all_evidence(self):
         cfg = load_config()
         with tempfile.TemporaryDirectory() as folder:
-            out = Path(folder)
+            out = Path(folder) / "中文输出"
             target_qr = next(iter(cfg["orders"].values()))["target_qr"]
             result = run_delivery_task(standard_image("AGV-BIN-001")[0],
                                        standard_image(target_qr)[0], cfg,
@@ -41,6 +41,7 @@ class UnifiedReportTests(unittest.TestCase):
                 self.assertGreater((out / name).stat().st_size, 0, name)
             summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
             self.assertTrue(summary["passed"])
+            self.assertEqual(summary["planning"]["raw_blocked_cells"], 483)
             expected_distance = round((len(result["path"]) - 1)
                                       * summary["planning"]["resolution_m"], 4)
             self.assertEqual(summary["planning"]["planned_distance_m"], expected_distance)
