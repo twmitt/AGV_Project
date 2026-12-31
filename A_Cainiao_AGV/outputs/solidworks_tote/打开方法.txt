@@ -1,6 +1,0 @@
-先解压整个包，不要直接在压缩包里双击。
-
-方法1：先启动 SolidWorks 2022，再 文件→打开→AGV_Cainiao_Tote.SLDASM。
-方法2：双击本文件夹里的 open_A04.bat。
-
-如果只复制总装 SLDASM 而不带 parts 文件夹，会出现零件引用丢失，所以请保留同目录的 parts 文件夹。
