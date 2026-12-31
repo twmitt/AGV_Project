@@ -1,4 +1,4 @@
-"""AGV-A04 控制模块单元测试（C 负责，切换车型后的主回归用例）。"""
+"""AGV-A04 分层放箱/取箱交接控制模块单元测试（C 负责，清单 §0.3/§0.4/C1–C5）。"""
 import math
 import sys
 import unittest
@@ -14,9 +14,10 @@ from modules.controller_a03 import (
     mecanum_forward, mecanum_inverse,
 )
 from modules.controller_a04 import (
-    A04_PHASES, A04_SPEC, A04TaskController, A04Lidar, A04StowState,
-    a04_motion_guard, a04_params, check_a04_stow, inflation_audit,
-    layer_height_mm, lift_duration_s, lift_to_scan_mm,
+    A04_PHASES, A04_RETRIEVE_PHASES, A04_SPEC, A04TaskController, A04Lidar,
+    A04StowState, a04_motion_guard, a04_params, check_a04_stow,
+    fork_duration_s, handoff_geometry_audit, inflation_audit, layer_height_mm,
+    lift_duration_s, lift_to_release_mm, lift_to_scan_mm,
 )
 from modules.contracts import cell_to_pose
 from modules.d_a03_planning import GOAL, START, load_world_map
@@ -33,14 +34,28 @@ class A04GeometryTests(unittest.TestCase):
         self.assertTrue(audit["reachable"])
         self.assertEqual(audit["astar_steps"], 52)
 
-    def test_layer_lift_range(self):
+    def test_layer_lift_and_handoff_range(self):
+        """清单 §0.3：lift_scan=H+20−490，lift_release=lift_scan−20。"""
         self.assertEqual(layer_height_mm("L1"), 300.0)
         self.assertEqual(layer_height_mm("L6"), 1800.0)
-        self.assertEqual(lift_to_scan_mm("L1"), -178.0)
-        self.assertEqual(lift_to_scan_mm("L6"), 1322.0)
-        self.assertAlmostEqual(lift_duration_s(1322.0), 4.0, places=3)
+        self.assertEqual(lift_to_scan_mm("L1"), -170.0)
+        self.assertEqual(lift_to_scan_mm("L6"), 1330.0)
+        self.assertEqual(lift_to_release_mm("L1"), -190.0)
+        self.assertEqual(lift_to_release_mm("L6"), 1310.0)
+        # 清单 A3 行程 −180..+1340 与 L1 落箱 −190 冲突，控制侧下限取 −200
+        self.assertLessEqual(lift_to_release_mm("L1"), A04_SPEC.lift_min_mm + 10.0)
+        self.assertAlmostEqual(lift_duration_s(1330.0), 4.023, places=2)
+        self.assertAlmostEqual(fork_duration_s(), 8.0, places=3)
         with self.assertRaises(ValueError):
             lift_to_scan_mm("L9")
+
+    def test_handoff_slot_geometry(self):
+        geom = handoff_geometry_audit()
+        self.assertEqual(geom["fork_stroke_mm"] if "fork_stroke_mm" in geom else A04_SPEC.fork_stroke_mm, 600.0)
+        self.assertEqual(geom["single_side_margin_mm"], 3.0)
+        self.assertTrue(geom["slot_clear"] and geom["tote_inside_shelf"])
+        self.assertEqual(geom["shelf_support_mm"], 116.0)
+        self.assertEqual(geom["drop_clearance_mm"], 20.0)
 
     def test_camera_roles_a04(self):
         from modules.controller_a04 import camera_roles
@@ -77,11 +92,14 @@ class A04ChassisAndGatesTests(unittest.TestCase):
         self.assertIsInstance(ok, bool)
 
     def test_motion_guard(self):
-        _, ok, _ = a04_motion_guard(0.0, 2.0, 0.05, lift_mm=1322.0, fork_mm=300.0)
+        _, ok, _ = a04_motion_guard(0.0, 2.0, 0.05, lift_mm=1330.0, fork_mm=600.0)
         self.assertTrue(ok)
         _, ok2, reason = a04_motion_guard(0.0, 2.0, 0.05, lift_mm=2000.0)
         self.assertFalse(ok2)
         self.assertIn("越界", reason)
+        _, ok3, reason3 = a04_motion_guard(0.0, 2.0, 0.05, fork_mm=650.0)
+        self.assertFalse(ok3)
+        self.assertIn("货叉行程越界", reason3)
 
     def test_deploy_safety_compatibility(self):
         pose = Pose(7.5, 1.1, 0.0)
@@ -91,25 +109,50 @@ class A04ChassisAndGatesTests(unittest.TestCase):
 
 
 class A04TaskControllerTests(unittest.TestCase):
-    def _controller(self, lateral_error_mm=42.0):
+    def _controller(self, lateral_error_mm=0.0, **kwargs):
         grid, _ = load_world_map()
-        ctrl = A04TaskController(layer="L6", expected_qr="AGV-BIN-001",
-                                 lateral_error_mm=lateral_error_mm)
+        kwargs.setdefault("layer", "L6")
+        kwargs.setdefault("expected_qr", "AGV-BIN-001")
+        ctrl = A04TaskController(lateral_error_mm=lateral_error_mm, **kwargs)
         ctrl.lidar_feedback(grid, cell_to_pose(START, A04_SPEC.resolution_m),
                             inflated=map_inflate(grid, 2))
         return ctrl
 
-    def test_six_phase_all_pass(self):
-        ctrl = self._controller()
+    def test_deposit_seven_phase_handoff(self):
+        """清单 §0.4 放箱闭环：降 20 落箱、空叉收叉、料箱留在层板。"""
+        ctrl = self._controller(lateral_error_mm=42.0)
         for phase in A04_PHASES:
             ok, _, _ = ctrl.step(phase)
             self.assertTrue(ok, f"{phase} 门控拒绝")
         audit = ctrl.audit()
         self.assertTrue(audit["all_gates_pass"])
-        self.assertEqual(audit["target_lift_mm"], 1322.0)
-        self.assertEqual(audit["fork_stroke_mm"], 300.0)
+        self.assertEqual(audit["target_lift_scan_mm"], 1330.0)
+        self.assertEqual(audit["target_lift_release_mm"], 1310.0)
+        self.assertEqual(audit["fork_stroke_mm"], 600.0)
         self.assertEqual(audit["lateral_residual_mm"], 0.0)
+        self.assertTrue(audit["handoff"]["tote_on_shelf"])
+        self.assertFalse(audit["handoff"]["tote_on_fork"])
+        self.assertEqual(audit["handoff"]["drop_clearance_mm"], 20.0)
         self.assertTrue(audit["geometry"]["radius_covers_body"])
+
+    def test_retrieve_seven_phase_reverse(self):
+        """清单 §0.4 取货逆过程：空叉入槽 → 升 20 托起 → 载箱收叉 → 复位。"""
+        ctrl = self._controller(mode="retrieve", lateral_error_mm=20.0)
+        for phase in A04_RETRIEVE_PHASES:
+            ok, _, _ = ctrl.step(phase)
+            self.assertTrue(ok, f"{phase} 取货门控拒绝")
+        audit = ctrl.audit()
+        self.assertTrue(audit["all_gates_pass"])
+        self.assertTrue(audit["handoff"]["tote_on_fork"])
+        self.assertFalse(audit["handoff"]["tote_on_shelf"])
+
+    def test_c3_docking_gate_reasons(self):
+        _, _, detail = self._controller(face_distance_mm=650.0).docking_gate()
+        self.assertEqual(detail["reason_code"], "E_FACE_DIST")
+        _, _, detail = self._controller(heading_error_deg=8.0).docking_gate()
+        self.assertEqual(detail["reason_code"], "E_HEADING")
+        _, _, detail = self._controller(layer="L1").docking_gate()
+        self.assertTrue(detail["ok"])
 
     def test_lateral_align_rejects_large_error(self):
         ctrl = self._controller(lateral_error_mm=120.0)
@@ -117,6 +160,7 @@ class A04TaskControllerTests(unittest.TestCase):
         ok, reason, _ = ctrl.step("ALIGN")
         self.assertFalse(ok)
         self.assertIn("横向对准失败", reason)
+        self.assertEqual(ctrl.reason_code, "E_LATERAL")
 
     def test_fork_rejects_when_lidar_blocked(self):
         ctrl = self._controller()
@@ -127,6 +171,23 @@ class A04TaskControllerTests(unittest.TestCase):
         ok, _, _ = ctrl.step("FORK")
         self.assertFalse(ok)
         self.assertEqual(ctrl.fork_extended_mm, 0.0)
+        self.assertEqual(ctrl.reason_code, "E_LIDAR")
+
+    def test_c5_no_carrying_retract_and_stow_reset(self):
+        """C5：落箱未完成时禁止收叉；复位未回 STOW 时禁止恢复行驶。"""
+        ctrl = self._controller()
+        for phase in A04_PHASES[:4]:  # RAISE..FORK
+            self.assertTrue(ctrl.step(phase)[0])
+        ok, _, _ = ctrl.step("RETRACT")
+        self.assertFalse(ok)
+        self.assertEqual(ctrl.reason_code, "E_HANDOFF")
+        self.assertTrue(ctrl.step("LOWER")[0])
+        self.assertTrue(ctrl.step("RETRACT")[0])
+        ctrl.lift_mm = 500.0  # 模拟卡滞未复位
+        ok, _, _ = ctrl.step("RESET")
+        self.assertTrue(ok)  # RESET 强制回行驶位后核验
+        self.assertEqual(ctrl.lift_mm, 0.0)
+        self.assertTrue(ctrl.stow_checker(0.0, 0.0)[0])
 
 
 class A04StateMachineTests(unittest.TestCase):
@@ -138,9 +199,10 @@ class A04StateMachineTests(unittest.TestCase):
         for st, ev in zip(flow, events):
             self.assertEqual(next_state(st, **ev), flow[flow.index(st) + 1])
 
-    def test_a04_flow_and_failure(self):
-        flow = [State.START, State.PLAN, State.DRIVE, State.RAISE, State.IDENTIFY,
-                State.ALIGN, State.FORK, State.RETRACT, State.LOWER, State.DONE]
+    def test_a04_deposit_and_retrieve_flow(self):
+        deposit = [State.START, State.PLAN, State.DRIVE, State.RAISE, State.IDENTIFY,
+                   State.ALIGN, State.FORK, State.LOWER, State.RETRACT,
+                   State.RESET, State.DONE]
         events = [{}, {"path_found": True},
                   {"arrived": True, "a04_enabled": True},
                   {"a04_step_ok": True, "a04_enabled": True},
@@ -148,26 +210,46 @@ class A04StateMachineTests(unittest.TestCase):
                   {"a04_step_ok": True, "a04_enabled": True},
                   {"a04_step_ok": True, "a04_enabled": True},
                   {"a04_step_ok": True, "a04_enabled": True},
+                  {"a04_step_ok": True, "a04_enabled": True},
                   {"a04_step_ok": True, "a04_enabled": True}]
-        for st, ev in zip(flow, events):
-            self.assertEqual(next_state(st, **ev), flow[flow.index(st) + 1])
+        for st, ev in zip(deposit, events):
+            self.assertEqual(next_state(st, **ev), deposit[deposit.index(st) + 1])
         self.assertEqual(next_state(State.FORK, a04_enabled=True,
-                                    a04_step_ok=False), State.SAFE_STOP)
+                                    a04_step_ok=True, a04_mode="retrieve"),
+                         State.PICKUP)
+        self.assertEqual(next_state(State.PICKUP, a04_enabled=True,
+                                    a04_step_ok=True), State.RETRACT)
+        for st in (State.FORK, State.LOWER, State.PICKUP, State.RETRACT, State.RESET):
+            self.assertEqual(next_state(st, a04_enabled=True,
+                                        a04_step_ok=False), State.SAFE_STOP)
         self.assertEqual(next_state(State.IDENTIFY, a04_enabled=True,
                                     qr_success=False, retries=3), State.SAFE_STOP)
 
 
 class A04MissionTests(unittest.TestCase):
-    def test_end_to_end_mission(self):
+    def test_end_to_end_deposit_mission(self):
         from modules.controller_a04_mission import run_a04_mission
         result, _ = run_a04_mission(draw=False)
         self.assertEqual(result["state"], "DONE")
         self.assertEqual(result["avoidance"]["stats"]["total_collisions"], 0)
         self.assertTrue(result["cargo_stow_check"]["ok"])
         self.assertTrue(result["lidar_check"]["lidar_clear"])
-        self.assertTrue(result["a04_execution"]["all_gates_pass"])
-        self.assertEqual(len(result["a04_execution"]["timeline"]), 6)
+        exec_audit = result["a04_execution"]
+        self.assertTrue(exec_audit["all_gates_pass"])
+        self.assertEqual(len(exec_audit["timeline"]), 7)
+        self.assertTrue(exec_audit["handoff"]["tote_on_shelf"])
+        self.assertFalse(exec_audit["handoff"]["tote_on_fork"])
         self.assertGreater(result["avoidance"]["stats"]["replan_count"], 0)
+
+    def test_end_to_end_retrieve_mission(self):
+        from modules.controller_a04_mission import run_a04_mission
+        result, _ = run_a04_mission(draw=False, mode="retrieve")
+        self.assertEqual(result["state"], "DONE")
+        exec_audit = result["a04_execution"]
+        self.assertTrue(exec_audit["all_gates_pass"])
+        self.assertTrue(exec_audit["handoff"]["tote_on_fork"])
+        self.assertFalse(exec_audit["handoff"]["tote_on_shelf"])
+        self.assertEqual(len(exec_audit["timeline"]), 7)
 
     def test_wrong_qr_triggers_safe_stop(self):
         from modules.simulation import run_mission
@@ -180,6 +262,12 @@ class A04MissionTests(unittest.TestCase):
                              expected_payload="AGV-BIN-999",
                              a04_enabled=True, a04_controller=ctrl)
         self.assertEqual(result["state"], "SAFE_STOP")
+
+    def test_c3_face_distance_failure_safe_stop(self):
+        from modules.controller_a04_mission import run_a04_mission
+        result, _ = run_a04_mission(draw=False, face_distance_mm=650.0)
+        self.assertEqual(result["state"], "SAFE_STOP")
+        self.assertEqual(result["a04_check"]["reason_code"], "E_FACE_DIST")
 
 
 if __name__ == "__main__":

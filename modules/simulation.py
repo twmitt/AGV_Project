@@ -65,10 +65,12 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
     (pose, ped_poses) -> (ok, reason, detail)；近距行人触发停等、遮挡触发安全停车，
     结果附加 lidar_check 与 lidar_steps。两者均默认 None，不改变冻结流。
     a04_enabled / a04_controller 为 AGV-A04 可选扩展：
-    - a04_enabled=True 时状态流按 A 说明 §3 走
-      DRIVE→RAISE→IDENTIFY→ALIGN→FORK→RETRACT→LOWER→DONE；
+    - a04_enabled=True 时状态流按《A04货架分层存取_分工改动清单》§0.4 走：
+      放箱 DRIVE→RAISE→IDENTIFY→ALIGN→FORK(600)→LOWER(降20落箱)→RETRACT(空叉收叉)
+           →RESET(回行驶位)→DONE；取货为逆过程（LOWER 替换为 PICKUP 升20托起）；
     - a04_controller 需实现 step(phase, pose, ped_poses) -> (ok, reason, detail)，
-      逐相位执行举升、横移精对准、伸叉/收叉与回落门控；结果附加 a04_execution。
+      逐相位执行举升、内容校验、横移精对准、伸叉、落箱/托起、收叉与复位门控；
+      结果附加 a04_execution 与 a04_check。
     二者均默认关闭，不改变 D4 冻结流。
     """
     res = params["resolution_m"]
@@ -227,20 +229,29 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
                 landmark_check = {"ok": bool(lm_ok), "reason": lm_reason,
                                   **(lm_detail or {})}
                 qr_ok = qr_ok and bool(lm_ok)
+            if a04_controller is not None and qr_ok:
+                ident_ok, ident_reason, ident_detail = a04_controller.step("IDENTIFY", pose, [])
+                events["a04_step_ok"] = bool(ident_ok)
+                a04_check = {"phase": "IDENTIFY", "ok": bool(ident_ok),
+                             "reason": ident_reason, "detail": ident_detail,
+                             "reason_code": (ident_detail.get("docking", {}).get("reason_code")
+                                             if not ident_ok else None)}
+                if not ident_ok:
+                    events["timeout"] = True  # C3 门控不通过立即 SAFE_STOP 并输出原因码
             if not qr_ok:
                 retries += 1
-            elif a04_controller is not None:
-                ident_ok, _, ident_detail = a04_controller.step("IDENTIFY", pose, [])
-                events["a04_step_ok"] = bool(ident_ok)
             events.update(qr_success=qr_ok, retries=retries,
                           max_retries=params["qr_max_retries"])
             if arm_enabled:
                 events["arm_enabled"] = True
-        elif state in (State.RAISE, State.ALIGN, State.FORK, State.RETRACT, State.LOWER):
+        elif state in (State.RAISE, State.ALIGN, State.FORK, State.LOWER,
+                       State.PICKUP, State.RETRACT, State.RESET):
             ped_poses = fleet.poses if dynamic is not None else []
             ok, reason, detail = a04_controller.step(state.value, pose, ped_poses)
             a04_check = {"phase": state.value, "ok": bool(ok),
-                         "reason": reason, "detail": detail}
+                         "reason": reason, "detail": detail,
+                         "reason_code": getattr(a04_controller, "reason_code", None)
+                         if not ok else None}
             events["a04_step_ok"] = bool(ok)
         elif state == State.ARM_DEPLOY:
             ped_poses = fleet.poses if dynamic is not None else []
@@ -271,6 +282,7 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
             events["deploy_safe"] = bool(safe)
         if a04_enabled:
             events["a04_enabled"] = True
+            events["a04_mode"] = getattr(a04_controller, "mode", "deposit")
         nxt = next_state(state, **events)
         logs.append({"time_s": elapsed, "state": state.value, "next": nxt.value})
         state = nxt
@@ -290,6 +302,7 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
         out["lidar_steps"] = lidar_steps
     if a04_controller is not None:
         out["a04_execution"] = a04_controller.audit()
+        out["a04_check"] = a04_check
     if dynamic is not None:
         out["avoidance"] = {
             "pedestrians": [{"pid": p.pid, "waypoints": list(p.waypoints),
@@ -329,8 +342,7 @@ def _write_evidence(result, out_dir):
 
 
 if __name__ == "__main__":
-    """PyCharm 直接运行：AGV-A04 六相位闭环 + LiDAR 观测端到端基线。"""
-    from functools import partial
+    """PyCharm 直接运行：AGV-A04 分层放箱交接闭环 + LiDAR 观测端到端基线。"""
     import numpy as np
     from modules.controller_a04 import (
         A04_SPEC, A04TaskController, a04_avoidance_config, a04_default_pedestrians,
@@ -379,7 +391,8 @@ if __name__ == "__main__":
     print(f"位置误差={pos_err:.4f}m(≤0.10) 航向误差={heading_err:.3f}°(≤5)")
     print(f"收拢姿态={result['cargo_stow_check']['ok']}  "
           f"LiDAR 净空={result['lidar_check']['lidar_clear']}  "
-          f"六相位门控={result['a04_execution']['all_gates_pass']}")
+          f"交接门控={result['a04_execution']['all_gates_pass']}  "
+          f"料箱留层板={result['a04_execution']['handoff']['tote_on_shelf']}")
     print(f"证据已写出：{out / 'mission.json'}、{out / 'track.csv'}、{out / 'state_log.csv'}")
 
     from modules.controller_visualization import render_dashboard
@@ -396,4 +409,5 @@ if __name__ == "__main__":
     assert pos_err <= 0.10 and heading_err <= 5.0
     assert result["cargo_stow_check"]["ok"] and result["lidar_check"]["lidar_clear"]
     assert result["a04_execution"]["all_gates_pass"]
+    assert result["a04_execution"]["handoff"]["tote_on_shelf"]
     assert blank["state"] == "SAFE_STOP" and blank_attempts == params["qr_max_retries"]

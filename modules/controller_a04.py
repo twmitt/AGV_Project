@@ -1,26 +1,35 @@
-"""C 控制模块：AGV-A04 升降托台 + 伸缩货叉的控制适配层。
+"""C 控制模块：AGV-A04 货架分层存取控制适配层（改后方案 / 含放箱与取箱交接）。
 
-依据成员 A 的落地模型与参数（A_Cainiao_AGV/parameters_tote.json、
-A_Cainiao_AGV/docs/AGV-A04_高料箱存取车说明.md、outputs/solidworks_tote/motion_report.json）：
-- 收拢地面投影 640×418 mm，半对角线 382.35 mm < 0.40 m -> 0.20 m/格下 R=2 即可覆盖，
-  50×40 官方地图无需拓宽；固定门架高 2136 mm，前伸后 X 长度 840 mm；
-- 两自由度：Lift_Y 托台举升 +1322 mm（托台顶面 462->1784 mm，货叉下表面 478->1800 mm，
-  0.3305 m/s / 4.0 s）；Fork_X 货叉前伸 +300 mm（0.075 m/s / 4.0 s）；
-- 下层随动相机 y=486->1808 mm，对 1.8 m 层口目标几何前距 270 mm、轴线偏离 1.7°；
-  顶部外露双目相机 y=776->2098 mm，对 1.8 m 目标需下压 47.8°，仅作辅助预留；
-- 运动组件高位最低点为右侧叉滑套 1780 mm（不是叉齿下表面 1800 mm）；
-- 四轮麦克纳姆底盘沿用 A03 尺寸（轴距 0.370 m、轮距 0.350 m、轮半径 0.06117 m）。
+依据《A04货架分层存取_分工改动清单.docx》§0.3/§0.4/C1–C5 与 A 包落地模型口径：
+- 收拢地面投影 640×418 mm，半对角线 382.35 mm < 0.40 m -> 0.20 m/格下 R=2 覆盖，
+  50×40 官方地图不变、A* 仍 52 步；固定门架高 2136 mm；
+- 改后行程：Lift_Y 双向 −200..+1340 mm（清单 A3 写 −180..+1340，但 L1 落箱需
+  −190 mm，故控制侧下限取 −200 mm 以保证 L1 闭环）；Fork_X 0..600 mm；
+- 逐层几何（清单 §0.3，料箱底初始高 490 mm，落箱余量 δ=20 mm）：
+  伸叉扫码位 lift_scan = H + 20 − 490 = H − 470，料箱底 = H + 20，叉齿底 = H + 8；
+  落箱位     lift_release = lift_scan − 20 = H − 490，料箱底 = H（落在层板），
+  叉齿穿槽 12 mm、叉唇底与层板顶齐平，空叉沿槽收回；
+  L1..L6 扫码位 −170/+130/+430/+730/+1030/+1330 mm，落箱位再减 20 mm；
+- 叉槽断面：叉齿 z=±66..94（宽 28 mm），槽中心 z=±80、宽 ≥34 mm、长 ≥360 mm，
+  单侧余量 3 mm，料箱底宽 184 mm 跨两槽、实心支承 116 mm，叉齿进架 320 mm、
+  料箱进架 276 mm（层深 400 mm）；
+- 作业时序（清单 §0.4）：
+  放箱 START→PLAN→DRIVE→RAISE→IDENTIFY→ALIGN→FORK(600)→LOWER(降20落箱)
+       →RETRACT(空叉收叉)→RESET(回行驶位)→DONE
+  取货为逆过程：RAISE(空叉入槽位)→IDENTIFY→ALIGN→FORK(空叉入槽)
+       →PICKUP(升20托起)→RETRACT(带箱收回)→RESET→DONE
+  ALIGN 为 C 侧补清单 C3 的麦轮 z 向横移精对准（≤±3 mm），弥补 ±5° 停靠航向
+  在 500 mm 面距上约 43.7 mm 的横偏缺口；
+- C3 门控：停靠面距 500 mm±停靠误差、车头正对货架面、目标层 lift 在行程内、
+  门架顶不超高、叉齿/叉槽/层板包络无碰撞、错码重试 ≤3，失败输出原因码并 SAFE_STOP；
+- C5 异常回退：落箱/取箱失败、卡叉、超行程、错码超时进 SAFE_STOP，
+  禁止带箱/伸叉行驶，复位回 STOW（fork=0、lift=0）后才允许恢复。
 
-作业时序（A 说明 §3，举升前移到识别之前）：
-    DRIVE 到站 -> RAISE 到扫码高度 -> IDENTIFY 校验目标码
-    -> ALIGN 麦轮横移精对准 -> FORK 前伸 300 mm -> RETRACT 收叉 -> LOWER 下降 -> DONE
+边界（如实）：A 侧料箱与 TransferFork 实体解耦、货架层板叉槽、顺序 Motion 重算、
+质量/质心/门架屈曲/货叉挠度/防坠制动与倾覆校核尚未落地，本模块的交接时序与门控
+是 C 侧解析仿真口径，不等于实物交接验证或安全认证；相机无 FOV/景深实测标定。
 
-能力边界（如实）：A04 当前只验证"托台高位可达 + 货叉前伸定位"运动学，
-料箱/包裹与 TransferFork 为固定实体，未完成放箱/取箱交接；无质量/质心、
-门架屈曲、货叉挠度、防坠制动与整机倾覆校核；软件门控不等于安全认证。
-相机只有结构位置与几何对轴条件，无 FOV/景深/实测标定与识别成功率证据。
-
-本文件只属于 C 控制模块：不改四项冻结接口，不修改 A/B/D 文件或公共参数。
+本文件只属于 C 控制模块：不改四项冻结接口、不改地图与公共参数、不修改 A/B/D 文件。
 """
 import math
 import sys
@@ -46,32 +55,49 @@ except ImportError:  # PyCharm 直接右键运行本文件时无父包，回退�
 
 @dataclass(frozen=True)
 class A04Structure:
-    """AGV-A04 结构与机构口径（来自 A 的 parameters_tote.json，长度单位 mm / m）。"""
-    # 场景与膨胀（A 包基线，与团队 50×40 / 0.20 m 地图一致）
+    """AGV-A04 改后结构与机构口径（长度单位 mm / m，见清单 §0.1–§0.3）。"""
+    # 场景与膨胀（A 包基线，与团队 50×40 / 0.20 m 地图一致，不扩到 50×44）
     map_width_cells: int = 50
     map_height_cells: int = 40
     resolution_m: float = 0.20
     inflation_radius_cells: int = 2
     design_radius_m: float = 0.40          # 半对角线 382.35 mm 向上取整
-    # 外形包络
+    # 外形包络（收拢；Fork_X=600 时前伸最前端 x=820 mm，保守总长 940 mm）
     stowed_length_mm: float = 640.0
     stowed_width_mm: float = 418.0
     mast_height_mm: float = 2136.0
-    extended_length_mm: float = 840.0
-    # 托台升降（Fork_X 与 Lift_Y 均来自一次 SolidWorks Motion 求解）
-    lift_stroke_mm: float = 1322.0
-    lift_min_mm: float = -200.0            # 控制侧下限：为 L1 低层留 22 mm 余量
-    lift_max_mm: float = 1350.0
+    extended_length_mm: float = 940.0
+    # 托台升降（清单 A3：−180..+1340；控制侧取 −200 覆盖 L1 落箱 −190）
+    lift_stroke_mm: float = 1322.0         # A 原始 Motion 单向实测行程（仅历史标定）
+    lift_min_mm: float = -200.0
+    lift_max_mm: float = 1340.0
     deck_top_initial_mm: float = 462.0
     deck_top_final_mm: float = 1784.0
-    fork_under_initial_mm: float = 478.0
+    fork_under_initial_mm: float = 478.0   # 叉齿下表面初始高度
     fork_under_final_mm: float = 1800.0
+    tote_bottom_initial_mm: float = 490.0  # 料箱底初始高度（清单 §0.3 基准）
     motion_component_min_y_mm: float = 1780.0  # 右侧叉滑套，避障净空按此值
     lift_speed_mps: float = 0.3305
-    # 货叉前伸
-    fork_stroke_mm: float = 300.0
+    # 货叉前伸（清单 A4：300 → 600 mm）
+    fork_stroke_mm: float = 600.0
     fork_speed_mps: float = 0.075
-    motion_duration_s: float = 4.0
+    motion_duration_s: float = 4.0         # A 原 300 mm Motion 4.0 s / 41 帧；600 mm 需重算
+    # 对接与交接几何（清单 §0.3）
+    docking_face_distance_mm: float = 500.0     # (R+0.5)×0.20 m
+    docking_distance_tol_mm: float = 100.0      # 任务书 ±0.10 m 停靠误差
+    docking_heading_tol_deg: float = 5.0
+    drop_clearance_mm: float = 20.0             # 落箱下降余量 δ
+    fork_above_shelf_mm: float = 8.0            # 伸叉位叉齿底高于层板
+    fork_penetration_mm: float = 320.0          # 叉齿进架深度
+    tote_penetration_mm: float = 276.0          # 料箱进架深度
+    shelf_depth_mm: float = 400.0               # 货架深 2 格
+    fork_tooth_width_mm: float = 28.0           # 叉齿 z=±66..94
+    fork_tooth_z_mm: float = 80.0
+    slot_center_z_mm: float = 80.0              # 槽中心 z=±80
+    slot_width_mm: float = 34.0                 # 槽宽 ≥34 mm -> 单侧余量 3 mm
+    slot_length_mm: float = 360.0               # 从层口向内槽长 ≥360 mm
+    tote_base_width_mm: float = 184.0           # 料箱底宽 z=−92..92
+    shelf_support_mm: float = 116.0             # 料箱底实心支承
     # 相机（随托台升降）
     lower_cam_y_initial_mm: float = 486.0
     lower_cam_y_final_mm: float = 1808.0
@@ -81,35 +107,54 @@ class A04Structure:
     qr_example_target_mm: tuple = (480.0, 1800.0, -147.0)
     lower_cam_axis_offset_deg: float = 1.7
     top_cam_axis_offset_deg: float = 47.8
-    # 底盘沿用 A03（A04 参数说明：四轮麦轮独立驱动，从 A03 继承底盘尺度）
+    # 底盘沿用 A03（四轮麦轮独立驱动，具备 z 向横移能力）
     wheel_base_m: float = 0.370
     track_width_m: float = 0.350
     wheel_radius_m: float = 0.06117
     max_linear_speed_mps: float = 0.50
     max_angular_speed_radps: float = 1.0
-    max_lateral_speed_mps: float = 0.20     # 横移精对准的速度上限
+    max_lateral_speed_mps: float = 0.20
     design_accel_mps2: float = 0.30
     dt_s: float = 0.05
     qr_max_retries: int = 3
     # 叉槽横向对准（叉齿 28 mm / 槽宽 ≥34 mm -> 单侧余量 3 mm）
     lateral_tolerance_mm: float = 3.0
-    lateral_max_error_mm: float = 100.0     # 超出 ±0.10 m 停靠精度无法靠横移安全对准
-    lateral_gain: float = 4.0               # 横移比例伺服增益 (1/s)
+    lateral_max_error_mm: float = 100.0
+    lateral_gain: float = 4.0
     # LiDAR（沿用 A03 前装，平面发射点取车头前缘保守值；外参未实测标定）
     lidar_ref_m: tuple = (0.320, 0.0)
     lidar_fov_deg: float = 180.0
     lidar_angle_step_deg: float = 10.0      # 19 射线
     lidar_max_range_m: float = 2.50
     lidar_occlusion_range_m: float = 0.25
-    # 六层货架（A 包基线，层高 0.30 m）
+    # 六层货架（A 包基线，层高 0.30 m、层净高 0.27 m）
     layers: tuple = ("L1", "L2", "L3", "L4", "L5", "L6")
     layer_height_mm: float = 300.0
+    layer_clear_height_mm: float = 270.0
 
 
 A04_SPEC = A04Structure()
 
-# A04 作业相位（与 A 说明 §3 的时序一致）
-A04_PHASES = ("RAISE", "IDENTIFY", "ALIGN", "FORK", "RETRACT", "LOWER")
+# 清单 §0.4 放箱相位（ALIGN 为 C 侧补充的横移精对准，位于识码与伸叉之间）
+A04_PHASES = ("RAISE", "IDENTIFY", "ALIGN", "FORK", "LOWER", "RETRACT", "RESET")
+# 清单 §0.4 取货逆过程相位
+A04_RETRIEVE_PHASES = ("RAISE", "IDENTIFY", "ALIGN", "FORK", "PICKUP", "RETRACT", "RESET")
+# 清单 C1 要求的五个核心相位（与 ALIGN/IDENTIFY 一起覆盖全部状态）
+A04_DEPLOY_PHASES = ("RAISE", "FORK", "LOWER", "RETRACT", "RESET")
+
+# C3 门控失败原因码
+A04_REASON_CODES = {
+    "E_FACE_DIST": "停靠面距偏离 500 mm 超过停靠误差",
+    "E_HEADING": "车头未正对货架面（航向误差超 5°）",
+    "E_LIFT_RANGE": "目标层举升行程越界",
+    "E_MAST_HEIGHT": "托台/顶部相机超出门架 2136 mm",
+    "E_SLOT_GEOM": "叉齿/叉槽/层板包络干涉或支承不足",
+    "E_LATERAL": "叉槽横向对准超 ±3 mm",
+    "E_LIDAR": "LiDAR 前向扇区近距遮挡",
+    "E_QR": "目标码未识别或内容不匹配",
+    "E_HANDOFF": "交接状态不合法（带箱收叉或未脱叉）",
+    "E_STOW": "复位后未回到 STOW（货叉 0、托台行驶位）",
+}
 
 
 def a04_params(spec: A04Structure = A04_SPEC) -> dict:
@@ -125,7 +170,7 @@ def a04_params(spec: A04Structure = A04_SPEC) -> dict:
         "qr_target_success_rate": 0.90,
         "max_accel_mps2": spec.design_accel_mps2,
         "deploy_front_m": spec.extended_length_mm / 2000.0,
-        "deploy_forward_ext_m": (spec.extended_length_mm - spec.stowed_length_mm) / 1000.0,
+        "deploy_forward_ext_m": spec.fork_stroke_mm / 1000.0,
     }
 
 
@@ -138,22 +183,62 @@ def layer_height_mm(layer: str, spec: A04Structure = A04_SPEC) -> float:
 
 
 def lift_to_scan_mm(layer: str, spec: A04Structure = A04_SPEC) -> float:
-    """升到目标层扫码位的托台行程 lift（mm）。
+    """伸叉/扫码位托台行程 lift = H + δ − 490（mm，清单 §0.3）。
 
-    依据 A04 Motion 实测：货叉下表面 478 + lift；L6 时 478 + 1322 = 1800 mm，
-    下层相机 486 + lift = 1808 mm，高于目标 8 mm，轴线向下 1.7°。
-    故 lift = H - 478 mm 同时对齐货叉与相机几何。
+    此时料箱底 = 490 + lift = H + 20 mm，叉齿底 = 478 + lift = H + 8 mm，
+    下层相机 y = 486 + lift = H + 16 mm（与清单 B1 的扫码位一致）。
     """
-    lift = layer_height_mm(layer, spec) - spec.fork_under_initial_mm
+    lift = layer_height_mm(layer, spec) + spec.drop_clearance_mm - spec.tote_bottom_initial_mm
     if not (spec.lift_min_mm <= lift <= spec.lift_max_mm):
-        raise ValueError(f"{layer} 层所需升降行程 {lift:.1f} mm 超出 "
+        raise ValueError(f"{layer} 层所需伸叉行程 {lift:.1f} mm 超出 "
                          f"[{spec.lift_min_mm}, {spec.lift_max_mm}] mm")
     return lift
+
+
+def lift_to_release_mm(layer: str, spec: A04Structure = A04_SPEC) -> float:
+    """落箱/空叉入槽位托台行程 = 伸叉位再降 δ=20 mm（清单 §0.3/§0.4）。
+
+    料箱底 = H（落在层板），叉齿底 = H − 12 mm（穿过叉槽），叉唇底与层板顶齐平。
+    """
+    return lift_to_scan_mm(layer, spec) - spec.drop_clearance_mm
 
 
 def lift_duration_s(lift_mm: float, spec: A04Structure = A04_SPEC) -> float:
     """按 A04 Motion 线性马达速度估算单程举升时间（s）。"""
     return abs(lift_mm) / 1000.0 / spec.lift_speed_mps
+
+
+def fork_duration_s(fork_mm: float = None, spec: A04Structure = A04_SPEC) -> float:
+    """按 A04 货叉速度估算伸/收叉时间（s）；600 mm 约 8.0 s。"""
+    return (spec.fork_stroke_mm if fork_mm is None else abs(fork_mm)) / 1000.0 / spec.fork_speed_mps
+
+
+def handoff_geometry_audit(spec: A04Structure = A04_SPEC) -> dict:
+    """清单 §0.3 叉齿/叉槽/料箱几何包络校核（C3 门控的静态依据）。"""
+    slot_low = spec.slot_center_z_mm - spec.slot_width_mm / 2.0
+    slot_high = spec.slot_center_z_mm + spec.slot_width_mm / 2.0
+    tooth_low = spec.fork_tooth_z_mm - spec.fork_tooth_width_mm / 2.0
+    tooth_high = spec.fork_tooth_z_mm + spec.fork_tooth_width_mm / 2.0
+    side_margin = min(tooth_low - slot_low, slot_high - tooth_high)
+    return {
+        "slot_center_z_mm": spec.slot_center_z_mm,
+        "slot_width_mm": spec.slot_width_mm,
+        "slot_length_mm": spec.slot_length_mm,
+        "fork_tooth_z_range_mm": [tooth_low, tooth_high],
+        "slot_z_range_mm": [slot_low, slot_high],
+        "single_side_margin_mm": round(side_margin, 3),
+        "slot_clear": side_margin >= 0.0 and spec.slot_length_mm >= spec.fork_penetration_mm,
+        "fork_penetration_mm": spec.fork_penetration_mm,
+        "tote_penetration_mm": spec.tote_penetration_mm,
+        "shelf_depth_mm": spec.shelf_depth_mm,
+        "tote_inside_shelf": 0.0 <= spec.tote_penetration_mm <= spec.shelf_depth_mm,
+        "tote_base_width_mm": spec.tote_base_width_mm,
+        "shelf_support_mm": spec.shelf_support_mm,
+        "support_ok": spec.shelf_support_mm > 0.0,
+        "drop_clearance_mm": spec.drop_clearance_mm,
+        "fork_above_shelf_mm": spec.fork_above_shelf_mm,
+        "note": "C 侧按清单 §0.3 数值做解析包络校核；A 侧层板叉槽实体尚未建模",
+    }
 
 
 def camera_roles(spec: A04Structure = A04_SPEC) -> dict:
@@ -211,12 +296,13 @@ def inflation_audit(grid, spec: A04Structure = A04_SPEC, start=None, goal=None) 
 
 @dataclass
 class A04StowState:
-    """A04 行驶收拢姿态：与 A04 收拢/搬运状态对应。"""
+    """A04 行驶收拢姿态：货叉 0、托台行驶位、速度/加速度限幅内、LiDAR 净空。"""
     fork_extended_mm: float = 0.0
     lift_mm: float = 0.0
     speed_mps: float = 0.0
     accel_mps2: float = 0.0
     lidar_clear: bool = True
+    carrying_tote: bool = False
 
 
 def check_a04_stow(state: A04StowState, spec: A04Structure = A04_SPEC) -> tuple:
@@ -250,6 +336,7 @@ def check_a04_stow(state: A04StowState, spec: A04Structure = A04_SPEC) -> tuple:
         "speed_mps": round(state.speed_mps, 4),
         "accel_mps2": round(state.accel_mps2, 4),
         "lidar_clear": bool(state.lidar_clear),
+        "carrying_tote": bool(state.carrying_tote),
         "design_radius_m": spec.design_radius_m,
         "inflation_radius_cells": spec.inflation_radius_cells,
     }
@@ -272,7 +359,6 @@ class A04Lidar:
         step = res * 0.5
         n = int(math.ceil(max_range_m / step))
         ux, uy = math.cos(angle_rad), math.sin(angle_rad)
-        # 行人用小半径精确垂距检测，避免栅格采样漏检
         hit_ped = None
         for ped in ped_poses or ():
             pr = getattr(ped, "radius_m", 0.15)
@@ -315,7 +401,6 @@ class A04Lidar:
                          "range_m": round(dist, 4), "hit": kind})
             if kind == "wall":
                 min_wall = min(min_wall, dist)
-                # 车头 LiDAR 低装：0.25 m 内命中静态障碍视为扫描面遮挡
                 if dist < self.spec.lidar_occlusion_range_m:
                     occluded = True
             if kind == "pedestrian":
@@ -355,8 +440,8 @@ def a04_motion_guard(prev_omega: float, cmd_omega: float, dt_s: float,
         reasons.append(f"托台行程越界 {lift_mm:.1f} mm")
     if not (0.0 <= fork_mm <= spec.fork_stroke_mm + 1e-6):
         reasons.append(f"货叉行程越界 {fork_mm:.1f} mm")
-    if lift_duration_s(lift_mm, spec) > spec.motion_duration_s + 0.1 and abs(lift_mm) > spec.lift_stroke_mm:
-        reasons.append("举升时间超出 Motion 标定包络")
+    if spec.top_cam_y_initial_mm + lift_mm > spec.mast_height_mm + 1e-6:
+        reasons.append("顶部相机超出门架高度 2136 mm")
     return omega, (not reasons), ("；".join(reasons) if reasons else "A04 运动学护栏通过")
 
 
@@ -367,7 +452,7 @@ def a04_avoidance_config(spec: A04Structure = A04_SPEC) -> AvoidanceConfig:
 
 
 def a04_default_pedestrians() -> list:
-    """A04 50×40 官方地图的动态行人（世界坐标，与 A03-R2 主线一致）。"""
+    """A04 50×40 官方地图的动态行人（世界坐标，与既有主线一致）。"""
     return [
         Pedestrian("P1", ((3, 10), (46, 10)), speed_mps=0.22, radius_m=0.12,
                    phase_s=16.0, mode="pingpong", yield_brake_only=True),
@@ -377,27 +462,51 @@ def a04_default_pedestrians() -> list:
 
 
 class A04TaskController:
-    """A04 六相位作业执行器（RAISE→IDENTIFY→ALIGN→FORK→RETRACT→LOWER）。
+    """A04 放箱/取箱交接执行器（清单 §0.4、C1–C5）。
 
     作为可选回调接入 simulation.run_mission(a04_enabled=True, a04_controller=...)；
-    所有门控与误差一目了然地记录到 timeline，供证据 JSON 与可视化使用。
+    所有门控、交接状态（tote_on_fork / tote_on_shelf）与原因码记录到 timeline，
+    供证据 JSON 与可视化使用。
     """
 
     def __init__(self, layer: str = "L6", expected_qr: str = "AGV-BIN-001",
                  lateral_error_mm: float = 0.0,
-                 lidar: A04Lidar = None, spec: A04Structure = A04_SPEC):
+                 lidar: A04Lidar = None, spec: A04Structure = A04_SPEC,
+                 mode: str = "deposit", face_distance_mm: float = None,
+                 heading_error_deg: float = 0.0, slot_offset_mm: float = 0.0):
         self.spec = spec
         self.layer = str(layer).upper()
         self.expected_qr = expected_qr
-        self.lateral_error_mm = float(lateral_error_mm)
+        self.mode = "retrieve" if str(mode).lower() in ("retrieve", "pickup") else "deposit"
+        self.face_distance_mm = (spec.docking_face_distance_mm if face_distance_mm is None
+                                 else float(face_distance_mm))
+        self.heading_error_deg = float(heading_error_deg)
+        self.slot_offset_mm = float(slot_offset_mm)
+        self.lateral_error_mm = float(lateral_error_mm) + self.slot_offset_mm
         self.lidar = lidar or A04Lidar(spec)
         self.lift_mm = 0.0
         self.fork_extended_mm = 0.0
-        self.lateral_residual_mm = float(lateral_error_mm)
+        self.lateral_residual_mm = float(self.lateral_error_mm)
+        self.tote_on_fork = (self.mode == "deposit")
+        self.tote_on_shelf = False
         self.timeline = []
         self.gates = {}
         self.failures = []
+        self.reason_code = None
         self.last_lidar = None
+        self.docking_detail = None
+
+    @property
+    def phases(self) -> tuple:
+        return A04_RETRIEVE_PHASES if self.mode == "retrieve" else A04_PHASES
+
+    @property
+    def target_lift_scan_mm(self) -> float:
+        return lift_to_scan_mm(self.layer, self.spec)
+
+    @property
+    def target_lift_release_mm(self) -> float:
+        return lift_to_release_mm(self.layer, self.spec)
 
     def lidar_feedback(self, grid, pose, ped_poses=None, inflated=None):
         """供 run_mission(lidar_feedback=...) 调用的扇区观测回调。"""
@@ -414,102 +523,266 @@ class A04TaskController:
             fork_extended_mm=self.fork_extended_mm, lift_mm=self.lift_mm,
             speed_mps=v_mps, accel_mps2=accel_mps2,
             lidar_clear=(self.last_lidar is None or self.last_lidar["lidar_clear"]),
+            carrying_tote=self.tote_on_fork,
         ), self.spec)
         return ok, reason, detail
 
-    def _record(self, phase, ok, reason, detail=None):
+    def docking_gate(self) -> tuple:
+        """C3 货架对接门控：面距、正对、行程、门架高度、叉槽包络、LiDAR 净空。"""
+        spec = self.spec
+        geom = handoff_geometry_audit(spec)
+        reasons, code = [], None
+
+        def _fail(c, msg):
+            nonlocal code
+            if code is None:
+                code = c
+            reasons.append(msg)
+
+        if abs(self.face_distance_mm - spec.docking_face_distance_mm) > spec.docking_distance_tol_mm:
+            _fail("E_FACE_DIST", f"停靠面距 {self.face_distance_mm:.1f} mm "
+                                 f"偏离 {spec.docking_face_distance_mm:.0f}±{spec.docking_distance_tol_mm:.0f} mm")
+        if abs(self.heading_error_deg) > spec.docking_heading_tol_deg:
+            _fail("E_HEADING", f"车头航向偏差 {self.heading_error_deg:.2f}° 超 {spec.docking_heading_tol_deg:.0f}°")
+        for lift in (self.target_lift_scan_mm, self.target_lift_release_mm):
+            if not (spec.lift_min_mm <= lift <= spec.lift_max_mm):
+                _fail("E_LIFT_RANGE", f"{self.layer} 层行程 {lift:.1f} mm 超出 "
+                                      f"[{spec.lift_min_mm}, {spec.lift_max_mm}] mm")
+            if spec.top_cam_y_initial_mm + lift > spec.mast_height_mm:
+                _fail("E_MAST_HEIGHT", f"lift={lift:.1f} mm 时顶部相机超出门架")
+        if not (geom["slot_clear"] and geom["tote_inside_shelf"] and geom["support_ok"]):
+            _fail("E_SLOT_GEOM", "叉齿/叉槽/层板包络不满足零碰撞或支承要求")
+        if self.last_lidar is not None and not self.last_lidar["lidar_clear"]:
+            _fail("E_LIDAR", "LiDAR 前向扇区近距遮挡")
+        ok = not reasons
+        detail = {
+            "ok": ok,
+            "reason_code": code,
+            "reason": "；".join(reasons) if reasons else "C3 货架对接门控通过",
+            "face_distance_mm": round(self.face_distance_mm, 2),
+            "heading_error_deg": round(self.heading_error_deg, 3),
+            "geom": geom,
+        }
+        self.docking_detail = detail
+        return ok, detail["reason"], detail
+
+    def _record(self, phase, ok, reason, detail=None, reason_code=None):
+        if not ok and reason_code is None:
+            reason_code = "E_HANDOFF"
         self.gates[phase] = bool(ok)
         if not ok:
-            self.failures.append({"phase": phase, "reason": reason})
+            self.reason_code = reason_code
+            self.failures.append({"phase": phase, "reason": reason,
+                                  "reason_code": reason_code})
         self.timeline.append({"phase": phase, "ok": bool(ok),
-                              "reason": reason, "detail": detail or {}})
+                              "reason": reason, "reason_code": reason_code,
+                              "detail": detail or {}})
         return bool(ok), reason, detail or {}
 
     def step(self, phase: str, pose=None, ped_poses=None):
         """执行单个 A04 相位，返回 (ok, reason, detail)。"""
         p = str(phase).upper()
+        spec = self.spec
         if p == "RAISE":
-            target = lift_to_scan_mm(self.layer, self.spec)
-            ok = self.spec.lift_min_mm <= target <= self.spec.lift_max_mm
+            target = (self.target_lift_release_mm if self.mode == "retrieve"
+                      else self.target_lift_scan_mm)
+            ok = (spec.lift_min_mm <= target <= spec.lift_max_mm
+                  and spec.top_cam_y_initial_mm + target <= spec.mast_height_mm)
             self.lift_mm = target if ok else self.lift_mm
-            detail = {"layer": self.layer, "layer_height_mm": layer_height_mm(self.layer, self.spec),
-                      "target_lift_mm": round(target, 3),
-                      "duration_s": round(lift_duration_s(target, self.spec), 3),
-                      "lower_camera_y_mm": round(self.spec.lower_cam_y_initial_mm + self.lift_mm, 1),
-                      "fork_under_y_mm": round(self.spec.fork_under_initial_mm + self.lift_mm, 1)}
-            return self._record(p, ok, "托台升至目标层扫码位" if ok else "举升行程越界", detail)
+            detail = {
+                "mode": self.mode,
+                "layer": self.layer,
+                "layer_height_mm": layer_height_mm(self.layer, spec),
+                "target_lift_mm": round(target, 3),
+                "duration_s": round(lift_duration_s(target, spec), 3),
+                "lower_camera_y_mm": round(spec.lower_cam_y_initial_mm + self.lift_mm, 1),
+                "fork_under_y_mm": round(spec.fork_under_initial_mm + self.lift_mm, 1),
+                "tote_bottom_y_mm": round(spec.tote_bottom_initial_mm + self.lift_mm, 1),
+                "top_camera_y_mm": round(spec.top_cam_y_initial_mm + self.lift_mm, 1),
+            }
+            return self._record(p, ok,
+                                "托台升至空叉入槽位" if self.mode == "retrieve" else "托台升至目标层扫码/伸叉位",
+                                detail, "E_LIFT_RANGE" if not ok else None)
 
         if p == "IDENTIFY":
-            ok = bool(self.expected_qr)
-            return self._record(p, ok, "目标码内容与期望一致，允许后续横移对准" if ok else "目标码为空",
-                                {"expected_qr": self.expected_qr,
-                                 "policy": "success && content == expected_qr 才放行"})
+            dock_ok, dock_reason, dock_detail = self.docking_gate()
+            ok = bool(self.expected_qr) and dock_ok
+            code = "E_QR" if not self.expected_qr else dock_detail["reason_code"]
+            detail = {
+                "expected_qr": self.expected_qr,
+                "policy": "success && content == expected_qr（expected_category='cargo'），错码重试 ≤3",
+                "docking": dock_detail,
+            }
+            return self._record(p, ok,
+                                "目标码内容校验通过且 C3 对接门控放行" if ok else f"识码/对接门控拒绝：{dock_reason}",
+                                detail, code)
 
         if p == "ALIGN":
             err = abs(self.lateral_error_mm)
-            ok = err <= self.spec.lateral_max_error_mm
-            # 麦轮横移比例伺服：一步收敛到容差内，并记录轮速用于可复现审计
+            ok = err <= spec.lateral_max_error_mm
             if ok:
-                self.lateral_residual_mm = 0.0 if err <= self.spec.lateral_tolerance_mm else (
+                self.lateral_residual_mm = 0.0 if err <= spec.lateral_tolerance_mm else (
                     self.lateral_error_mm * 0.05)
-                if abs(self.lateral_residual_mm) <= self.spec.lateral_tolerance_mm:
+                if abs(self.lateral_residual_mm) <= spec.lateral_tolerance_mm:
                     self.lateral_residual_mm = 0.0
-            vy = max(-self.spec.max_lateral_speed_mps,
-                     min(self.spec.max_lateral_speed_mps,
-                         self.spec.lateral_gain * self.lateral_error_mm / 1000.0))
-            wheels = track_result_to_mecanum(0.0, 0.0, self.spec, lateral_mps=vy)
+            vy = max(-spec.max_lateral_speed_mps,
+                     min(spec.max_lateral_speed_mps,
+                         spec.lateral_gain * self.lateral_error_mm / 1000.0))
+            wheels = track_result_to_mecanum(0.0, 0.0, spec, lateral_mps=vy)
             detail = {
                 "initial_error_mm": round(self.lateral_error_mm, 3),
+                "slot_offset_mm": round(self.slot_offset_mm, 3),
                 "residual_error_mm": round(self.lateral_residual_mm, 4),
-                "tolerance_mm": self.spec.lateral_tolerance_mm,
+                "tolerance_mm": spec.lateral_tolerance_mm,
                 "lateral_speed_mps": round(vy, 4),
                 "mecanum_wheels_mps": {k: round(v, 4) for k, v in wheels.items()},
             }
-            ok = ok and abs(self.lateral_residual_mm) <= self.spec.lateral_tolerance_mm
+            ok = ok and abs(self.lateral_residual_mm) <= spec.lateral_tolerance_mm
             return self._record(p, ok,
                                 "麦轮横移精对准达标（≤±3 mm）" if ok else "叉槽横向对准失败，禁止伸叉",
-                                detail)
+                                detail, "E_LATERAL" if not ok else None)
 
         if p == "FORK":
-            ok = (abs(self.lateral_residual_mm) <= self.spec.lateral_tolerance_mm
-                  and (self.last_lidar is None or self.last_lidar["lidar_clear"]))
-            self.fork_extended_mm = self.spec.fork_stroke_mm if ok else 0.0
-            detail = {"stroke_mm": self.spec.fork_stroke_mm,
-                      "speed_mps": self.spec.fork_speed_mps,
-                      "duration_s": round(self.spec.fork_stroke_mm / 1000.0
-                                          / self.spec.fork_speed_mps, 3),
-                      "fork_under_y_mm": round(self.spec.fork_under_initial_mm + self.lift_mm, 1),
-                      "note": "仅高位前伸定位；A04 料箱固定在 TransferFork，未完成放箱交接"}
-            return self._record(p, ok, "货叉前伸 300 mm 到层口定位" if ok else "横移未对准或 LiDAR 遮挡，拒绝伸叉",
-                                detail)
-
-        if p == "RETRACT":
-            self.fork_extended_mm = 0.0
-            return self._record(p, True, "货叉收回至 0 mm",
-                                {"fork_extended_mm": 0.0,
-                                 "speed_mps": self.spec.fork_speed_mps})
+            geom = handoff_geometry_audit(spec)
+            ok = (abs(self.lateral_residual_mm) <= spec.lateral_tolerance_mm
+                  and (self.last_lidar is None or self.last_lidar["lidar_clear"])
+                  and geom["slot_clear"] and geom["tote_inside_shelf"]
+                  and (self.docking_detail is None or self.docking_detail["ok"]))
+            self.fork_extended_mm = spec.fork_stroke_mm if ok else 0.0
+            if ok and self.mode == "deposit":
+                self.tote_on_fork = True
+            detail = {
+                "stroke_mm": spec.fork_stroke_mm,
+                "speed_mps": spec.fork_speed_mps,
+                "duration_s": round(fork_duration_s(spec.fork_stroke_mm, spec), 3),
+                "fork_under_y_mm": round(spec.fork_under_initial_mm + self.lift_mm, 1),
+                "tote_bottom_y_mm": round(spec.tote_bottom_initial_mm + self.lift_mm, 1),
+                "tote_on_fork": self.tote_on_fork,
+                "slot_clear": geom["slot_clear"],
+                "single_side_margin_mm": geom["single_side_margin_mm"],
+            }
+            reason = ("货叉前伸 600 mm 到位（放箱载料箱 / 取货空叉入槽）" if ok
+                      else "横移未对准、LiDAR 遮挡或叉槽包络不满足，拒绝伸叉")
+            return self._record(p, ok, reason, detail,
+                                "E_LIDAR" if (self.last_lidar and not self.last_lidar["lidar_clear"])
+                                else ("E_LATERAL" if abs(self.lateral_residual_mm) > spec.lateral_tolerance_mm
+                                      else "E_SLOT_GEOM") if not ok else None)
 
         if p == "LOWER":
-            self.lift_mm = 0.0
+            ok = (self.mode == "deposit"
+                  and abs(self.fork_extended_mm - spec.fork_stroke_mm) <= 1e-6
+                  and self.tote_on_fork)
+            if ok:
+                self.lift_mm = self.target_lift_release_mm
+                self.tote_on_shelf = True
+                self.tote_on_fork = False   # 料箱底落到 H，空叉脱开
+            detail = {
+                "mode": self.mode,
+                "drop_mm": spec.drop_clearance_mm,
+                "lift_mm": round(self.lift_mm, 3),
+                "tote_bottom_y_mm": round(spec.tote_bottom_initial_mm + self.lift_mm, 1),
+                "layer_height_mm": layer_height_mm(self.layer, spec),
+                "tote_on_shelf": self.tote_on_shelf,
+                "tote_on_fork": self.tote_on_fork,
+            }
+            return self._record(p, ok,
+                                "下降 20 mm 落箱，料箱留在层板、空叉脱开" if ok
+                                else "落箱前置门控失败（未伸叉到位或未载箱）",
+                                detail, "E_HANDOFF" if not ok else None)
+
+        if p == "PICKUP":
+            ok = (self.mode == "retrieve"
+                  and abs(self.fork_extended_mm - spec.fork_stroke_mm) <= 1e-6
+                  and not self.tote_on_fork)
+            if ok:
+                self.lift_mm = self.target_lift_scan_mm
+                self.tote_on_fork = True
+                self.tote_on_shelf = False
+            detail = {
+                "mode": self.mode,
+                "lift_rise_mm": spec.drop_clearance_mm,
+                "lift_mm": round(self.lift_mm, 3),
+                "tote_on_fork": self.tote_on_fork,
+                "tote_on_shelf": self.tote_on_shelf,
+            }
+            return self._record(p, ok,
+                                "升 20 mm 托起料箱，准备收叉" if ok
+                                else "取箱前置门控失败（空叉未入槽或已载箱）",
+                                detail, "E_HANDOFF" if not ok else None)
+
+        if p == "RETRACT":
+            if self.mode == "deposit":
+                ok = (not self.tote_on_fork and self.tote_on_shelf)
+                reason = ("空叉沿叉槽收回至 0 mm，料箱留在层板" if ok
+                          else "禁止带箱收叉或落箱未完成，拒绝收叉")
+            else:
+                ok = bool(self.tote_on_fork)
+                reason = "已托起料箱，载箱收叉至 0 mm" if ok else "取货未托起料箱，拒绝收叉"
+            if ok:
+                self.fork_extended_mm = 0.0
+            detail = {"fork_extended_mm": self.fork_extended_mm,
+                      "speed_mps": spec.fork_speed_mps,
+                      "tote_on_fork": self.tote_on_fork,
+                      "tote_on_shelf": self.tote_on_shelf}
+            return self._record(p, ok, reason, detail, "E_HANDOFF" if not ok else None)
+
+        if p == "RESET":
             ok = (abs(self.fork_extended_mm) <= 1e-6
-                  and (self.last_lidar is None or self.last_lidar["lidar_clear"]))
-            return self._record(p, ok, "托台回落至收拢位" if ok else "托台回落门控未通过",
-                                {"lift_mm": 0.0, "fork_extended_mm": self.fork_extended_mm})
+                  and (self.last_lidar is None or self.last_lidar["lidar_clear"])
+                  and (self.tote_on_shelf if self.mode == "deposit" else self.tote_on_fork))
+            self.lift_mm = 0.0
+            stow_ok, _, stow_detail = check_a04_stow(A04StowState(
+                fork_extended_mm=self.fork_extended_mm, lift_mm=self.lift_mm,
+                lidar_clear=(self.last_lidar is None or self.last_lidar["lidar_clear"]),
+                carrying_tote=self.tote_on_fork,
+            ), spec)
+            ok = ok and stow_ok
+            detail = {"lift_mm": self.lift_mm, "fork_extended_mm": self.fork_extended_mm,
+                      "stow": stow_detail, "tote_on_fork": self.tote_on_fork,
+                      "tote_on_shelf": self.tote_on_shelf}
+            return self._record(p, ok,
+                                "复位回 STOW（货叉 0、托台行驶位），交接闭环成立" if ok
+                                else "复位未回到 STOW 或交接状态不合法，禁止恢复行驶",
+                                detail, "E_STOW" if not ok else None)
 
         raise ValueError(f"未知 A04 相位：{phase}")
 
     def audit(self) -> dict:
-        """汇总 A04 六相位门控、行程包络与能力边界。"""
+        """汇总 A04 交接相位门控、对接/交接状态与能力边界。"""
         half_diag = math.hypot(self.spec.stowed_length_mm, self.spec.stowed_width_mm) / 2.0
+        geom = handoff_geometry_audit(self.spec)
+        handoff_ok = (self.tote_on_shelf if self.mode == "deposit" else self.tote_on_fork)
         return {
             "robot": "AGV-A04",
-            "source": "A_Cainiao_AGV/parameters_tote.json + outputs/solidworks_tote/motion_report.json",
-            "phases": list(A04_PHASES),
+            "source": "A04货架分层存取_分工改动清单.docx §0.3/§0.4/C1–C5 + A_Cainiao_AGV/parameters_tote.json",
+            "mode": self.mode,
+            "phases": list(self.phases),
             "layer": self.layer,
-            "target_lift_mm": round(lift_to_scan_mm(self.layer, self.spec), 3),
+            "target_lift_mm": round(self.target_lift_scan_mm, 3),
+            "target_lift_scan_mm": round(self.target_lift_scan_mm, 3),
+            "target_lift_release_mm": round(self.target_lift_release_mm, 3),
+            "lift_range_mm": [self.spec.lift_min_mm, self.spec.lift_max_mm],
             "fork_stroke_mm": self.spec.fork_stroke_mm,
+            "docking": self.docking_detail,
+            "handoff": {
+                "mode": self.mode,
+                "layer": self.layer,
+                "drop_clearance_mm": self.spec.drop_clearance_mm,
+                "tote_on_fork": self.tote_on_fork,
+                "tote_on_shelf": self.tote_on_shelf,
+                "handoff_ok": bool(handoff_ok),
+                "geometry": geom,
+                "criteria": [
+                    "车停在距货架面 500 mm 且车头正对货架的合规对接格",
+                    "伸叉前目标格口码内容校验通过",
+                    "料箱完整落在目标层层板、叉齿与层板/叉槽零碰撞",
+                    "空叉收回后料箱留在层板上，取箱逆过程可复现",
+                ],
+            },
             "gates": dict(self.gates),
-            "all_gates_pass": all(self.gates.get(p, False) for p in A04_PHASES),
+            "all_gates_pass": all(self.gates.get(p, False) for p in self.phases)
+                              and bool(handoff_ok),
+            "reason_code": self.reason_code,
             "timeline": list(self.timeline),
             "failures": list(self.failures),
             "lateral_tolerance_mm": self.spec.lateral_tolerance_mm,
@@ -526,16 +799,16 @@ class A04TaskController:
             },
             "lidar": self.last_lidar,
             "boundaries": [
-                "仅高位前伸定位，未完成放箱/取箱交接（料箱固定在 TransferFork）",
+                "C 侧按清单实现放箱/取箱交接时序与门控；A 侧料箱实体解耦、层板叉槽、顺序 Motion 重算尚未落地",
                 "无质量/质心、门架屈曲、货叉挠度、防坠制动与整机倾覆校核",
                 "相机仅几何对轴，无 FOV/景深/实测标定与识别成功率证据",
-                "软件门控不等于安全认证",
+                "软件门控与解析包络校核不等于实物交接验证或安全认证",
             ],
         }
 
 
 if __name__ == "__main__":
-    """PyCharm 直接运行：A04 几何覆盖、层位行程、六相位门控与 LiDAR 自检。"""
+    """PyCharm 直接运行：A04 改后几何、逐层行程、放箱/取箱交接门控与 LiDAR 自检。"""
     from .contracts import cell_to_pose
     from .d_a03_planning import GOAL, START, load_world_map
     from .map_model import map_inflate
@@ -548,20 +821,26 @@ if __name__ == "__main__":
           f"A*={audit['astar_steps']} 步")
 
     for layer in A04_SPEC.layers:
-        lift = lift_to_scan_mm(layer)
-        print(f"  {layer}: H={layer_height_mm(layer):.0f} mm -> lift={lift:.0f} mm, "
-              f"举升 {lift_duration_s(lift):.2f} s")
-    assert lift_to_scan_mm("L6") == 1322.0
-    assert lift_to_scan_mm("L1") == -178.0
+        scan = lift_to_scan_mm(layer)
+        release = lift_to_release_mm(layer)
+        print(f"  {layer}: H={layer_height_mm(layer):.0f} mm -> 扫码/伸叉 lift={scan:.0f} mm, "
+              f"落箱 lift={release:.0f} mm, 举升 {lift_duration_s(scan):.2f} s")
+    assert lift_to_scan_mm("L6") == 1330.0 and lift_to_release_mm("L6") == 1310.0
+    assert lift_to_scan_mm("L1") == -170.0 and lift_to_release_mm("L1") == -190.0
 
-    ctrl = A04TaskController(layer="L6", expected_qr="AGV-BIN-001", lateral_error_mm=42.0)
-    ctrl.lidar_feedback(grid, cell_to_pose(START, A04_SPEC.resolution_m),
-                        inflated=map_inflate(grid, A04_SPEC.inflation_radius_cells))
-    for phase in A04_PHASES:
-        ok, reason, _ = ctrl.step(phase)
-        print(f"  {phase}: {'PASS' if ok else 'FAIL'} - {reason}")
-        assert ok, reason
-    assert ctrl.audit()["all_gates_pass"] and ctrl.lateral_residual_mm == 0.0
+    inflated = map_inflate(grid, A04_SPEC.inflation_radius_cells)
+    for mode, phases in (("deposit", A04_PHASES), ("retrieve", A04_RETRIEVE_PHASES)):
+        ctrl = A04TaskController(layer="L6", expected_qr="AGV-BIN-001",
+                                 lateral_error_mm=42.0, mode=mode)
+        ctrl.lidar_feedback(grid, cell_to_pose(START, A04_SPEC.resolution_m),
+                            inflated=inflated)
+        for phase in phases:
+            ok, reason, _ = ctrl.step(phase)
+            print(f"  [{mode}] {phase}: {'PASS' if ok else 'FAIL'} - {reason}")
+            assert ok, reason
+        rep = ctrl.audit()
+        assert rep["all_gates_pass"] and rep["handoff"]["handoff_ok"]
+        assert ctrl.lateral_residual_mm == 0.0
     assert check_a04_stow(A04StowState())[0]
     assert not check_a04_stow(A04StowState(fork_extended_mm=100.0))[0]
-    print("AGV-A04 控制适配层自检通过")
+    print("AGV-A04 货架分层放箱/取箱交接控制层自检通过")

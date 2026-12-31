@@ -1,10 +1,11 @@
-"""C 负责控制结果可视化：AGV-A04 轨迹、误差收敛、六相位门控与动态避障中文高清图。
+"""C 负责控制结果可视化：AGV-A04 轨迹、误差收敛、分层交接门控与动态避障中文高清图。
 
 只依赖项目已有的 Pillow + numpy，不新增第三方库；不修改 A/B/D 任何模块。
-默认使用 AGV-A04 落地参数与官方世界坐标地图（50×40，0.20 m/格，R=2）。
+默认使用 AGV-A04 改后方案（《A04货架分层存取_分工改动清单》§0.3/§0.4/C1–C5）
+与官方世界坐标地图（50×40，0.20 m/格，R=2）。
 PyCharm 中右键直接运行本文件即可一键输出三张中文图：
 - outputs/controller_result_dashboard.png：综合仪表盘（地图轨迹 + 误差 + 速度 + 状态机）
-- outputs/controller_a04_result.png：A04 六相位门控、机构侧视、LiDAR 扇区与动态避障
+- outputs/controller_a04_result.png：A04 放/取箱交接门控、机构侧视、LiDAR 扇区与动态避障
 - outputs/controller_random_targets.png：固定种子随机目标多轨迹验证
 """
 import math
@@ -301,7 +302,7 @@ def render_dashboard(result, out_png, grid=None, inflated=None, params=None,
     draw = ImageDraw.Draw(img)
     draw.rectangle([0, 0, W, 66], fill=(30, 41, 59))
     _text(draw, (28, 16), "AGV-A04 控制模块 · 运行结果可视化", 24, _CARD, True)
-    _text(draw, (W - 28, 24), "C 陈席熠 | R=2 收拢包络 · 六相位升叉作业 | 数据源：outputs/a04_mission.json",
+    _text(draw, (W - 28, 24), "C 陈席熠 | R=2 收拢包络 · 分层放箱/取箱交接 | 数据源：outputs/a04_mission.json",
           13, (203, 213, 225), anchor="ra")
 
     cards = [
@@ -357,8 +358,9 @@ def render_dashboard(result, out_png, grid=None, inflated=None, params=None,
 
 
 def _draw_a04_mechanism(draw, box, exec_audit):
-    """A04 升降托台 + 伸缩货叉侧视示意（几何与行程数据来自 A04 Motion 报告）。"""
-    x, y, w, h = _panel(draw, box, "④ A04 升降/伸叉机构侧视", "蓝=门架与托台  橙=货叉  灰=层口承托")
+    """A04 升降托台 + 伸缩货叉落箱交接侧视（清单 §0.3/§0.4 几何）。"""
+    x, y, w, h = _panel(draw, box, "④ A04 升降/伸叉落箱交接侧视",
+                        "蓝=门架/托台  橙=空叉(已脱开)  灰=层板与叉槽")
     base_y = y + h - 64
     scale = (h - 125) / 2136.0
     mast_x = x + 95
@@ -372,22 +374,31 @@ def _draw_a04_mechanism(draw, box, exec_audit):
                            radius=8, fill=(37, 99, 235))
     for wx in (mast_x - 55, mast_x + 165):
         draw.ellipse([wx - 18, base_y - 20, wx + 18, base_y + 16], fill=_INK)
-    # 目标层与托台/货叉
-    lift = exec_audit.get("target_lift_mm", 1322.0)
-    fork_y = base_y - (478.0 + lift) * scale
+    # 清单 §0.3：扫码/伸叉 lift=H−470，落箱 lift=H−490（叉齿底低于层板顶 12 mm 穿槽）
+    lift_scan = exec_audit.get("target_lift_scan_mm", 1330.0)
+    lift_release = exec_audit.get("target_lift_release_mm", lift_scan - 20.0)
+    shelf_y = base_y - (478.0 + lift_scan - 8.0) * scale  # 层板顶 = H
+    fork_y = base_y - (478.0 + lift_release) * scale       # 叉齿底 = H−12
     shelf_x = mast_x + 195
-    draw.rectangle([shelf_x, fork_y, shelf_x + 210, fork_y + 8], fill=_OBSTACLE)
-    _text(draw, (shelf_x + 210, fork_y - 24),
-          f"目标层 {exec_audit.get('layer', 'L6')}", 12, _SUB, anchor="rs")
+    # 层板 + 叉槽断面（层深 400 mm，槽长 ≥360 mm）
+    draw.rectangle([shelf_x, shelf_y, shelf_x + 210, shelf_y + 10], fill=_OBSTACLE)
+    draw.rectangle([shelf_x + 2, shelf_y + 2, shelf_x + 190, shelf_y + 8],
+                   fill=(148, 163, 184))
+    _text(draw, (shelf_x + 210, shelf_y - 24),
+          f"目标层 {exec_audit.get('layer', 'L6')} · 层板承托", 12, _SUB, anchor="rs")
+    # 托台与已脱开的空叉（穿槽 12 mm，叉唇底与层板顶齐平）
     draw.rectangle([mast_x - 16, fork_y - 12, mast_x + 66, fork_y + 12], fill=(37, 99, 235))
     draw.rectangle([mast_x + 66, fork_y - 6, shelf_x + 130, fork_y + 6], fill=_PATH)
-    draw.rectangle([shelf_x + 100, fork_y - 62, shelf_x + 185, fork_y - 6],
+    # 料箱已落在层板上（底=H），空叉收回后不带动料箱
+    draw.rectangle([shelf_x + 100, shelf_y - 62, shelf_x + 185, shelf_y],
                    fill=(59, 130, 246), outline=_INK)
-    _text(draw, (mast_x + 110, fork_y + 16), "货叉前伸 300 mm（仅定位，未脱叉）",
+    _text(draw, (shelf_x + 142, shelf_y - 70), "料箱留在层板", 11, _INK, True, anchor="ms")
+    _text(draw, (mast_x + 110, fork_y + 16), "空叉沿槽收回（不带动料箱）",
           11, _PATH, anchor="mt")
     _text(draw, (x + 8, base_y + 22),
-          f"举升 {lift:.0f} mm @ 0.3305 m/s · 伸叉 300 mm @ 0.075 m/s · 总高 2136 mm",
-          11, _SUB)
+          f"扫码/伸叉 lift={lift_scan:.0f} mm · 降 20 落箱 lift={lift_release:.0f} mm · "
+          f"Fork_X 600 mm · 进架 276/320 mm · 槽余量 ±3 mm",
+          10, _SUB)
 
 
 def _draw_lidar_sector(draw, box, lidar):
@@ -419,7 +430,7 @@ def _draw_lidar_sector(draw, box, lidar):
 
 def render_a04_result(result, out_png, grid=None, inflated=None, params=None,
                       start=None, goal=None, spec=None, cfg=None):
-    """A04 专项结果：六相位门控、机构侧视、LiDAR 扇区、动态避障与如实边界。"""
+    """A04 专项结果：分层交接门控、机构侧视、LiDAR 扇区、动态避障与如实边界。"""
     _g, _inf, _p, _s, _goal_default = _a04_defaults()
     params = params if params is not None else _p
     grid = grid if grid is not None else _g
@@ -452,12 +463,12 @@ def render_a04_result(result, out_png, grid=None, inflated=None, params=None,
     img = Image.new("RGB", (W, H), _BG)
     draw = ImageDraw.Draw(img)
     draw.rectangle([0, 0, W, 88], fill=(30, 58, 95))
-    _text(draw, (28, 15), "AGV-A04 升降托台 + 伸缩货叉 · 六相位门控与运行验证", 26, _CARD, True)
+    _text(draw, (28, 15), "AGV-A04 升降托台 + 伸缩货叉 · 分层放箱/取箱交接与运行验证", 26, _CARD, True)
     _text(draw, (28, 55),
-          "收拢 640×418 mm · R=2 原地图可达 · Lift_Y +1322 mm · Fork_X +300 mm · "
-          "麦轮横移精对准 ≤±3 mm · LiDAR 19 射线",
+          "收拢 640×418 mm · R=2 原地图可达 · Lift_Y −200..+1340 mm · Fork_X 600 mm · "
+          "降 20 落箱/空叉收叉 · 麦轮横移精对准 ≤±3 mm · LiDAR 19 射线",
           13, (203, 213, 225))
-    _text(draw, (W - 28, 34), "C 控制模块 · 对齐 A 的 AGV-A04 落地模型", 14, (203, 213, 225), anchor="rm")
+    _text(draw, (W - 28, 34), "C 控制模块 · 对齐 A04 分工改动清单 §0.3/§0.4/C1–C5", 14, (203, 213, 225), anchor="rm")
 
     cards = [
         ("任务终态", result.get("state", "-"), "DONE 达标" if ok else "需复核",
@@ -469,8 +480,8 @@ def render_a04_result(result, out_png, grid=None, inflated=None, params=None,
          f"停等 {stats.get('wait_time_s', 0):.2f}s · 重规划 {stats.get('replan_count', 0)} 次", _OMEGA),
         ("收拢姿态门控", "允许行驶" if stow.get("ok") else "禁止/SAFE_STOP",
          "货叉缩回 · 托台低位 · 限幅 · LiDAR 净空", _VEL if stow.get("ok") else _ERR_POS),
-        ("六相位作业门控", "全部通过" if exec_audit.get("all_gates_pass") else "存在拒绝",
-         "RAISE→IDENTIFY→ALIGN→FORK→RETRACT→LOWER",
+        ("分层交接门控", "全部通过" if exec_audit.get("all_gates_pass") else "存在拒绝",
+         "降20落箱 → 空叉收叉 → 复位 STOW",
          _VEL if exec_audit.get("all_gates_pass") else _ERR_POS),
     ]
     card_w = (W - 40 - 5 * 12) // 6
@@ -498,12 +509,12 @@ def render_a04_result(result, out_png, grid=None, inflated=None, params=None,
     _draw_a04_mechanism(draw, (20, 806, 900, 390), exec_audit)
     _draw_lidar_sector(draw, (936, 806, 844, 390), lidar)
 
-    # 六相位门控核对条 + 状态机流转 + 如实边界
+    # 七相位交接门控条 + 状态机流转 + 如实边界
     px, py, pw, ph = _panel(draw, (20, 1216, 1760, 196),
-                            "⑥ A04 六相位门控核对与如实边界",
-                            "任一相位拒绝立即 SAFE_STOP · 软件门控不等于安全认证")
-    names = ["RAISE", "IDENTIFY", "ALIGN", "FORK", "RETRACT", "LOWER"]
-    bw = (pw - 20) / 6
+                            "⑥ A04 放箱/取箱交接门控核对与如实边界",
+                            "任一相位拒绝立即 SAFE_STOP · 输出原因码 · 软件门控不等于安全认证")
+    names = ["RAISE", "IDENTIFY", "ALIGN", "FORK", "LOWER", "RETRACT", "RESET"]
+    bw = (pw - 20) / len(names)
     for i, name in enumerate(names):
         ok_g = bool(gates.get(name, False))
         bx = px + i * bw
@@ -513,23 +524,34 @@ def render_a04_result(result, out_png, grid=None, inflated=None, params=None,
         _text(draw, (bx + (bw - 10) / 2, py + 16), name, 13, _INK, True, anchor="mt")
         _text(draw, (bx + (bw - 10) / 2, py + 38), "PASS" if ok_g else "FAIL", 13,
               _TOL if ok_g else _ERR_POS, True, anchor="mt")
+    handoff = exec_audit.get("handoff") or {}
+    geom = handoff.get("geometry") or {}
     _text(draw, (px + 4, py + 74),
-          f"举升目标 {exec_audit.get('target_lift_mm', '-')} mm · 伸叉 {exec_audit.get('fork_stroke_mm', '-')} mm · "
-          f"横移余差 {exec_audit.get('lateral_residual_mm', '-')} mm (≤±3 mm) · "
-          f"LiDAR 净空 {lidar.get('lidar_clear', '-')} / 最小障碍距 {lidar.get('min_obstacle_distance_m', '-')} m",
+          f"伸叉 lift {exec_audit.get('target_lift_scan_mm', '-')} mm → 落箱 lift "
+          f"{exec_audit.get('target_lift_release_mm', '-')} mm · Fork_X "
+          f"{exec_audit.get('fork_stroke_mm', '-')} mm · 横移余差 "
+          f"{exec_audit.get('lateral_residual_mm', '-')} mm (≤±3 mm) · "
+          f"料箱在层板 {handoff.get('tote_on_shelf', '-')} · LiDAR 净空 {lidar.get('lidar_clear', '-')}",
           12, _INK, True)
     _text(draw, (px + 4, py + 100),
-          "关键相位：" + ("；".join(f"{t['phase']} {t['reason']}" for t in timeline[:3]) if timeline else "—"),
-          11, _SUB)
-    _text(draw, (px + 4, py + 126),
-          "边界：A04 仅验证托台高位可达与货叉前伸定位；料箱/包裹固定在 TransferFork，未完成放箱/取箱交接；"
-          "未做质量/质心、门架屈曲、货叉挠度、防坠制动与整机倾覆校核；相机无 FOV/实测标定。",
-          11, _SUB)
-    _text(draw, (px + 4, py + 150),
-          "依据：A_Cainiao_AGV/parameters_tote.json、outputs/solidworks_tote/motion_report.json；"
+          f"C3 对接与交接：面距 500 mm · 叉槽宽 {geom.get('slot_width_mm', '-')} mm / "
+          f"单侧余量 {geom.get('single_side_margin_mm', '-')} mm · 槽长 {geom.get('slot_length_mm', '-')} mm ≥ "
+          f"进架 {geom.get('fork_penetration_mm', '-')} mm · 料箱实心支承 "
+          f"{geom.get('shelf_support_mm', '-')} mm",
+          11, _INK)
+    _text(draw, (px + 4, py + 124),
+          "关键相位：" + ("；".join(f"{t['phase']} {t['reason']}" for t in timeline[-3:])
+                       if timeline else "—"),
+          10, _SUB)
+    _text(draw, (px + 4, py + 146),
+          "边界：C 侧按清单实现放箱/取箱交接时序与门控；A 侧料箱实体解耦、层板叉槽、顺序 Motion 重算及"
+          "质量/质心、门架屈曲、货叉挠度、防坠制动与整机倾覆校核尚未落地；相机无 FOV/实测标定。",
+          10, _SUB)
+    _text(draw, (px + 4, py + 168),
+          "依据：A04货架分层存取_分工改动清单.docx §0.3/§0.4/C1–C5 + A_Cainiao_AGV/parameters_tote.json；"
           "图源：outputs/a04_mission.json；状态流：" + " → ".join(
               dict.fromkeys(r["state"] for r in logs)),
-          11, _SUB)
+          10, _SUB)
     out = _FsPath(out_png)
     out.parent.mkdir(parents=True, exist_ok=True)
     img.save(str(out))

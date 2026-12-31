@@ -96,7 +96,7 @@ class UnifiedReportTests(unittest.TestCase):
             self.assertTrue(summary["checks"]["avoidance_no_collision"])
             # C 侧 A04 六相位作业门控随结果附带，兼容 D 报告不整块写入 summary
             self.assertTrue(result["a04_execution"]["all_gates_pass"])
-            self.assertEqual(len(result["a04_execution"]["timeline"]), 6)
+            self.assertEqual(len(result["a04_execution"]["timeline"]), 7)
             md = (out / "report.md").read_text(encoding="utf-8")
             self.assertIn("载货姿态门控", md)
             self.assertIn("行人避障", md)
