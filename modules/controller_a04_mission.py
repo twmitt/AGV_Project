@@ -57,7 +57,8 @@ def run_a04_mission(pedestrians=None, config=None, out_dir=None,
                     lateral_error_mm=0.0, spec=A04_SPEC, draw=True,
                     mode="deposit", face_distance_mm=500.0,
                     heading_error_deg=0.0, slot_offset_mm=0.0,
-                    rack=None, layer_code=None, camera_feed=None):
+                    rack=None, layer_code=None, camera_feed=None,
+                    docking_auditor=None):
     """运行 AGV-A04 端到端任务，写出证据与可视化，返回 (result, metrics)。
 
     mode="deposit" 走清单 §0.4 放箱交接；mode="retrieve" 走取货逆过程。
@@ -67,6 +68,8 @@ def run_a04_mission(pedestrians=None, config=None, out_dir=None,
     ``RACK-<排><组>-L<层>``（category=shelf，默认由 ``layer`` + ``rack`` 给出），
     由下层相机在 ``FORK`` 伸叉前校验（B4 门控）。``camera_feed`` 缺省用 B 侧
     按标定几何渲染的虚拟相机帧源（``modules.a04_camera_feed``）。
+    ``docking_auditor`` 缺省 None（名义面距/航向门控，终点为 A 官方 GOAL 的独立演示）；
+    传入 D 侧 ``make_a04_docking_auditor(...)`` 时按实际到位位姿做几何审计。
     """
     root = _FsPath(__file__).resolve().parent.parent
     out = _FsPath(out_dir) if out_dir else root / "outputs"
@@ -86,17 +89,23 @@ def run_a04_mission(pedestrians=None, config=None, out_dir=None,
     if camera_feed is None:
         camera_feed = SyntheticA04CameraFeed(cargo_code=expected_qr,
                                              plate_code=layer_code, layer=layer)
+    # 本独立入口默认按名义合规对接条件（面距 500±80 mm / 航向 ≤3°）演示，终点为 A 官方
+    # 正式终点 GOAL、航向 0°（默认行人相位围绕该路线标定，换对接格会破坏动态避障演示）。
+    # 需要 D 侧实际到位几何审计时，传入 docking_auditor（如 make_a04_docking_auditor(...)）；
+    # D 侧 30 单主流程 d_delivery_task 已统一注入该审计器。
+    goal_theta = 0.0
     ctrl = A04TaskController(layer=layer, expected_qr=expected_qr,
                              lateral_error_mm=lateral_error_mm, spec=spec,
                              mode=mode, face_distance_mm=face_distance_mm,
                              heading_error_deg=heading_error_deg,
                              slot_offset_mm=slot_offset_mm,
+                             docking_auditor=docking_auditor,
                              layer_code=layer_code, camera_feed=camera_feed)
     identify_validator = make_delivery_validator(expected_qr, expected_category="cargo")
 
     result = run_mission(
         grid, start, goal, str(qr), params,
-        goal_theta_rad=0.0,
+        goal_theta_rad=goal_theta,
         expected_payload=expected_qr,
         pedestrians=peds, avoidance_config=cfg,
         identify_validator=identify_validator,
@@ -108,7 +117,7 @@ def run_a04_mission(pedestrians=None, config=None, out_dir=None,
         a04_controller=ctrl,
     )
     result["a04_mission"] = {
-        "goal_theta_rad": 0.0,
+        "goal_theta_rad": goal_theta,
         "map_source": "config/a03_map_raw.json（A 官方地图，经 d_a03_planning.load_world_map 翻转）",
         "model_source": "A04货架分层存取_分工改动清单.docx §0.3/§0.4/C1–C5 + A_Cainiao_AGV/parameters_tote.json",
         "start_world": list(start), "goal_world": list(goal),
@@ -130,7 +139,9 @@ def run_a04_mission(pedestrians=None, config=None, out_dir=None,
             "camera_feed": type(camera_feed).__name__,
             "camera_calls": list(getattr(camera_feed, "calls", []) or []),
         },
-        "docking_source": "C 侧默认合规对接条件（面距 500 mm / 航向 0°）；D 侧 30 单 123 对接格重映射尚未落盘",
+        "docking_source": ("actual_pose（D 侧实际到位几何审计）+ C 侧名义门控" if docking_auditor is not None
+                           else "nominal（C 侧名义合规对接条件 面距 500±80 mm / 航向 ≤3°；"
+                                "D 实际到位几何审计由 d_delivery_task 主流程注入）"),
         "mode": ctrl.mode,
         "phases": list(ctrl.phases),
     }
@@ -161,9 +172,10 @@ if __name__ == "__main__":
     exec_audit = result["a04_execution"]
     handoff = exec_audit["handoff"]
     last = result["track"][-1]
-    goal_pose = cell_to_pose(GOAL, A04_SPEC.resolution_m)
+    goal_pose = cell_to_pose(tuple(result["a04_mission"]["goal_world"]), A04_SPEC.resolution_m)
+    goal_theta = float(result["a04_mission"]["goal_theta_rad"])
     pos_err = math.hypot(last["x_m"] - goal_pose.x_m, last["y_m"] - goal_pose.y_m)
-    head_err = math.degrees(abs((last["theta_rad"] + math.pi) % (2 * math.pi) - math.pi))
+    head_err = math.degrees(abs((last["theta_rad"] - goal_theta + math.pi) % (2 * math.pi) - math.pi))
     print(f"任务终态={result['state']}  轨迹步数={len(result['track'])}  "
           f"耗时={stats['total_time_s']:.2f}s  碰撞={stats['total_collisions']}")
     print(f"最小行人距={stats['min_pedestrian_distance_m']} m  "

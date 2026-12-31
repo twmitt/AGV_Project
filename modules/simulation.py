@@ -66,7 +66,7 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
     结果附加 lidar_check 与 lidar_steps。两者均默认 None，不改变冻结流。
     a04_enabled / a04_controller 为 AGV-A04 可选扩展：
     - a04_enabled=True 时状态流按《A04货架分层存取_分工改动清单》§0.4 走：
-      放箱 DRIVE→RAISE→IDENTIFY→ALIGN→FORK(600)→LOWER(降20落箱)→RETRACT(空叉收叉)
+      放箱 DRIVE→RAISE→IDENTIFY→ALIGN→FORK(670=390+280)→LOWER(降20落箱)→RETRACT(空叉收叉)
            →RESET(回行驶位)→DONE；取货为逆过程（RAISE 停扫码位 H−470、FORK 降 20 mm
            入槽后伸叉、LOWER 替换为 PICKUP 升 20 mm 托起）；
     - a04_controller 需实现 step(phase, pose, ped_poses) -> (ok, reason, detail)，

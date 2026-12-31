@@ -10,11 +10,10 @@ sys.path.insert(0, str(ROOT))
 from modules.image_disturbance import disturb_image
 from modules.vision import decode_qr
 from modules.vision_evaluation import standard_image
-from modules import station_3d
 
 
 def main():
-    payload = station_3d.delivery_points()[0]['qr']
+    payload = "AGV-BIN-001"   # A04 货物码（AGV-BIN-*，cargo）
     base, _ = standard_image(payload)
     values = [0.0001, 0.001, 0.002, 0.003, 0.004, 0.005, 0.01, 0.02, 0.04, 0.06,
               0.08, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0,

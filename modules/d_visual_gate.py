@@ -2,8 +2,8 @@
 from pathlib import Path
 
 # B 的 D6 规范：投递目标只用货物码（cargo）。LMK- 为定位、RACK- 为货架对准，
-# 均不作投递目标；A 已将库内 8 点投递码统一为 AGV-BIN-001~008（旧 STN- 码保留在
-# config/station_3d.json 的 legacy_stn 字段供追溯），全链路启用类别校验。
+# 均不作投递目标；订单货物码统一为 AGV-BIN-*（旧 STN- 码已随驿站方案移除），
+# 全链路启用类别校验。
 DELIVERY_TARGET_CATEGORY = "cargo"
 
 

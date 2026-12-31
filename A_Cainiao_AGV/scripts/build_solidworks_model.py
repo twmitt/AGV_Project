@@ -1,5 +1,11 @@
 # -*- coding: utf-8 -*-
-"""成员A｜SolidWorks 2022 COM：AGV-A03 关节臂移动操作机器人（现代改型）。
+"""成员A｜SolidWorks 2022 COM 公共函数库（保留给 A04-L 构建脚本导入）。
+
+【停用说明】本文件顶部的 A03 建模入口已停用，当前仅作为 build_tote_agv.py /
+build_tote_motion.py / build_tote_figures.py 的 SW COM 与几何公共函数库保留，
+不要再直接运行本文件生成旧 A03 模型；A04-L Rev.2 请运行 build_tote_agv.py。
+
+以下为历史 A03 构型说明（仅作函数语义参考）：
 
 主构型：四轮麦克纳姆全向移动底盘 + 前置固定相机/激光雷达 + 后置计算板 +
         一体式三级电动升降躯干 + 回转台 + 多关节机械臂 + 腕部两节伸缩臂 +

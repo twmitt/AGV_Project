@@ -1,4 +1,4 @@
-"""核算校园与手算示例的 A* 路线，记录重复搜索耗时。"""
+"""核算 6×6 货架主线地图与手算示例的 A* 路线，记录重复搜索耗时。"""
 import argparse
 import csv
 import json
@@ -13,7 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from modules.astar import astar_search
-from modules import station_map
+from modules.d_a03_planning import GOAL, START, load_world_map
+from modules.map_model import map_inflate
 
 
 def bfs_distance(grid, start, goal):
@@ -84,8 +85,8 @@ def main():
     detour = [[0] * 5 for _ in range(5)]
     detour[0][2] = detour[1][2] = 1
     blocked = [[int(x == 2) for x in range(5)] for _ in range(5)]
-    start, goal = station_map.start_goal()
-    cases = {"station": (station_map.inflate_map(), start, goal),
+    grid, _ = load_world_map()
+    cases = {"a04_map": (map_inflate(grid, 2), START, GOAL),
              "manual_detour": (detour, (0, 0), (4, 0)),
              "unreachable": (blocked, (0, 0), (4, 0))}
     results = {name: benchmark(*case, args.repeats) for name, case in cases.items()}
