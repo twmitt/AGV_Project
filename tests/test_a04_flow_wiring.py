@@ -195,16 +195,27 @@ class A04MissionWiringTests(unittest.TestCase):
         self.assertFalse(timeline["FORK"]["ok"])
         self.assertEqual(result["a04_execution"]["actuator"]["axis_positions_mm"]["Fork_X"], 0.0)
 
-    def test_retrieve_mission_gate_marks_no_scan_position(self):
+    def test_retrieve_mission_gate_checks_scan_position(self):
+        """C 取货已改停扫码位 H−470：层口码内容+位置均可校验，FORK 内降 20 mm 入槽。"""
         from modules.controller_a04_mission import run_a04_mission
         result, _ = run_a04_mission(draw=False, mode="retrieve",
                                     out_dir=tempfile.mkdtemp())
         self.assertEqual(result["state"], "DONE")
-        check = result["a04_execution"]["code_gate"]["layer_check"]
+        ae = result["a04_execution"]
+        check = ae["code_gate"]["layer_check"]
         self.assertTrue(check["ok"])
-        self.assertFalse(check["position_checked"])
-        self.assertFalse(check["scan_position_checked"])
+        self.assertTrue(check["position_checked"])
+        self.assertTrue(check["in_scan_position"])
+        self.assertTrue(check["scan_position_checked"])
         self.assertIn("H−470", check["scan_position_note"])
+        self.assertTrue(ae["position_checked"])
+        self.assertTrue(ae["scan_position_checked"])
+        ev = {t["phase"]: t["detail"] for t in ae["timeline"]}
+        self.assertEqual(ev["RAISE"]["target_lift_mm"], ae["target_lift_scan_mm"])
+        self.assertEqual(ev["FORK"]["lift_before_fork_mm"], ae["target_lift_scan_mm"])
+        self.assertEqual(ev["FORK"]["fork_lift_mm"], ae["target_lift_release_mm"])
+        self.assertEqual(ev["FORK"]["approach_lower_mm"], 20.0)
+        self.assertEqual(ev["PICKUP"]["actual_rise_mm"], 20.0)
 
 
 if __name__ == "__main__":

@@ -1,153 +1,658 @@
 {
-  "schema_version": "A-CAINIAO-A04-2026.12.28",
-  "owner": "成员A｜结构与机构",
-  "robot": {
-    "id": "AGV-A04",
-    "name": "高料箱升降与前伸定位移动机器人（缩比教学版）",
-    "prototype_reference": "浙江公路技师学院校园快递驿站智慧物流货到人系统中的蓝色多层料箱AGV（潮新闻2024-01-05报道；校方转载页有全文与照片）",
-    "prototype_reference_urls": [
-      "https://tidenews.com.cn/news.html?id=2680833&source=weixin",
-      "https://www.zjhwtc.com/?news/2877.html"
-    ],
-    "prototype_facts": {
-      "article_height_m": 5.2,
-      "article_width_m": 1.0,
-      "article_length_m": 1.6,
-      "article_max_pick_m": 4.85,
-      "article_min_pick_m": 0.4,
-      "article_payload_kg": 300,
-      "article_nav": "惯性导航加二维码导航",
-      "article_scope": "2台多层料箱AGV + 3台低底盘智能搬运AGV + WMS/WCS，实现快递货到人；不是摄像头识读包裹二维码投递关节臂"
-    },
-    "relation_to_article": "按文章蓝色多层料箱AGV做缩比教学结构；不复现5.2 m、300 kg或商用性能。A04没有机械臂；相机装在升降托台上以读高层二维码。",
-    "overall_stowed_mm": [
-      640.0,
-      2136.0,
-      418.0
-    ],
-    "overall_lifted_mm": [
-      840.0,
-      2136.0,
-      418.0
-    ],
-    "design_envelope_mm": {
-      "length": 0.84,
-      "width": 0.418,
-      "height": 2.136
-    },
-    "drive_type": "四轮麦克纳姆轮独立驱动（从A03继承底盘尺度，概念布置）",
-    "radius_semantics": "地图0.40 m半径仍按折叠/收拢状态的地面投影0.64×0.44 m设计；高度与展开货叉不用于二维膨胀",
+  "schema": "A04-LAYER-REV2-2026.12.31",
+  "robot": "AGV-A04-L",
+  "maps_and_radius": {
+    "map_cells": "50x40 (frozen)",
+    "resolution_m": 0.2,
+    "radius_cells": 2,
     "radius_m": 0.4,
-    "lift": {
-      "type": "后置银色双导柱固定门架 + 单级蓝色升降托台",
-      "axis": "Y",
-      "stroke_mm": 1322.0,
-      "initial_deck_top_y_mm": 462.0,
-      "final_deck_top_y_mm": 1784.0,
-      "initial_fork_underside_y_mm": 478.0,
-      "final_fork_underside_y_mm": 1800.0,
-      "motion_duration_s": 4.0,
-      "speed_m_s": 0.3305,
-      "motor": "AEMLinearMotor",
-      "mate": "右导柱r14/滑套r24同心 + 立柱面(-150)与后挡板面(-120)平行",
-      "final_motion_component_min_y_mm": 1780.0,
-      "net_clearance_note": "运动组件最低点为右侧叉滑套1780 mm；叉齿下表面为1800 mm；避障净空按1780 mm。"
+    "base_envelope_mm": [
+      640.0,
+      418.0
+    ],
+    "envelope_with_ground_camera_mm": [
+      670.0,
+      418.0,
+      2136.0
+    ]
+  },
+  "shelf": {
+    "layer_names": [
+      "L1",
+      "L2",
+      "L3",
+      "L4",
+      "L5",
+      "L6"
+    ],
+    "layer_heights_mm": [
+      300.0,
+      600.0,
+      900.0,
+      1200.0,
+      1500.0,
+      1800.0
+    ],
+    "front_face_x_mm": 500.0,
+    "depth_mm": 500.0,
+    "board_thickness_mm": 20.0,
+    "board_width_mm": 340.0,
+    "slot_center_z_mm": [
+      80.0,
+      -80.0
+    ],
+    "slot_width_mm": 34.0,
+    "slot_through": true,
+    "slot_length_mm": 500.0,
+    "slot_z_ranges_mm": [
+      [
+        -97.0,
+        -63.0
+      ],
+      [
+        63.0,
+        97.0
+      ]
+    ],
+    "physical_footprint_over_map": "层板深500 mm超过旧2格/400 mm图示；D须按3格/600 mm的物理占位或等效实体碰撞几何复核，不能仍按400 mm障碍投影宣称为无碰。R=2在内存敏感性中仍可达（52步），但123个对接格必须重枚举。"
+  },
+  "lift": {
+    "min_mm": -200.0,
+    "max_mm": 1340.0,
+    "default_height_at_zero_mm": 490.0,
+    "raise_formula_mm": "H + 20 - 490",
+    "lower_formula_mm": "H - 490",
+    "raise_targets_mm": {
+      "L1": -170.0,
+      "L2": 130.0,
+      "L3": 430.0,
+      "L4": 730.0,
+      "L5": 1030.0,
+      "L6": 1330.0
     },
-    "fork": {
-      "type": "单级伸缩货叉，随托台升降并相对托台前伸",
-      "axis": "X",
-      "stroke_mm": 300.0,
-      "speed_m_s": 0.075,
-      "motion_duration_s": 4.0,
-      "motor": "AEMLinearMotor",
-      "payload": "蓝色开口料箱（约276×200×184 mm）+ 棕色包裹概念体",
-      "mate": "右导轨r9/滑套r15同心 + 托板顶面y=462与货叉横梁顶面y=494平行",
-      "payload_fixed_to_fork": true,
-      "place_and_pick_implemented": false,
-      "transfer_note": "只建了伸叉到层口的定位动作。收叉会把蓝色料箱一起带回，没有下落/脱开/取箱过程；要真正放箱需伸叉到位→托台下降到货架承托→空叉退回，取箱反之，当前未建模。"
+    "lower_targets_mm": {
+      "L1": -190.0,
+      "L2": 110.0,
+      "L3": 410.0,
+      "L4": 710.0,
+      "L5": 1010.0,
+      "L6": 1310.0
     },
-    "camera": {
-      "part": "集成在LiftCarriage内（22个VisionCamera*实体：下层前视+顶部外露双目；不是单独顶层零件）",
-      "mount": "两台都固定在升降托台前部左侧(z=-147 mm)，镜头朝+X并随托台升降：下层相机中心y=486 mm，顶部外露双目相机中心y=776 mm",
-      "purpose": "下层相机用于对约1.8 m层口目标做几何对轴（轴线向下约1.7°）；顶部外露双目相机高出料箱，是上层/更高位置二维码的可见辅助与接口预留。顶部相机无俯仰/FOV定义，当前不能声称能读1.8 m目标。",
-      "lens_marker_initial_mm": [
+    "important_correction": "A3旧表下限-180不足：L1落箱到-190；本方案机械下限取-200，给10 mm余量。"
+  },
+  "fork": {
+    "total_stroke_mm": 670.0,
+    "stages_mm": [
+      390.0,
+      280.0
+    ],
+    "tip_local_x_mm": 220.0,
+    "crossbar_local_x_mm": [
+      -310.0,
+      -280.0
+    ],
+    "tine_z_mm": [
+      66.0,
+      94.0
+    ],
+    "tine_width_mm": 28.0,
+    "lid_local_x_mm": [
+      208.0,
+      220.0
+    ],
+    "tote_local_x_mm": [
+      -68.0,
+      208.0
+    ],
+    "tote_full_extension_x_mm": [
+      602.0,
+      878.0
+    ],
+    "tote_support": "两只货叉叉齿顶面 y=490 支承料箱底；叉唇内侧面 x=208 与料箱前面接触；无锁止"
+  },
+  "shelf_interface_checks": {
+    "dock_error_mm": 75.0,
+    "nominal_shelf_front_mm": 500.0,
+    "nominal_shelf_back_mm": 1000.0,
+    "nominal_tote_x_min_mm": 602.0,
+    "nominal_tote_x_max_mm": 878.0,
+    "tote_length_mm": 276.0,
+    "nominal_tote_rear_inside_shelf_mm": 102.0,
+    "nominal_fork_tip_mm": 890.0,
+    "nominal_fork_tip_to_back_mm": 110.0,
+    "lag75_shelf_front_mm": 575.0,
+    "lag75_tote_rear_inside_shelf_mm": 27.0,
+    "lag75_tote_front_to_shelf_back_mm": 197.0,
+    "over75_shelf_back_mm": 925.0,
+    "over75_tote_rear_inside_shelf_mm": 177.0,
+    "over75_tote_front_to_shelf_back_mm": 47.0,
+    "over75_fork_tip_to_back_mm": 35.0,
+    "over75_crossbar_front_to_shelf_front_clearance_mm": 35.0,
+    "over75_cargo_camera_lens_to_shelf_front_clearance_mm": 18.0,
+    "slot_through": 1.0,
+    "slot_length_mm": 500.0,
+    "slot_width_mm": 34.0,
+    "slot_center_abs_z_mm": 80.0,
+    "tine_width_mm": 28.0,
+    "tine_side_clearance_mm": 3.0,
+    "tote_support_width_mm": 126.0
+  },
+  "layers": [
+    {
+      "layer": "L1",
+      "shelf_surface_y_mm": 300.0,
+      "raise_lift_mm": -170.0,
+      "lower_lift_mm": -190.0,
+      "reset_lift_mm": 0.0,
+      "tote_bottom_raised_y_mm": 320.0,
+      "tote_bottom_landed_y_mm": 300.0,
+      "fork_total_stroke_mm": 670.0,
+      "lower_camera_y_at_scan_mm": 316.0,
+      "top_camera_y_at_scan_mm": 606.0,
+      "code_plate_center_mm": [
+        480.0,
+        300.0,
+        -147.0
+      ]
+    },
+    {
+      "layer": "L2",
+      "shelf_surface_y_mm": 600.0,
+      "raise_lift_mm": 130.0,
+      "lower_lift_mm": 110.0,
+      "reset_lift_mm": 0.0,
+      "tote_bottom_raised_y_mm": 620.0,
+      "tote_bottom_landed_y_mm": 600.0,
+      "fork_total_stroke_mm": 670.0,
+      "lower_camera_y_at_scan_mm": 616.0,
+      "top_camera_y_at_scan_mm": 906.0,
+      "code_plate_center_mm": [
+        480.0,
+        600.0,
+        -147.0
+      ]
+    },
+    {
+      "layer": "L3",
+      "shelf_surface_y_mm": 900.0,
+      "raise_lift_mm": 430.0,
+      "lower_lift_mm": 410.0,
+      "reset_lift_mm": 0.0,
+      "tote_bottom_raised_y_mm": 920.0,
+      "tote_bottom_landed_y_mm": 900.0,
+      "fork_total_stroke_mm": 670.0,
+      "lower_camera_y_at_scan_mm": 916.0,
+      "top_camera_y_at_scan_mm": 1206.0,
+      "code_plate_center_mm": [
+        480.0,
+        900.0,
+        -147.0
+      ]
+    },
+    {
+      "layer": "L4",
+      "shelf_surface_y_mm": 1200.0,
+      "raise_lift_mm": 730.0,
+      "lower_lift_mm": 710.0,
+      "reset_lift_mm": 0.0,
+      "tote_bottom_raised_y_mm": 1220.0,
+      "tote_bottom_landed_y_mm": 1200.0,
+      "fork_total_stroke_mm": 670.0,
+      "lower_camera_y_at_scan_mm": 1216.0,
+      "top_camera_y_at_scan_mm": 1506.0,
+      "code_plate_center_mm": [
+        480.0,
+        1200.0,
+        -147.0
+      ]
+    },
+    {
+      "layer": "L5",
+      "shelf_surface_y_mm": 1500.0,
+      "raise_lift_mm": 1030.0,
+      "lower_lift_mm": 1010.0,
+      "reset_lift_mm": 0.0,
+      "tote_bottom_raised_y_mm": 1520.0,
+      "tote_bottom_landed_y_mm": 1500.0,
+      "fork_total_stroke_mm": 670.0,
+      "lower_camera_y_at_scan_mm": 1516.0,
+      "top_camera_y_at_scan_mm": 1806.0,
+      "code_plate_center_mm": [
+        480.0,
+        1500.0,
+        -147.0
+      ]
+    },
+    {
+      "layer": "L6",
+      "shelf_surface_y_mm": 1800.0,
+      "raise_lift_mm": 1330.0,
+      "lower_lift_mm": 1310.0,
+      "reset_lift_mm": 0.0,
+      "tote_bottom_raised_y_mm": 1820.0,
+      "tote_bottom_landed_y_mm": 1800.0,
+      "fork_total_stroke_mm": 670.0,
+      "lower_camera_y_at_scan_mm": 1816.0,
+      "top_camera_y_at_scan_mm": 2106.0,
+      "code_plate_center_mm": [
+        480.0,
+        1800.0,
+        -147.0
+      ]
+    }
+  ],
+  "cameras": {
+    "lower_layer_camera": [
+      {
+        "layer": "L1",
+        "camera_mm": [
+          210.0,
+          316.0,
+          -147.0
+        ],
+        "qr_mm": [
+          480.0,
+          300.0,
+          -147.0
+        ],
+        "horizontal_distance_mm": 270.0,
+        "vertical_offset_mm": -16.0,
+        "axis_down_deg": 3.391,
+        "slant_distance_mm": 270.47
+      },
+      {
+        "layer": "L2",
+        "camera_mm": [
+          210.0,
+          616.0,
+          -147.0
+        ],
+        "qr_mm": [
+          480.0,
+          600.0,
+          -147.0
+        ],
+        "horizontal_distance_mm": 270.0,
+        "vertical_offset_mm": -16.0,
+        "axis_down_deg": 3.391,
+        "slant_distance_mm": 270.47
+      },
+      {
+        "layer": "L3",
+        "camera_mm": [
+          210.0,
+          916.0,
+          -147.0
+        ],
+        "qr_mm": [
+          480.0,
+          900.0,
+          -147.0
+        ],
+        "horizontal_distance_mm": 270.0,
+        "vertical_offset_mm": -16.0,
+        "axis_down_deg": 3.391,
+        "slant_distance_mm": 270.47
+      },
+      {
+        "layer": "L4",
+        "camera_mm": [
+          210.0,
+          1216.0,
+          -147.0
+        ],
+        "qr_mm": [
+          480.0,
+          1200.0,
+          -147.0
+        ],
+        "horizontal_distance_mm": 270.0,
+        "vertical_offset_mm": -16.0,
+        "axis_down_deg": 3.391,
+        "slant_distance_mm": 270.47
+      },
+      {
+        "layer": "L5",
+        "camera_mm": [
+          210.0,
+          1516.0,
+          -147.0
+        ],
+        "qr_mm": [
+          480.0,
+          1500.0,
+          -147.0
+        ],
+        "horizontal_distance_mm": 270.0,
+        "vertical_offset_mm": -16.0,
+        "axis_down_deg": 3.391,
+        "slant_distance_mm": 270.47
+      },
+      {
+        "layer": "L6",
+        "camera_mm": [
+          210.0,
+          1816.0,
+          -147.0
+        ],
+        "qr_mm": [
+          480.0,
+          1800.0,
+          -147.0
+        ],
+        "horizontal_distance_mm": 270.0,
+        "vertical_offset_mm": -16.0,
+        "axis_down_deg": 3.391,
+        "slant_distance_mm": 270.47
+      }
+    ],
+    "top_camera_example_L6": {
+      "camera_mm": [
         210.0,
-        486.0,
+        2106.0,
         -147.0
       ],
-      "lens_marker_final_mm": [
-        210.0,
-        1808.0,
-        -147.0
-      ],
-      "qr_example_target_mm": [
+      "target_mm": [
         480.0,
         1800.0,
         -147.0
       ],
-      "qr_example_distance_m": 0.27,
-      "team_camera_spec": "640×480 BGR；QR版本1–4；最小模块4 px；识别距离0.15–0.5 m（来自团队data/b_sensor_spec.json）",
-      "team_confidence_limit": "团队b_sensor_spec.json给640×480 BGR、QR版本1–4、最小模块4px、静区4模块、识别距离0.15–0.5 m，但未给FOV/景深/俯仰标定；A04未实现识别算法或成功率验证。",
-      "top_camera_lens_initial_mm": [
-        210.0,
-        776.0,
-        -147.0
-      ],
-      "top_camera_lens_final_mm": [
-        210.0,
-        2098.0,
-        -147.0
-      ],
-      "lower_camera_to_qr_example_mm": 270.12,
-      "lower_camera_axis_offset_deg": 1.7,
-      "top_camera_axis_to_1p8_target_deg_down": 47.8,
-      "top_camera_distance_to_1p8_target_mm": 402.12,
-      "top_camera_reads_1p8_target": false,
-      "top_camera_note": "顶部相机镜头轴保持+X，无俯仰/FOV；到(480,1800,-147)mm时水平前距270mm但低于镜头298mm，轴线需下压约47.8°，斜距402mm不构成可识别证据。它仅作更高位置/上层二维码的辅助预留，当前A包(最高1.8m)和团队主工程(最高1.0m)均无该高度靶点。",
-      "target_face": "目标层口朝AGV的前立面/层口牌，码面法向-X；下层相机从+X方向观察，示例中心(480,1800,-147)mm。",
-      "top_camera_reserved_target_mm": [
-        480.0,
-        2098.0,
-        -147.0
-      ],
-      "top_camera_reserved_target_note": "仅为未来更高层/上层码的预留光轴目标示例；当前A包最高1.8m、团队主工程最高1.0m，均无约2.1m靶点，未做识别验证。"
+      "horizontal_distance_mm": 270.0,
+      "vertical_offset_mm": -306.0,
+      "axis_down_deg": 48.576,
+      "slant_distance_mm": 408.09,
+      "reads_layer_qr": false
     },
-    "qr_sequence": [
-      "START",
-      "PLAN",
-      "DRIVE to target station",
-      "RAISE carriage to target-layer scan height",
-      "IDENTIFY target QR with lower carriage camera",
-      "require success AND content==expected_target_qr",
-      "qr_success&content_match -> FORK extend 300mm (positioning only, not place/pick complete)"
+    "cargo_camera": {
+      "mount": "两级伸缩货叉二级滑架上，随叉移动；镜头朝 +X 看料箱后向码面",
+      "center_local_mm": [
+        -280.0,
+        537.0,
+        0.0
+      ],
+      "lens_local_mm": [
+        -263.0,
+        537.0,
+        0.0
+      ],
+      "tote_rear_face_local_x_mm": -68.0,
+      "lens_to_tote_rear_face_mm": 195.0,
+      "nominal_extended_lens_x_mm": 407.0
+    },
+    "ground_camera": {
+      "mount": "ToteFrame 前部，固定，镜头朝 -Y",
+      "center_mm": [
+        338.0,
+        317.0,
+        0.0
+      ],
+      "lens_mm": [
+        338.0,
+        300.0,
+        0.0
+      ],
+      "working_distance_m": 0.3
+    }
+  },
+  "motion": {
+    "duration_s": 14.0,
+    "fps": 10.0,
+    "frames": 141,
+    "phases": [
+      {
+        "phase": "RAISE",
+        "start_s": 0.0,
+        "end_s": 3.2,
+        "note": "升到目标层扫码位（料箱底 H+20）"
+      },
+      {
+        "phase": "IDENTIFY",
+        "start_s": 3.2,
+        "end_s": 4.0,
+        "note": "保持；目标码校验通过才允许伸叉"
+      },
+      {
+        "phase": "FORK",
+        "start_s": 4.0,
+        "end_s": 7.0,
+        "note": "两级同步前伸，总行程 670 mm"
+      },
+      {
+        "phase": "LOWER",
+        "start_s": 7.0,
+        "end_s": 7.6,
+        "note": "托台下降 20 mm，料箱落到层板"
+      },
+      {
+        "phase": "RETRACT",
+        "start_s": 7.6,
+        "end_s": 10.6,
+        "note": "空叉两级同步收回，料箱留在层板"
+      },
+      {
+        "phase": "RESET",
+        "start_s": 10.6,
+        "end_s": 14.0,
+        "note": "托台降到行驶位"
+      }
     ],
-    "team_state_machine_gap": "团队主状态机START→PLAN→DRIVE→IDENTIFY→DROP→DONE没有RAISE/FORK枚举；3D脚本tools/run_delivery_mission.py在识码后用_lift_frames追加举升，即已有举升但排在识码后。A04需把举升前移到识码前，并把DROP拆成伸叉定位(未来落箱/交接)，同时增加content==目标QR校验。仅A侧建议，未改B/C/D文件。",
-    "mass_note": "本变体尚未重新做质量/质心/驱动/升降功率选型；A03的质量与功率不得直接沿用。",
-    "model_counts": {
-      "part_types": 9,
-      "top_level_components": 12,
-      "mates": 4,
-      "motion_motors": 2,
-      "motion_frames": 41,
-      "tote_frame_bodies": 34,
-      "lift_carriage_bodies": 31,
-      "rebuilt_parts": 5,
-      "reused_from_A03_parts": 4
+    "profile_keys": {
+      "lift_y": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          3.2,
+          430.0
+        ],
+        [
+          7.0,
+          430.0
+        ],
+        [
+          7.6,
+          410.0
+        ],
+        [
+          10.6,
+          410.0
+        ],
+        [
+          14.0,
+          0.0
+        ]
+      ],
+      "stage1_x": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          4.0,
+          0.0
+        ],
+        [
+          7.0,
+          390.0
+        ],
+        [
+          7.6,
+          390.0
+        ],
+        [
+          10.6,
+          0.0
+        ],
+        [
+          14.0,
+          0.0
+        ]
+      ],
+      "stage2_x": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          4.0,
+          0.0
+        ],
+        [
+          7.0,
+          280.0
+        ],
+        [
+          7.6,
+          280.0
+        ],
+        [
+          10.6,
+          0.0
+        ],
+        [
+          14.0,
+          0.0
+        ]
+      ],
+      "tote_x": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          4.0,
+          0.0
+        ],
+        [
+          7.0,
+          670.0
+        ],
+        [
+          14.0,
+          670.0
+        ]
+      ],
+      "tote_y": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          3.2,
+          430.0
+        ],
+        [
+          7.0,
+          430.0
+        ],
+        [
+          7.6,
+          410.0
+        ],
+        [
+          14.0,
+          410.0
+        ]
+      ]
     },
-    "files": {
-      "assembly": "outputs/solidworks_tote/AGV_Cainiao_Tote.SLDASM",
-      "step": "outputs/solidworks_tote/AGV_Cainiao_Tote.step",
-      "motion_report": "outputs/solidworks_tote/motion_report.json",
-      "overview": "outputs/solidworks_tote/A04_high_tote_overview.png",
-      "qr": "outputs/solidworks_tote/A04_qr_workflow.png"
+    "motors": [
+      "Lift_Y 托台（相对 MastFrame）",
+      "Stage1_X 一级叉（相对 LiftCarriage）",
+      "Stage2_X 二级叉（相对 ForkStage1）",
+      "Tote_X 料箱横向随动（相对 MastFrame）",
+      "Tote_Y 料箱竖向随动（相对 MastFrame）"
+    ],
+    "note": "顺序运动学；Tote 的 X/Y 由独立曲线驱动以表达脱叉，Parcel Lock 在 Tote 内。没有接触、重力、摩擦、力控或碰撞求解。"
+  },
+  "moving_envelope": {
+    "drive_envelope_mm": [
+      -318.0,
+      352.0
+    ],
+    "working_tip_full_extension_x_mm": 890.0,
+    "working_tote_full_extension_x_mm": [
+      602.0,
+      878.0
+    ]
+  },
+  "schema_version": "A04-LAYER-REV2-2026.12.31",
+  "owner": "成员A｜结构与机构",
+  "status": "Rev.2已在SolidWorks 2022 SP05实机生成SLDASM/STEP并求解L3 Motion：14.0s/141帧/5个线性马达，保存重开后读到5个。L1/L2/L4–L6未逐层求解。",
+  "prototype_reference": "浙江公路技师学院校园快递驿站智慧物流货到人系统中的蓝色多层料箱AGV（潮新闻2024-01-05；校方转载页有全文与照片）",
+  "prototype_scope": "只作形态与系统思路参考；不复现商用5.2m/300kg指标，本教学样机门架2136mm，无关节臂。",
+  "decision": "不采用 Fork_X=600/层板400。采用 Fork_X=670（两级390+280）、层板深500、贯通槽500；Tote独立，前壁x=208与叉唇接触。",
+  "corrections_to_checklist": [
+    "旧A3最低-180 mm不足：L1落箱到-190 mm；本方案机械下限-200 mm，留10 mm余量。",
+    "旧A2验收文字称剩余实心支承116 mm；按槽中心±80/槽宽34和料箱底z=±92，真正支承中条z=-63..+63为126 mm。116是把两槽全宽从184中扣除，偏保守且不符合实际接触宽度。",
+    "旧A2槽长至少360/用户要求贯通>=400；本方案槽贯通全板深500。",
+    "料箱前置32 mm到叉唇处（局部-68..208），否则Fork_X=670时后溜75仍会差5 mm进不了层口。",
+    "原单级叉改两级：一级+390、二级相对+280，避免在±75前冲下横梁/载货相机进入层板前缘。",
+    "固定地面下视相机向车前伸出到x=352，静止外廓670×418；半对角394.9mm仍满足R2。"
+  ],
+  "files": {
+    "design_source": "scripts/a04_layer_design.py",
+    "builder": "scripts/build_tote_agv.py",
+    "motion": "scripts/build_tote_motion.py",
+    "figures": "scripts/build_tote_figures.py",
+    "validator": "scripts/validate_a04_layer_access.py",
+    "docx": "docs/AGV-A04L_货架分层存取改造说明.docx",
+    "handoff_json": "outputs/solidworks_tote_v2/a04_handoff.json",
+    "geometry_checks": "outputs/solidworks_tote_v2/a04_geometry_checks.json",
+    "mechanical_prelim": "outputs/solidworks_tote_v2/a04_mechanical_prelim.json",
+    "layer_table": "outputs/solidworks_tote_v2/a04_layer_table.csv",
+    "motion_schedule": "outputs/solidworks_tote_v2/a04_motion_schedule.csv",
+    "overview": "outputs/solidworks_tote_v2/A04L_overview.png",
+    "tolerance_figure": "outputs/solidworks_tote_v2/A04L_tolerance_envelope.png",
+    "motion_figure": "outputs/solidworks_tote_v2/A04L_motion_sequence.png",
+    "new_cad_dir": "outputs/solidworks_tote_v2（已含Rev.2 SLDASM/STEP、零件、141帧和Motion报告）",
+    "assembly": "outputs/solidworks_tote_v2/AGV_Cainiao_Tote_A04L.SLDASM",
+    "step": "outputs/solidworks_tote_v2/AGV_Cainiao_Tote_A04L.step",
+    "motion_report": "outputs/solidworks_tote_v2/motion_report.json",
+    "motion_gif_L3": "outputs/solidworks_tote_v2/AGV_Tote_A04L_Motion_L3.gif",
+    "solidworks_evidence": "outputs/solidworks_tote_v2/A04L_SW_evidence.png",
+    "sw_preview_extended": "outputs/solidworks_tote_v2/previews/A04L_extended_L3.png",
+    "sw_preview_left_on_shelf": "outputs/solidworks_tote_v2/previews/A04L_tote_left_on_shelf_L3.png"
+  },
+  "boundaries": [
+    "5条位移样条为运动学时间重放；Tote的X/Y独立驱动表达脱叉，不是接触/重力求解。",
+    "未实现QR识别、力控、摩擦、碰撞、防坠制动或第二次Motion复算。",
+    "质量/重心/叉挠度/门架屈曲为预算级初算；FEA、模态、制动/互锁和样机试验未做。",
+    "D侧必须复核500mm实体层板与地图2格/400mm占位的差异；不得直接沿用旧123对接格。"
+  ],
+  "solidworks_actual": {
+    "solved": true,
+    "software": "SOLIDWORKS 2022 SP05 (30.5.0)",
+    "generated_at": "2026-12-31 20:16 +08:00",
+    "assembly": "outputs/solidworks_tote_v2/AGV_Cainiao_Tote_A04L.SLDASM",
+    "step": "outputs/solidworks_tote_v2/AGV_Cainiao_Tote_A04L.step",
+    "motion_layer": "L3",
+    "duration_s": 14.0,
+    "fps": 10.0,
+    "frames": 141,
+    "motor_count_reopen": 5,
+    "checks": {
+      "lift_y_mm": [
+        0,
+        430,
+        410,
+        0
+      ],
+      "stage1_x_mm": [
+        0,
+        390,
+        0
+      ],
+      "stage2_absolute_x_mm": [
+        0,
+        670,
+        0
+      ],
+      "tote_xy_after_reset_mm": [
+        670,
+        410
+      ]
     },
-    "verification_scope": "只验证托台高位可达(Y+1322 mm)与货叉前伸(X+300 mm)的运动学；料箱与包裹为TransferFork固定实体，没有放箱、取箱、货架承托、脱叉、抓取或释放动作，不证明完整存取/投递完成。",
-    "qr_match_required": "qr_success && content == expected_target_qr",
-    "qr_wrong_code_handling": "错码/未检测/不在扫码位均按失败计数，重试上限沿用团队qr_max_retries=3，超限SAFE_STOP；内容校验必须在允许伸叉前，不能只做事后qr_ok统计。",
-    "baseline_alignment": "A04沿用A包50×40格、0.20m/格、R=2、六层货架最高1.80m；团队主工程当前是0.10m/格、R=1、四层L1–L4最高1.00m，config/station_3d.json二维码也仅L1–L4。A04示例L6/1.8m属于A包场景，不把团队L4码或R=1与A04数值混用；A04暂不直接并入当前主工程。",
-    "motion_evidence_note": "报告为一次Motion求解+保存重开后读取两个AEMLinearMotor；没有做第二次独立复算。",
-    "qr_target_definition": "目标层/格口身份码（非AGV自身ID、非地面惯导二维码），贴在目标层口朝AGV的前立面；示例L6/1.8m为A包基线。",
-    "support_connections_fixed": "已补实体支承：ToteFrame新增EquipmentMountingDeck(y=235..260)承托计算机/LiDAR/急停，侧梁外扩到z=±205使Accent侧条嵌入；LiftCarriage新增CameraMountArm(x=180..207,y=455..466,z=-165..-125)把相机立柱接到托台。该修正只保证几何接触，不是承载/FEA校核。",
-    "figure_note": "A04_qr_workflow.png左侧是流程示意而非CAD侧视，省略了连接件；不能用它判断零件是否接触，接触关系以SolidWorks总装为准。"
+    "motion_boundary": "运动学重放；Tote的X/Y为独立曲线；无接触/重力/力控/QR求解。"
   }
 }

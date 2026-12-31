@@ -1,0 +1,647 @@
+[
+  {
+    "name": "PowerPack",
+    "bbox_mm_xyz": [
+      -115.0,
+      92.0,
+      -134.0,
+      115.0,
+      226.0,
+      134.0
+    ],
+    "body_count": 14,
+    "color": {
+      "ok": true,
+      "expected": [
+        0.141,
+        0.18,
+        0.224
+      ],
+      "actual": [
+        0.141,
+        0.18,
+        0.224
+      ],
+      "error": ""
+    },
+    "body_palette": [
+      {
+        "body": "PackMountBolt_3",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "PowerLabel_R",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "PackMountBolt_8",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "PackMountBolt_4",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ChargeBar_R",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "PackMountBolt_2",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "PackMountBolt_7",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "PackMountBolt_5",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "PowerLabel_L",
+        "color": {
+          "expected": [
+            1.0,
+            0.478,
+            0.102
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "PackMountBolt_1",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "PackMountBolt_6",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ChargeBar_L",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      }
+    ],
+    "path": "assets/a04_reused_modules/parts/PowerPack.SLDPRT",
+    "save_return_code": 0,
+    "saved": true,
+    "bytes": 165629
+  },
+  {
+    "name": "ComputeBoard",
+    "bbox_mm_xyz": [
+      -250.0,
+      260.0,
+      -135.0,
+      -85.0,
+      288.0,
+      135.0
+    ],
+    "body_count": 24,
+    "color": {
+      "ok": true,
+      "expected": [
+        0.067,
+        0.231,
+        0.196
+      ],
+      "actual": [
+        0.067,
+        0.231,
+        0.196
+      ],
+      "error": ""
+    },
+    "body_palette": [
+      {
+        "body": "USBPort_B",
+        "color": {
+          "expected": [
+            0.114,
+            0.518,
+            0.788
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "GPIOHeader",
+        "color": {
+          "expected": [
+            0.847,
+            0.698,
+            0.361
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Fin_06",
+        "color": {
+          "expected": [
+            0.651,
+            0.698,
+            0.745
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Fin_05",
+        "color": {
+          "expected": [
+            0.651,
+            0.698,
+            0.745
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Fin_09",
+        "color": {
+          "expected": [
+            0.651,
+            0.698,
+            0.745
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Fin_02",
+        "color": {
+          "expected": [
+            0.651,
+            0.698,
+            0.745
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "HeatsinkBase",
+        "color": {
+          "expected": [
+            0.298,
+            0.353,
+            0.404
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Fin_07",
+        "color": {
+          "expected": [
+            0.651,
+            0.698,
+            0.745
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Fin_04",
+        "color": {
+          "expected": [
+            0.651,
+            0.698,
+            0.745
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Standoff",
+        "color": {
+          "expected": [
+            0.745,
+            0.784,
+            0.824
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "USBPort_A",
+        "color": {
+          "expected": [
+            0.114,
+            0.518,
+            0.788
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Fin_08",
+        "color": {
+          "expected": [
+            0.651,
+            0.698,
+            0.745
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Fin_03",
+        "color": {
+          "expected": [
+            0.651,
+            0.698,
+            0.745
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ConnectorData",
+        "color": {
+          "expected": [
+            0.769,
+            0.808,
+            0.847
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "MCU",
+        "color": {
+          "expected": [
+            0.071,
+            0.09,
+            0.11
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ConnectorEthernet",
+        "color": {
+          "expected": [
+            0.769,
+            0.808,
+            0.847
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "ConnectorPower",
+        "color": {
+          "expected": [
+            0.769,
+            0.808,
+            0.847
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "Fin_01",
+        "color": {
+          "expected": [
+            0.651,
+            0.698,
+            0.745
+          ],
+          "ok": true
+        }
+      }
+    ],
+    "path": "assets/a04_reused_modules/parts/ComputeBoard.SLDPRT",
+    "save_return_code": 0,
+    "saved": true,
+    "bytes": 243036
+  },
+  {
+    "name": "LiDAR",
+    "bbox_mm_xyz": [
+      189.0,
+      260.0,
+      -36.0,
+      261.0,
+      305.0,
+      36.0
+    ],
+    "body_count": 3,
+    "color": {
+      "ok": true,
+      "expected": [
+        0.106,
+        0.137,
+        0.173
+      ],
+      "actual": [
+        0.106,
+        0.137,
+        0.173
+      ],
+      "error": ""
+    },
+    "body_palette": [
+      {
+        "body": "LidarBody",
+        "color": {
+          "expected": [
+            0.133,
+            0.173,
+            0.212
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "LidarBase",
+        "color": {
+          "expected": [
+            0.169,
+            0.216,
+            0.263
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "LidarWindow",
+        "color": {
+          "expected": [
+            0.031,
+            0.051,
+            0.075
+          ],
+          "ok": true
+        }
+      }
+    ],
+    "path": "assets/a04_reused_modules/parts/LiDAR.SLDPRT",
+    "save_return_code": 0,
+    "saved": true,
+    "bytes": 84128
+  },
+  {
+    "name": "Accent",
+    "bbox_mm_xyz": [
+      -320.0,
+      140.0,
+      -204.2,
+      320.0,
+      274.0,
+      204.2
+    ],
+    "body_count": 18,
+    "color": {
+      "ok": true,
+      "expected": [
+        1.0,
+        0.478,
+        0.102
+      ],
+      "actual": [
+        1.0,
+        0.478,
+        0.102
+      ],
+      "error": ""
+    },
+    "body_palette": [
+      {
+        "body": "BoardLED_02",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "EStopRed_L",
+        "color": {
+          "expected": [
+            0.886,
+            0.231,
+            0.18
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "EStopRed_R",
+        "color": {
+          "expected": [
+            0.886,
+            0.231,
+            0.18
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "RearStatusLight_L",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "FrontStatusLight_L",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "BoardLED_03",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "RearStatusLight_R",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "EStopYellowRing_L",
+        "color": {
+          "expected": [
+            0.949,
+            0.784,
+            0.294
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "BoardLED_01",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "LidarStatusRing",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "FrontStatusLight_R",
+        "color": {
+          "expected": [
+            0.161,
+            0.851,
+            0.604
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "EStopYellowRing_R",
+        "color": {
+          "expected": [
+            0.949,
+            0.784,
+            0.294
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "EStopBlack_L",
+        "color": {
+          "expected": [
+            0.106,
+            0.133,
+            0.165
+          ],
+          "ok": true
+        }
+      },
+      {
+        "body": "EStopBlack_R",
+        "color": {
+          "expected": [
+            0.106,
+            0.133,
+            0.165
+          ],
+          "ok": true
+        }
+      }
+    ],
+    "path": "assets/a04_reused_modules/parts/Accent.SLDPRT",
+    "save_return_code": 0,
+    "saved": true,
+    "bytes": 158086
+  }
+]

@@ -1,0 +1,78 @@
+{
+  "status": "方案级初算；未完成SolidWorks质量属性、FEA、模态或样机试验，不能作为定型强度结论。",
+  "assumptions": {
+    "mass_budget_kg": {
+      "底盘/电池/四轮/复用件": 55.0,
+      "门架": 15.0,
+      "升降托台": 8.0,
+      "两级货叉": 6.0,
+      "料箱+包裹": 8.0
+    },
+    "gross_mass_kg": 92.0,
+    "design_accel_mps2": 0.5,
+    "steel_E_GPa": 200.0,
+    "fork_support": "最保守：仅后横梁固定，忽略一级/二级导轨滑块承载；单根叉齿承担全部载荷。"
+  },
+  "transport_stowed": {
+    "cg_m": [
+      -0.0197,
+      0.4457,
+      0.0
+    ],
+    "tip_accel_forward_mps2": 4.395,
+    "tip_accel_rear_mps2": 3.749,
+    "tip_accel_side_mps2": 3.852,
+    "static_cg_inside_support_polygon": true,
+    "factor_vs_design_accel": 7.5
+  },
+  "deposit_L6_full_extension_before_lower": {
+    "cg_m": [
+      0.0823,
+      0.7637,
+      0.0
+    ],
+    "tip_accel_forward_mps2": 1.255,
+    "tip_accel_rear_mps2": 3.498,
+    "tip_accel_side_mps2": 2.248,
+    "static_cg_inside_support_polygon": true,
+    "factor_vs_design_accel": 2.51
+  },
+  "mast_guide_buckling": {
+    "member": "左导向柱 d=24 mm，长度1884 mm，钢，K=2.0（固定-自由，最保守）",
+    "E_GPa": 200.0,
+    "I_m4": 1.628601631620949e-08,
+    "effective_length_factor": 2.0,
+    "Euler_Pcr_N": 2264.2,
+    "vertical_work_load_if_one_rod_takes_all_N": 215.8,
+    "Euler_FS": 10.49,
+    "note": "右柱d=28mm更强；门架框架、螺栓、初始缺陷和局部屈曲未做FEA。屈曲初算通过不等于结构定型。"
+  },
+  "fork_tine_bending": {
+    "section_mm": [
+      12.0,
+      28.0
+    ],
+    "I_m4": 4.032e-09,
+    "cantilever_arm_m": 0.38,
+    "single_tine_all_load_N": 78.48,
+    "single_tine_all_load_tip_deflection_mm": 1.78,
+    "single_tine_all_load_stress_MPa": 44.38,
+    "two_tines_equal_load_tip_deflection_mm": 0.89,
+    "two_tines_equal_load_stress_MPa": 22.19,
+    "note": "悬臂长度0.38 m是最保守的后横梁固定模型；实际二级叉由导轨滑块在中部承载，须在SolidWorks或样机上复测挠度。静态钢屈服强度按≥235 MPa时，双齿形式名义安全系数已足够，但紧固件、冲击/制动、侧向扭转和疲劳均未校核。"
+  },
+  "anti_fall_and_interlocks": {
+    "implemented_in_model": false,
+    "required": [
+      "Lift_Y 上/下机械硬限位 -200/+1340 mm；Fork Stage1 0/390 mm；Stage2 0/280 mm；均需独立限位和超程停止。",
+      "升降驱动采用失电制动或自锁传动；载货悬停不得只依靠电机保持，防坠制动器与安全棘爪须选型复核。",
+      "货叉只有在目标层到位、目标码内容匹配、托台停止后才允许伸出；只有叉完全伸出且已下降20 mm才允许空叉收回。",
+      "带叉未复位、料箱未落稳或错码/超时都不得行驶；SAFE_STOP应切动力并保持抱闸。"
+    ],
+    "not_done": "制动器型号/保持力矩、丝杠自锁、防坠棘轮、限位开关可靠性、控制互锁和气动/电气失效模式未设计或试验。"
+  },
+  "modal_analysis": {
+    "performed": false,
+    "reason": "未建立可用的SolidWorks/有限元模型；不可用静态Euler结果代替模态或共振评估。"
+  }
+}
