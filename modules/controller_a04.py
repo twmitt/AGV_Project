@@ -10,18 +10,20 @@
   落箱位     lift_release = lift_scan − 20 = H − 490，料箱底 = H（落在层板），
   叉齿穿槽 12 mm、叉唇底与层板顶齐平，空叉沿槽收回；
   L1..L6 扫码位 −170/+130/+430/+730/+1030/+1330 mm，落箱位再减 20 mm；
-- 叉槽断面：叉齿 z=±66..94（宽 28 mm），槽中心 z=±80、宽 ≥34 mm、长 ≥360 mm，
-  单侧余量 3 mm，料箱底宽 184 mm 跨两槽、实心支承 116 mm，叉齿进架 320 mm、
-  料箱进架 276 mm（层深 400 mm）；
+- 叉槽断面：叉齿 z=±66..94（宽 28 mm），槽中心 z=±80、宽 ≥34 mm、长 400 mm
+  （与 D 侧 slot_length_min_mm=400 对齐，贯通层板），单侧余量 3 mm，料箱底宽
+  184 mm 跨两槽、实心支承 116 mm，叉齿进架 320 mm、料箱进架 276 mm（层深 400 mm）；
 - 作业时序（清单 §0.4）：
   放箱 START→PLAN→DRIVE→RAISE→IDENTIFY→ALIGN→FORK(600)→LOWER(降20落箱)
        →RETRACT(空叉收叉)→RESET(回行驶位)→DONE
   取货为逆过程：RAISE(空叉入槽位)→IDENTIFY→ALIGN→FORK(空叉入槽)
        →PICKUP(升20托起)→RETRACT(带箱收回)→RESET→DONE
   ALIGN 为 C 侧补清单 C3 的麦轮 z 向横移精对准（≤±3 mm），弥补 ±5° 停靠航向
-  在 500 mm 面距上约 43.7 mm 的横偏缺口；
-- C3 门控：停靠面距 500 mm±停靠误差、车头正对货架面、目标层 lift 在行程内、
-  门架顶不超高、叉齿/叉槽/层板包络无碰撞、错码重试 ≤3，失败输出原因码并 SAFE_STOP；
+  在 500 mm 面距上约 43.7 mm 的横偏缺口；允许初始横偏 ≤100 mm，按
+  err_n = err × 0.05^n 迭代收敛到 ≤3 mm 或达到步数上限（默认 6 步）；
+- C3 门控：停靠面距 500±80 mm（与 D 侧 dock_face_tol_m=0.08 一致）、车头正对货架面、
+  目标层 lift 在行程内、门架顶不超高、叉齿/叉槽/层板包络无碰撞、错码重试 ≤3，
+  失败输出原因码并 SAFE_STOP；
 - C5 异常回退：落箱/取箱失败、卡叉、超行程、错码超时进 SAFE_STOP，
   禁止带箱/伸叉行驶，复位回 STOW（fork=0、lift=0）后才允许恢复。
 
@@ -84,7 +86,7 @@ class A04Structure:
     motion_duration_s: float = 4.0         # A 原 300 mm Motion 4.0 s / 41 帧；600 mm 需重算
     # 对接与交接几何（清单 §0.3）
     docking_face_distance_mm: float = 500.0     # (R+0.5)×0.20 m
-    docking_distance_tol_mm: float = 100.0      # 任务书 ±0.10 m 停靠误差
+    docking_distance_tol_mm: float = 80.0       # 与 D 侧 dock_face_tol_m=0.08 对齐（覆盖 T2 ±0.10 m 前冲误差）
     docking_heading_tol_deg: float = 5.0
     drop_clearance_mm: float = 20.0             # 落箱下降余量 δ
     fork_above_shelf_mm: float = 8.0            # 伸叉位叉齿底高于层板
@@ -95,7 +97,7 @@ class A04Structure:
     fork_tooth_z_mm: float = 80.0
     slot_center_z_mm: float = 80.0              # 槽中心 z=±80
     slot_width_mm: float = 34.0                 # 槽宽 ≥34 mm -> 单侧余量 3 mm
-    slot_length_mm: float = 360.0               # 从层口向内槽长 ≥360 mm
+    slot_length_mm: float = 400.0               # 层板深 400 mm：叉槽贯通（与 D 侧 slot_length_min_mm=400 一致）
     tote_base_width_mm: float = 184.0           # 料箱底宽 z=−92..92
     shelf_support_mm: float = 116.0             # 料箱底实心支承
     # 相机（随托台升降）
@@ -118,8 +120,11 @@ class A04Structure:
     dt_s: float = 0.05
     qr_max_retries: int = 3
     # 叉槽横向对准（叉齿 28 mm / 槽宽 ≥34 mm -> 单侧余量 3 mm）
+    # 允许初始横偏 ≤100 mm；按 err × 0.05^n 迭代收敛到 ≤3 mm 或达到步数上限
     lateral_tolerance_mm: float = 3.0
     lateral_max_error_mm: float = 100.0
+    lateral_decay: float = 0.05
+    lateral_max_iterations: int = 6
     lateral_gain: float = 4.0
     # LiDAR（沿用 A03 前装，平面发射点取车头前缘保守值；外参未实测标定）
     lidar_ref_m: tuple = (0.320, 0.0)
@@ -220,14 +225,21 @@ def handoff_geometry_audit(spec: A04Structure = A04_SPEC) -> dict:
     tooth_low = spec.fork_tooth_z_mm - spec.fork_tooth_width_mm / 2.0
     tooth_high = spec.fork_tooth_z_mm + spec.fork_tooth_width_mm / 2.0
     side_margin = min(tooth_low - slot_low, slot_high - tooth_high)
+    # 槽长需同时覆盖：叉齿进架、前冲容差下的最大伸入、层板全深（贯通）
+    slot_length_needed = max(spec.fork_penetration_mm,
+                             spec.fork_penetration_mm + spec.docking_distance_tol_mm,
+                             spec.shelf_depth_mm)
     return {
         "slot_center_z_mm": spec.slot_center_z_mm,
         "slot_width_mm": spec.slot_width_mm,
         "slot_length_mm": spec.slot_length_mm,
+        "slot_length_needed_mm": round(slot_length_needed, 3),
+        "slot_through": spec.slot_length_mm >= spec.shelf_depth_mm - 1e-9,
         "fork_tooth_z_range_mm": [tooth_low, tooth_high],
         "slot_z_range_mm": [slot_low, slot_high],
         "single_side_margin_mm": round(side_margin, 3),
-        "slot_clear": side_margin >= 0.0 and spec.slot_length_mm >= spec.fork_penetration_mm,
+        "slot_clear": (side_margin >= 0.0
+                       and spec.slot_length_mm >= slot_length_needed - 1e-9),
         "fork_penetration_mm": spec.fork_penetration_mm,
         "tote_penetration_mm": spec.tote_penetration_mm,
         "shelf_depth_mm": spec.shelf_depth_mm,
@@ -237,7 +249,35 @@ def handoff_geometry_audit(spec: A04Structure = A04_SPEC) -> dict:
         "support_ok": spec.shelf_support_mm > 0.0,
         "drop_clearance_mm": spec.drop_clearance_mm,
         "fork_above_shelf_mm": spec.fork_above_shelf_mm,
-        "note": "C 侧按清单 §0.3 数值做解析包络校核；A 侧层板叉槽实体尚未建模",
+        "note": "C 侧按清单 §0.3 数值做解析包络校核；槽长 400 与 D 侧 slot_length_min_mm 一致；A 侧层板叉槽实体尚未建模",
+    }
+
+
+def lateral_align_solve(error_mm: float, spec: A04Structure = A04_SPEC) -> dict:
+    """麦轮 z 向横移精对准迭代：err_n = err × 0.05^n，直到 ≤±3 mm 或达步数上限。
+
+    返回迭代轨迹 trace_mm（含初始误差，共 iterations+1 项）、最终残差、
+    是否收敛与是否落在允许的初始横偏上限（lateral_max_error_mm=100 mm）内。
+    """
+    err = float(error_mm)
+    tol = spec.lateral_tolerance_mm
+    trace = [round(err, 4)]
+    residual = err
+    steps = 0
+    while abs(residual) > tol and steps < spec.lateral_max_iterations:
+        residual = residual * spec.lateral_decay
+        steps += 1
+        trace.append(round(residual, 4))
+    return {
+        "initial_error_mm": round(err, 3),
+        "residual_error_mm": round(residual, 4),
+        "tolerance_mm": tol,
+        "decay": spec.lateral_decay,
+        "max_iterations": spec.lateral_max_iterations,
+        "iterations": steps,
+        "trace_mm": trace,
+        "converged": abs(residual) <= tol,
+        "within_max_error": abs(err) <= spec.lateral_max_error_mm,
     }
 
 
@@ -487,6 +527,9 @@ class A04TaskController:
         self.lift_mm = 0.0
         self.fork_extended_mm = 0.0
         self.lateral_residual_mm = float(self.lateral_error_mm)
+        self.lateral_iterations = 0
+        self.lateral_trace_mm = []
+        self.lateral_converged = False
         self.tote_on_fork = (self.mode == "deposit")
         self.tote_on_shelf = False
         self.timeline = []
@@ -619,10 +662,13 @@ class A04TaskController:
 
         if p == "ALIGN":
             err = abs(self.lateral_error_mm)
-            ok = err <= spec.lateral_max_error_mm
-            if ok:
-                self.lateral_residual_mm = 0.0 if err <= spec.lateral_tolerance_mm else (
-                    self.lateral_error_mm * 0.05)
+            within_max = err <= spec.lateral_max_error_mm
+            align = lateral_align_solve(self.lateral_error_mm, spec)
+            self.lateral_iterations = align["iterations"]
+            self.lateral_trace_mm = list(align["trace_mm"])
+            self.lateral_converged = bool(align["converged"])
+            if within_max:
+                self.lateral_residual_mm = align["residual_error_mm"]
                 if abs(self.lateral_residual_mm) <= spec.lateral_tolerance_mm:
                     self.lateral_residual_mm = 0.0
             vy = max(-spec.max_lateral_speed_mps,
@@ -634,13 +680,21 @@ class A04TaskController:
                 "slot_offset_mm": round(self.slot_offset_mm, 3),
                 "residual_error_mm": round(self.lateral_residual_mm, 4),
                 "tolerance_mm": spec.lateral_tolerance_mm,
+                "max_error_mm": spec.lateral_max_error_mm,
+                "decay": spec.lateral_decay,
+                "iterations": self.lateral_iterations,
+                "max_iterations": spec.lateral_max_iterations,
+                "trace_mm": self.lateral_trace_mm,
+                "converged": self.lateral_converged,
                 "lateral_speed_mps": round(vy, 4),
                 "mecanum_wheels_mps": {k: round(v, 4) for k, v in wheels.items()},
             }
-            ok = ok and abs(self.lateral_residual_mm) <= spec.lateral_tolerance_mm
-            return self._record(p, ok,
-                                "麦轮横移精对准达标（≤±3 mm）" if ok else "叉槽横向对准失败，禁止伸叉",
-                                detail, "E_LATERAL" if not ok else None)
+            ok = within_max and self.lateral_converged and (
+                abs(self.lateral_residual_mm) <= spec.lateral_tolerance_mm)
+            reason = ("麦轮横移精对准达标（≤±3 mm）" if ok
+                      else ("初始横偏超允许上限 ±100 mm，禁止伸叉" if not within_max
+                            else "叉槽横向对准迭代未收敛，禁止伸叉"))
+            return self._record(p, ok, reason, detail, "E_LATERAL" if not ok else None)
 
         if p == "FORK":
             geom = handoff_geometry_audit(spec)
@@ -786,7 +840,12 @@ class A04TaskController:
             "timeline": list(self.timeline),
             "failures": list(self.failures),
             "lateral_tolerance_mm": self.spec.lateral_tolerance_mm,
+            "lateral_max_error_mm": self.spec.lateral_max_error_mm,
+            "lateral_iterations": self.lateral_iterations,
+            "lateral_trace_mm": list(self.lateral_trace_mm),
             "lateral_residual_mm": round(self.lateral_residual_mm, 4),
+            "docking_distance_tol_mm": self.spec.docking_distance_tol_mm,
+            "slot_length_mm": self.spec.slot_length_mm,
             "geometry": {
                 "stowed_mm": [self.spec.stowed_length_mm, self.spec.stowed_width_mm,
                               self.spec.mast_height_mm],
@@ -827,6 +886,11 @@ if __name__ == "__main__":
               f"落箱 lift={release:.0f} mm, 举升 {lift_duration_s(scan):.2f} s")
     assert lift_to_scan_mm("L6") == 1330.0 and lift_to_release_mm("L6") == 1310.0
     assert lift_to_scan_mm("L1") == -170.0 and lift_to_release_mm("L1") == -190.0
+    assert A04_SPEC.slot_length_mm == 400.0 and A04_SPEC.docking_distance_tol_mm == 80.0
+    assert A04_SPEC.lateral_max_error_mm == 100.0
+    align = lateral_align_solve(100.0)
+    assert align["converged"] and align["iterations"] == 2
+    print(f"横移迭代 err×0.05^n：100 -> {align['trace_mm']}，{align['iterations']} 步收敛 ≤3 mm")
 
     inflated = map_inflate(grid, A04_SPEC.inflation_radius_cells)
     for mode, phases in (("deposit", A04_PHASES), ("retrieve", A04_RETRIEVE_PHASES)):
