@@ -216,17 +216,27 @@ def run_delivery_task(cargo_image, arrival_image, config, report_dir=None,
     a04_cfg = config.get("a04_shelf_access")
     a04_enabled_cfg = isinstance(a04_cfg, dict) and a04_cfg.get("enabled")
     if a04_enabled_cfg and channel == "a04":
+        from .a04_camera_feed import SyntheticA04CameraFeed
         from .controller_a04 import A04Structure, A04TaskController
         spec_c = A04Structure()
         layer_idx = order.get("layer")
         if layer_idx is None:
             layer_idx = int(round(height_m * 1000.0 / spec_c.layer_height_mm))
         layer_idx = max(1, min(len(spec_c.layers), int(layer_idx)))
+        layer_name = f"L{layer_idx}"
+        # B4 层口牌码：优先订单显式 layer_code（RACK-<排><组>-L<层>），否则由 rack/shelf_id 推得；
+        # 两者都没有时不启用层口码门控，避免落到 B 侧默认 A1 排架造成错配。
+        rack = order.get("rack") or str(order.get("shelf_id") or "").split("_", 1)[-1] or None
+        layer_code = order.get("layer_code") or (f"RACK-{rack}-{layer_name}" if rack else None)
+        camera_feed = (SyntheticA04CameraFeed(cargo_code=target_qr, plate_code=layer_code,
+                                              layer=layer_name)
+                       if layer_code else None)
         auditor = make_a04_docking_auditor(cell_to_pose(goal_world, res), theta,
                                            float(height_m))
         a04_controller = A04TaskController(
-            layer=f"L{layer_idx}", expected_qr=target_qr, mode=a04_mode,
-            docking_auditor=auditor, spec=spec_c)
+            layer=layer_name, expected_qr=target_qr, mode=a04_mode,
+            docking_auditor=auditor, layer_code=layer_code, camera_feed=camera_feed,
+            spec=spec_c)
         result = run_mission(grid, start_world, goal_world, arrival_image, motion,
                              goal_theta_rad=theta,
                              expected_payload=target_qr, identify_validator=identify,

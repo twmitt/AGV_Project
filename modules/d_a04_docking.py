@@ -337,14 +337,20 @@ def remap_orders(config, grid=None, res=0.20, radius_cells=2, spec=A04_SPEC):
         order["goal_cell"] = dock["cell_image"]
         order["goal_theta_rad"] = dock["theta_rad"]
         order["shelf_id"] = dock["shelf_id"]
+        # B 侧 B4 层口牌口径：rack = 排+组（RACK_B1 -> B1），层口码 RACK-<rack>-L<层>
+        # （category=shelf，仅伸叉前对准/校验用，不作投递目标）
+        rack = dock["shelf_id"].split("_", 1)[-1]
+        order["rack"] = rack
         order["shelf_cell"] = dock["shelf_cell_image"]
         order["dock_face_m"] = dock["face_m"]
         if layer is not None:
             order["layer"] = layer
             order["layer_height_m"] = height_m
+            order["layer_code"] = f"RACK-{rack}-L{layer}"
         order["lift_mm"] = lift_mm_for_layer(height_m, spec)
         order["fork_x_mm"] = spec["fork_max_mm"]
         mapped.append({"cargo": cargo, "shelf_id": dock["shelf_id"],
+                       "rack": rack, "layer_code": order.get("layer_code"),
                        "goal_cell": dock["cell_image"], "theta_rad": dock["theta_rad"],
                        "height_m": height_m, "lift_mm": order["lift_mm"]})
     out["a04_shelf_access"] = {

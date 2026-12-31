@@ -129,9 +129,11 @@ def _move_axis(position_mm, velocity_mps, target_mm, dt_s, low_mm, high_mm,
         new_pos = _clamp(position_mm + step_mm, low_mm, high_mm)
         accel_applied = dv / dt_s
     limit_hit = None
-    if new_pos >= high_mm - 1e-9 and direction > 0:
+    # 只有「指令超出机械行程被钳位」才算限位触发并记故障；正常走到端点（如伸叉 600、
+    # 收叉 0）由 limit_switches 如实反映开关状态，不记故障。
+    if clamped and new_pos >= high_mm - 1e-9 and direction > 0:
         limit_hit = "upper"
-    elif new_pos <= low_mm + 1e-9 and direction < 0:
+    elif clamped and new_pos <= low_mm + 1e-9 and direction < 0:
         limit_hit = "lower"
     return new_pos, new_vel, {"clamped": clamped, "target_mm": clamped_target,
                               "accel_mps2": accel_applied, "limit_hit": limit_hit}

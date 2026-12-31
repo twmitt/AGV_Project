@@ -22,6 +22,7 @@ import sys
 from pathlib import Path as _FsPath
 
 try:
+    from .a04_camera_feed import SyntheticA04CameraFeed, default_plate_code
     from .contracts import cell_to_pose
     from .controller_a04 import (
         A04_PHASES, A04_RETRIEVE_PHASES, A04_SPEC, A04TaskController,
@@ -35,6 +36,7 @@ try:
     from .controller_visualization import render_a04_result
 except ImportError:  # PyCharm 直接右键运行时无父包，回退为绝对导入
     sys.path.insert(0, str(_FsPath(__file__).resolve().parent.parent))
+    from modules.a04_camera_feed import SyntheticA04CameraFeed, default_plate_code
     from modules.contracts import cell_to_pose
     from modules.controller_a04 import (
         A04_PHASES, A04_RETRIEVE_PHASES, A04_SPEC, A04TaskController,
@@ -52,11 +54,17 @@ def run_a04_mission(pedestrians=None, config=None, out_dir=None,
                     layer="L6", expected_qr="AGV-BIN-001",
                     lateral_error_mm=0.0, spec=A04_SPEC, draw=True,
                     mode="deposit", face_distance_mm=500.0,
-                    heading_error_deg=0.0, slot_offset_mm=0.0):
+                    heading_error_deg=0.0, slot_offset_mm=0.0,
+                    rack=None, layer_code=None, camera_feed=None):
     """运行 AGV-A04 端到端任务，写出证据与可视化，返回 (result, metrics)。
 
     mode="deposit" 走清单 §0.4 放箱交接；mode="retrieve" 走取货逆过程。
     face_distance_mm / heading_error_deg / slot_offset_mm 用于注入对接偏差做门控测试。
+    ``expected_qr`` 是到站货物码 ``AGV-BIN-*``（cargo，= D 订单 target_qr），由
+    ``IDENTIFY`` 经朝内货物相机校验；``layer_code`` 是层口牌码
+    ``RACK-<排><组>-L<层>``（category=shelf，默认由 ``layer`` + ``rack`` 给出），
+    由下层相机在 ``FORK`` 伸叉前校验（B4 门控）。``camera_feed`` 缺省用 B 侧
+    按标定几何渲染的虚拟相机帧源（``modules.a04_camera_feed``）。
     """
     root = _FsPath(__file__).resolve().parent.parent
     out = _FsPath(out_dir) if out_dir else root / "outputs"
@@ -71,11 +79,17 @@ def run_a04_mission(pedestrians=None, config=None, out_dir=None,
 
     peds = pedestrians if pedestrians is not None else a04_default_pedestrians()
     cfg = config or a04_avoidance_config(spec)
+    if layer_code is None:
+        layer_code = default_plate_code(layer, rack=rack)
+    if camera_feed is None:
+        camera_feed = SyntheticA04CameraFeed(cargo_code=expected_qr,
+                                             plate_code=layer_code, layer=layer)
     ctrl = A04TaskController(layer=layer, expected_qr=expected_qr,
                              lateral_error_mm=lateral_error_mm, spec=spec,
                              mode=mode, face_distance_mm=face_distance_mm,
                              heading_error_deg=heading_error_deg,
-                             slot_offset_mm=slot_offset_mm)
+                             slot_offset_mm=slot_offset_mm,
+                             layer_code=layer_code, camera_feed=camera_feed)
     identify_validator = make_delivery_validator(expected_qr, expected_category="cargo")
 
     result = run_mission(
@@ -103,7 +117,17 @@ def run_a04_mission(pedestrians=None, config=None, out_dir=None,
         "a04_execution": result.get("a04_execution"),
         "a04_check": result.get("a04_check"),
         "lidar_check": result.get("lidar_check"),
-        "qr_category_policy": "success && content==expected_qr（expected_category='cargo'），错码重试 3 次 SAFE_STOP",
+        "qr_category_policy": ("IDENTIFY：success && content==expected_qr（expected_category='cargo'，"
+                               "AGV-BIN-* 货物码，= D 订单 target_qr）；FORK 前另由下层相机校验层口牌 "
+                               "RACK-<排><组>-L<层>（shelf，非投递目标），不通过拒绝伸叉"),
+        "code_gate": {
+            "cargo_target_code": expected_qr,
+            "cargo_category": "cargo",
+            "layer_plate_code": layer_code,
+            "layer_plate_category": "shelf",
+            "camera_feed": type(camera_feed).__name__,
+            "camera_calls": list(getattr(camera_feed, "calls", []) or []),
+        },
         "docking_source": "C 侧默认合规对接条件（面距 500 mm / 航向 0°）；D 侧 30 单 123 对接格重映射尚未落盘",
         "mode": ctrl.mode,
         "phases": list(ctrl.phases),

@@ -230,8 +230,10 @@ print(act.status()["limit_switches"], act.status()["anti_fall_brake"])
 | 标定计算与几何查询 | `modules/sensor_model.py`：`lower_camera_calibration()`、`layer_scan_geometry(layer)`、`cargo_camera_geometry()`、`down_camera_geometry()`、`a04_camera_roles()`、`camera_for_payload()`、`a04_camera_envelope_audit()` |
 | 码内容校验接口 | `verify_code`、`verify_fork_code`、`verify_layer_code`、`verify_cargo_identity`、`verify_landmark_code`、`ForkContentGate` |
 | 执行器限幅/限位/状态 | `modules/actuator.py`：`A04Actuator`、`a04_actuator_spec()`、`load_a04_actuator_spec()` |
+| 虚拟相机帧源与订单层口码映射 | `modules/a04_camera_feed.py`：`SyntheticA04CameraFeed`、`default_plate_code`、`layer_from_height_m`、`plate_code_for_order` |
 | 识别率实测与数据 | `data/qr_dataset_a04/`（171 帧 + `labels.csv` + `summary.json`）、`tools/generate_b_a04_dataset.py` |
-| 单元测试 | `tests/test_sensor.py`（新增 33 项：A04 标定/相机几何/包络/内容校验/执行器/数据集一致性） |
+| 任务流接线（B4/B5 → C 七相位） | `modules/controller_a04.py`（`A04TaskController(layer_code=, camera_feed=, actuator=)`）、`modules/controller_a04_mission.py`（`run_a04_mission(rack=, layer_code=, camera_feed=)`）、字段 `data/b_sensor_spec.json:a04.mission_wiring` |
+| 单元测试 | `tests/test_sensor.py`（55 项：A04 标定/相机几何/包络/内容校验/执行器/数据集一致性）+ `tests/test_a04_flow_wiring.py`（14 项：门控接线/订单映射/端到端任务） |
 
 **复现**
 
@@ -244,6 +246,42 @@ python -m unittest discover -s tests         # 全量回归
 **仍需组内确认 / 未验证**
 
 1. **A**：Lift_Y 下限由 −180 下移至 ≤−190（推荐 −200）并更新机械限位；`inward_cargo_camera` 支架（x=300、z=130）与 `front_down_camera` 安装在 A 总装中尚未建模，需 A 补实体并确认不干涉；层口牌与货物码实体尺寸/支架。
-2. **C**：`A04TaskController` 层口期望码建议由 `AGV-BIN-001`/`cargo` 改为 `RACK-<排><组>-L<层>`/`shelf`，并将 `ForkContentGate` 的 `allow_fork`/`safe_stop_required` 与 `A04Actuator.command_fork(gate_open=...)` 接线（B 已提供接口，未改 C 文件）。
+2. **C**（已接线，待复核）：B 已在 `controller_a04.py` / `controller_a04_mission.py` 内把 `verify_cargo_identity`（IDENTIFY，`AGV-BIN-*`/cargo）与 `ForkContentGate`（FORK 前，`RACK-*`/shelf）+ `A04Actuator`（六个运动相位）接入七相位流程，旧调用方式（不传 `layer_code`/`camera_feed`）行为不变；请 C 复核两处口径：① `retrieve` 的 RAISE 停在 `H−490`，B 只能做层口码内容校验并标 `scan_position_checked=False`，是否改为先经 `H−470` 再伸叉；② `FORK` 现在除原包络/LiDAR/横移门控外还要求层口码通过，失败原因码 `E_LAYER_CODE`，连续 3 次失败执行器 `set_estop` 抱闸、复位需先回 STOW。
 3. **D**：本数据集沿用 `disturb_image` 四类扰动与 `decode_qr`，未新增扰动类型；如需斜视/透视扰动进入 `evaluate_vision.py` 默认集，需 D 侧在评测映射中扩展键。
 4. **全部为设计标称/仿真**：相机内参、景深、安装位、执行器加速度均非实物标定；实机到位后须棋盘格标定并按实测更新 `b_sensor_spec.json`。执行器只做运动学限幅与状态输出，不含电机动力学、防坠制动力与结构强度校核（属 A）。
+
+---
+
+## 7. 联调接线：B4/B5 接进 A04 七相位与 `run_a04_mission`（B → C 实际流程）
+
+此前 `verify_fork_code` / `ForkContentGate` / `verify_cargo_identity` / `A04Actuator` 只在测试与数据集脚本里调用，没有进入实际任务流；本节记录接线后的真实口径与代码位置。
+
+### 7.1 两个码、两台相机、两个相位（不再混用）
+
+| 相位 | 相机 | 码内容 / 类别 | 来源 | 接口 | 失败原因码 |
+|---|---|---|---|---|---|
+| `IDENTIFY`（货叉 0 mm） | `inward_cargo_camera` 朝内货物相机 | `AGV-BIN-*` / `cargo`（**到站目标货物码**） | D 订单 `target_qr`（`config/d_orders_30.json` 30 单全是 `AGV-BIN-NNN`，`expected_category=cargo`） | `verify_cargo_identity(frame, expected_qr, fork_x_mm=0)` | `E_QR` |
+| `FORK` 前（RAISE 到扫码位 `lift=H−470`） | `lower_layer_camera` 下层相机 | `RACK-<排 A/B><组 1–3>-L<层>` / `shelf`（**层口牌，不是投递目标**） | 由订单 `height_m`（0.30×n→Ln）与 `rack` 推出：`plate_code_for_order(order)` | `ForkContentGate(expected_code, expected_category="shelf").evaluate(frame, layer=, lift_mm=)` | `E_LAYER_CODE` |
+
+结论：**D 的 30 单 `target_qr=AGV-BIN-NNN` 不用改**——它对应 `IDENTIFY` 的 cargo 校验；`RACK-*` 层口码不占订单 `target_qr`，只由货架/层位决定（默认 `rack=A1`，可被订单 `rack`/`layer_code` 或 `run_a04_mission(rack=...)` 覆盖）。
+
+### 7.2 接线后各相位的执行器与门控
+
+- `RAISE` / `LOWER` / `PICKUP` / `RESET`：`A04Actuator.command_lift(target, dt=0.05)` 按 0.3305 m/s、0.5 m/s² 限幅走到目标位；`FORK` / `RETRACT` 用 `command_fork(target, dt, gate_open=...)`（0.075 m/s、0.15 m/s²）。
+- `FORK`：先判层口码（`allow_fork`），仅当层口码 ok 且横移/LiDAR/包络/对接门控都通过才伸叉；否则 `command_fork(..., gate_open=False)`，货叉保持 0 mm，`allow_fork_extend=False`。
+- 连续 3 次层口码失败：`ForkContentGate.safe_stop_required=True` → `A04Actuator.set_estop(True)`（防坠抱闸），`reset_estop()` 须先回 STOW。
+- 每个相位 `detail.actuator` 记录 `target_mm / reached / steps / duration_s / peak_speed_mps / limit_switches / faults`；`audit()` 新增 `code_gate` 与 `actuator` 两块证据（`cargo_check`、`layer_plate_code`、`layer_check`、`safe_stop_required`、`actuator.status()`）。
+- 旧调用方式（`A04TaskController(...)` 不传 `layer_code`/`camera_feed`、`run_mission(a04_enabled=True, a04_controller=ctrl)`）保持原行为，`audit().code_gate.gate_enabled=False`，不伪称已做码校验。
+
+### 7.3 虚拟相机帧源（`modules/a04_camera_feed.py`）
+
+- `SyntheticA04CameraFeed(cargo_code, plate_code, layer)`：按 `b_sensor_spec.json:a04` 的码面四角像素（`cargo_camera_geometry()["code_corners_px"]`、`layer_scan_geometry(L)["code_corners_px"]`）做透视投影渲染 clean 帧，与 `tools/generate_b_a04_dataset.py` 同一套标定；`disturb={...}` 可注入 D2 扰动。`front_down_camera` 返回 `None`（沿用 D6 位姿集）。
+- `layer_from_height_m(0.3..1.8)`、`default_plate_code(layer, rack="A1")`、`plate_code_for_order(order)`：订单 → 层口牌码；`target_qr` 若传进层口码会被 `category_mismatch` 拒绝（有测试）。
+- `run_a04_mission()` 默认自动创建该帧源并传入 `layer_code`，`result["a04_mission"]["code_gate"]` 记录 `camera_calls`（IDENTIFY 一次货物码、FORK 前一次层口码）。
+
+### 7.4 已验证 / 已知边界
+
+- 端到端 `run_a04_mission(draw=False)`（放箱）：`DONE`，七相位全过，`IDENTIFY.cargo_check = {content: AGV-BIN-001, category: cargo, ok: True}`，`FORK.layer_code_check = {content: RACK-A1-L6, category: shelf, ok: True, in_scan_position: True}`，末态执行器 `stowed=True`、`faults=[]`。
+- 注入错层口码（`camera_feed=SyntheticA04CameraFeed(..., plate_code="RACK-A1-L5")`）：`FORK` 拒绝 → `SAFE_STOP`、原因码 `E_LAYER_CODE`、`Fork_X=0`。
+- **取货 `retrieve` 边界**：C 侧 `RAISE` 停在落箱位 `H−490` 而非扫码位 `H−470`，B 对层口码只做内容校验并标 `position_checked=False`、`scan_position_checked=False`（带说明），建议 C 改为先经 `H−470` 再做伸叉前校验。
+- 仍为仿真口径：帧为投影渲染，非真实相机；执行器为运动学限幅模型；`retrieve` 扫码位口径待 C 确认。测试：`tests/test_a04_flow_wiring.py` 14 项，全量 `python -m unittest discover -s tests` 205 项通过。

@@ -893,6 +893,51 @@
         "on_active": "两轴速度与指令清零、防坠抱闸、禁止行驶与伸叉",
         "recover_requires": "货叉 0 mm 且托台 0 mm（STOW）后显式复位；未回 STOW 不得恢复"
       }
+    },
+    "mission_wiring": {
+      "status": "wired_in_simulation",
+      "entry": "modules/controller_a04_mission.py:run_a04_mission(layer_code=..., camera_feed=...)",
+      "controller": "modules/controller_a04.py:A04TaskController(layer_code=..., camera_feed=..., actuator=...)",
+      "virtual_camera_feed": "modules/a04_camera_feed.py:SyntheticA04CameraFeed（按 a04 标定四角像素透视投影渲染 clean 帧）",
+      "identify": {
+        "phase": "IDENTIFY（到站后、伸叉前，货叉 0 mm）",
+        "camera": "inward_cargo_camera",
+        "code_pattern": "AGV-BIN-*",
+        "category": "cargo",
+        "code_source": "D 侧订单 target_qr（config/d_orders_30.json 30 单全部为 AGV-BIN-NNN，expected_category=cargo）",
+        "api": "verify_cargo_identity(fork_x_mm=0)",
+        "fail_reason_code": "E_QR"
+      },
+      "fork_precheck": {
+        "phase": "FORK 前（RAISE 到扫码位 lift=H−470 后，ALIGN 之后）",
+        "camera": "lower_layer_camera",
+        "code_pattern": "RACK-<排 A/B><组 1–3>-L<层 1–6>，默认 rack=A1，可被 rack / layer_code 覆盖",
+        "category": "shelf",
+        "not_delivery_target": true,
+        "api": "ForkContentGate.evaluate(layer=..., lift_mm=...)（deposit 含扫码位 ±5 mm；retrieve 仅内容校验并标记 scan_position_checked=False）",
+        "pass_to_actuator": "allow_fork → A04Actuator.command_fork(gate_open=...)；不通过时 fork_gate_open=False、fork 保持 0 mm",
+        "fail_reason_code": "E_LAYER_CODE",
+        "three_failures": "ForkContentGate.failures ≥3 → safe_stop_required=True → A04Actuator.set_estop(True)（防坠抱闸），复位须先回 STOW"
+      },
+      "order_mapping": {
+        "height_m_to_layer": "height_m = 0.30 × n（n=1..6）→ Ln（与 a04.baseline.layer_height_mm 一致）",
+        "plate_code": "plate_code_for_order(order)：order.layer_code（必须 RACK-*）> order.rack > 默认 A1，再拼 -L<层>",
+        "rule": "target_qr 仅用于 IDENTIFY（cargo）；层口牌码只由货架/层位决定（shelf），绝不取 target_qr"
+      },
+      "actuator_wiring": {
+        "driven_phases": [
+          "RAISE",
+          "FORK",
+          "LOWER",
+          "PICKUP",
+          "RETRACT",
+          "RESET"
+        ],
+        "note": "每相位由 A04Actuator 按速度/加速度/行程限幅走到目标位（dt=0.05 s），证据 detail.actuator 记录 steps/duration/peak_speed/limit_switches/faults；正常到端位（如 Fork_X 600/0）不再记限位故障，仅指令超程被钳位才记"
+      },
+      "retrieve_caveat": "C 侧 retrieve 的 RAISE 停在落箱位 H−490（非扫码位 H−470），层口码仅做内容校验，不校验扫码位；建议 C 取货也先经 H−470 再伸叉（待 C 确认）",
+      "d_orders_note": "D 的 30 单 target_qr 全部是 AGV-BIN-NNN（cargo）：与 IDENTIFY 到站货物码口径一致，无需改 D 配置；伸叉前的 RACK-* / shelf 校验由 B 的 plate_code_for_order(order) 从 height_m 推出层位，不占用 target_qr 字段",
+      "tests": "tests/test_a04_flow_wiring.py（14 项）"
     }
   }
 }

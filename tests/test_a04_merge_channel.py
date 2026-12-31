@@ -92,13 +92,43 @@ class A04MergeChannelTests(unittest.TestCase):
         self.assertEqual(len(repo["timeline"]), 2)  # RAISE 通过后 IDENTIFY 立即挡下
 
     def test_align_consumes_actual_lateral_offset(self):
-        # 横向 25 mm -> ALIGN 残差 1.25 mm 通过；横向 80 mm -> 残差 4 mm 超 ±3 mm 被拒
+        # 横向 25 mm -> 一步残差 1.25 mm 通过；80 mm -> C 侧迭代 80→4→0.2 mm 两步收敛通过；
+        # 超过允许的初始横偏上限 100 mm 才在 ALIGN 被拒（E_LATERAL）
         ctrl, results = self._run_phases(self._shifted(lateral_m=0.025), "deposit")
         self.assertTrue(all(ok for _, ok, _ in results), results)
         self.assertAlmostEqual(ctrl.audit()["lateral_residual_mm"], 0.0, places=6)
+        self.assertEqual(ctrl.audit()["lateral_iterations"], 1)
         ctrl2, results2 = self._run_phases(self._shifted(lateral_m=0.08), "deposit")
-        self.assertEqual([ok for _, ok, _ in results2[:3]], [True, True, False])
-        self.assertEqual(ctrl2.audit()["reason_code"], "E_LATERAL")
+        self.assertTrue(all(ok for _, ok, _ in results2), results2)
+        self.assertEqual(ctrl2.audit()["lateral_iterations"], 2)
+        self.assertAlmostEqual(abs(ctrl2.audit()["actual_docking"]["lateral_error_mm"]), 80.0, delta=0.6)
+        ctrl3, results3 = self._run_phases(self._shifted(lateral_m=0.12), "deposit")
+        self.assertEqual([ok for _, ok, _ in results3[:3]], [True, True, False])
+        self.assertEqual(ctrl3.audit()["reason_code"], "E_LATERAL")
+
+    def test_orders_carry_rack_and_layer_code(self):
+        # D 订单的 rack/layer_code 与 136 个合规对接格、B 侧 plate_code_for_order 三方一致
+        from modules.a04_camera_feed import plate_code_for_order
+        from modules.d_a04_docking import enumerate_dock_cells, remap_orders
+        docks = enumerate_dock_cells(self.grid, self.res)
+        by_cell = {tuple(d["cell_image"]): d for d in docks}
+        self.assertEqual(len(docks), 136)
+        for cargo, order in self.cfg["orders"].items():
+            dock = by_cell[tuple(order["goal_cell"])]
+            rack = dock["shelf_id"].split("_", 1)[-1]
+            expected = f"RACK-{rack}-L{order['layer']}"
+            self.assertEqual(order["rack"], rack, cargo)
+            self.assertEqual(order["layer_code"], expected, cargo)
+            self.assertEqual(plate_code_for_order(order), expected, cargo)
+            self.assertEqual(order["shelf_id"], dock["shelf_id"], cargo)
+        # 重映射可复现：对现订单表再跑 remap_orders，rack/layer_code 与既有值一致
+        remapped, summary = remap_orders(self.cfg)
+        self.assertEqual(summary["dock_count"], 136)
+        for cargo, order in remapped["orders"].items():
+            self.assertEqual(order["rack"], self.cfg["orders"][cargo]["rack"], cargo)
+            self.assertEqual(order["layer_code"], self.cfg["orders"][cargo]["layer_code"], cargo)
+        self.assertEqual({o["rack"] for o in self.cfg["orders"].values()},
+                         {"A1", "A2", "A3", "B1", "B2", "B3"})
 
     def test_delivery_task_a04_channel_deposit_and_retrieve(self):
         cargo = standard_image(self.cargo)[0]
@@ -117,6 +147,13 @@ class A04MergeChannelTests(unittest.TestCase):
             self.assertEqual(ae["docking"]["docking_source"], "actual_pose")
             self.assertAlmostEqual(ae["docking"]["actual"]["face_distance_mm"], 500.0,
                                    delta=80.0)
+            # B 侧码校验已接入：货物码 + 层口牌 RACK-<rack>-L<层>（frozenset 由本单 rack 决定）
+            gate = ae["code_gate"]
+            self.assertTrue(gate["gate_enabled"])
+            self.assertEqual(gate["cargo_target_code"], self.order["target_qr"])
+            self.assertEqual(gate["layer_plate_code"], self.order["layer_code"])
+            self.assertTrue(gate["cargo_check"]["ok"], gate["cargo_check"])
+            self.assertTrue(gate["layer_check"]["ok"], gate["layer_check"])
             self.assertNotIn("pickplace_execution", result)
         # 旧通道默认行为保持不变
         legacy = run_delivery_task(cargo, arrival, self.cfg)
