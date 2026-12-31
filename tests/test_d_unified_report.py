@@ -70,6 +70,28 @@ class UnifiedReportTests(unittest.TestCase):
             self.assertEqual(summary["mechanism"]["release_decision"], "DENY")
             self.assertTrue((Path(folder) / "trajectory.png").is_file())
 
+    def test_a04_channel_summary_uses_a04_gates(self):
+        cfg = load_config()
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder)
+            target_qr = next(iter(cfg["orders"].values()))["target_qr"]
+            result = run_delivery_task(standard_image("AGV-BIN-001")[0],
+                                       standard_image(target_qr)[0], cfg,
+                                       report_dir=out, channel="a04")
+            self.assertEqual(result["state"], "DONE")
+            self.assertTrue(result["a04_execution"]["all_gates_pass"])
+            self.assertNotIn("pickplace_execution", result)
+            summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+            self.assertEqual(summary["mechanism"]["release_decision"], "ALLOW")
+            self.assertTrue(summary["checks"]["a04_gates_pass"])
+            self.assertTrue(summary["checks"]["mechanism_release"])
+            self.assertTrue(summary["passed"])
+            self.assertTrue(summary["a04_channel"]["all_gates_pass"])
+            self.assertEqual(summary["a04_channel"]["fork_stroke_mm"], 670.0)
+            self.assertEqual(len(summary["a04_channel"]["phases"]), 7)
+            md = (out / "report.md").read_text(encoding="utf-8")
+            self.assertIn("A04七相位门控", md)
+
     def test_report_includes_a04_stow_and_avoidance(self):
         """D 统一报告可兼容并呈现 C 的 AGV-A04 收拢姿态与行人避障结果。"""
         from modules.controller_a04_mission import run_a04_mission

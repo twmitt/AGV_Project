@@ -1,4 +1,4 @@
-"""A03 统一仿真入口。无参数运行明确标注的教学演示。"""
+"""A04-L 分层存取统一仿真入口。无参数运行明确标注的教学演示。"""
 import argparse
 import json
 from pathlib import Path
@@ -16,6 +16,8 @@ def main():
     parser.add_argument("--arrival-image", type=Path, help="到站目标码图像")
     parser.add_argument("--demo", action="store_true", help="使用教学假设订单与合成图像")
     parser.add_argument("--output", type=Path, default=ROOT / "outputs/unified_delivery")
+    parser.add_argument("--channel", choices=("a04", "arm"), default="a04",
+                        help="a04=七相位主控+分层对接门控（默认）；arm=旧通道回归")
     args = parser.parse_args()
     demo = args.demo or not any((args.config, args.cargo_image, args.arrival_image))
     if demo and any((args.config, args.cargo_image, args.arrival_image)):
@@ -33,7 +35,8 @@ def main():
             parser.error("自定义任务需要 --config、--cargo-image 和 --arrival-image")
         config = json.loads(args.config.read_text(encoding="utf-8-sig"))
         cargo, arrival = args.cargo_image, args.arrival_image
-    result = run_delivery_task(cargo, arrival, config, report_dir=args.output)
+    result = run_delivery_task(cargo, arrival, config, report_dir=args.output,
+                               channel=args.channel)
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "mission.json").write_text(
         json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")

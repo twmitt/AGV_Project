@@ -1,6 +1,6 @@
 # 视觉引导 AGV 包裹投递机器人
 
-纯 Python + OpenCV 二维栅格仿真。任务书 L1 为必做，L2/L3 为选做。当前主线为成员 A 的 AGV-A03 场景（50×40 格、0.20 m/格、R=2 格=0.40 m），`parameters.json` 为全组 A03 参数源；历史 D4 菜鸟驿站 20×20 场景参数冻结在 `config/station_params.json`。
+纯 Python + OpenCV 二维栅格仿真。任务书 L1 为必做，L2/L3 为选做。当前主线车辆为 **AGV-A04-L Rev.2 六层货架分层存取车**，沿用 50×40 格、0.20 m/格、R=2 格=0.40 m 的地图基线（`config/a03_map_raw.json` 只是地图文件名，货架已按 3 格/600 mm 最终占位同步）；历史 D4 菜鸟驿站 20×20 场景参数冻结在 `config/station_params.json`。
 
 ## 快速开始
 
@@ -13,7 +13,7 @@ python -m unittest discover -s tests -v
 python evaluate_vision.py --frames 120 --seed 42
 ```
 
-`python main.py` 运行 A03 教学演示，自动在 `outputs/unified_delivery/` 写出彩色路线图、轨迹图、逐点障碍掩码、汇总指标与 `report.md`。D 侧专项回归入口：
+`python main.py` 运行 **A04-L 教学演示**（默认 `--channel a04`，七相位主控 + 分层对接门控），自动在 `outputs/unified_delivery/` 写出彩色路线图、轨迹图、逐点障碍掩码、汇总指标与 `report.md`。旧 `arm` 通道仅用于回归，可显式传 `--channel arm`。D 侧专项回归入口：
 
 ```powershell
 python tools/validate_d_multi_order.py
@@ -21,13 +21,13 @@ python tools/validate_d_visual_error.py
 python tools/validate_d_radius_sensitivity.py
 ```
 
-需指定订单配置与二维码图像时使用 `python main.py --config <json> --cargo-image <png> --arrival-image <png>`；`python main.py --demo` 等价默认教学演示。
+需指定订单配置与二维码图像时使用 `python main.py --config <json> --cargo-image <png> --arrival-image <png>`；`python main.py --demo` 等价默认 A04 教学演示。
 
 ## D 侧专项验收与回归
 
 | 入口 | 作用 | 产物 / 结论 |
 |---|---|---|
-| `python main.py` | A03 教学演示统一入口 | `outputs/unified_delivery/`：`route_map.png`、`trajectory.png`、`path.csv`、`track.csv`（逐点障碍掩码与车身包络）、`state_log.csv`、`summary.json`、`report.md` |
+| `python main.py` | A04-L 教学演示统一入口（默认 `a04` 通道） | `outputs/unified_delivery/`：`route_map.png`、`trajectory.png`、`path.csv`、`track.csv`（逐点障碍掩码与车身包络）、`state_log.csv`、`summary.json`、`report.md` |
 | `python tools/validate_d_multi_order.py` | 30 个教学假设订单回归（随机的是测试订单，不代表真实货物目的地）+ 5 类异常注入 | `outputs/d_multi_order/`，30/30 与 5/5 通过 |
 | `python tools/validate_d_visual_error.py` | 36 个图像层偏差用例（左右/上下偏移、旋转、遮挡、错误码），不含物理距离与方向估计 | `outputs/d_visual_error/`，安全不变量 0 违规 |
 | `python tools/validate_d_radius_sensitivity.py` | 车身膨胀半径 0.20 / 0.40 / 0.60 / 0.80 / 1.00 m 单因素敏感性 | [D7 车身膨胀半径敏感性分析](docs/D7_车身膨胀半径敏感性分析.md)，0.20~0.60 m 可达、0.80/1.00 m 不可达；注明 R=0.40 m 为主线冻结基线、R=1.00 m 为 A03-R2 实车保守半径 |
@@ -45,7 +45,7 @@ python tools/validate_d_radius_sensitivity.py
 |C 控制系统|`modules/controller.py`、`controller_a03.py`、`controller_a03_mission.py`、`state_machine.py`、`simulation.py`、`pedestrian_avoidance.py`|跟踪、状态机、闭环仿真与 A03 控制适配已实现；移动行人避障未接入统一入口|
 |D 软件算法|`modules/astar.py`、`vision.py`、`evaluate_vision.py`、`d_*.py`、`tools/validate_d_*.py`、`tests/test_d_*.py`|A*、二维码识别、统一报告、多订单回归、视觉误差、半径敏感性、类别校验、坐标统一与 D6 `estimate_pose()` 位姿引导已实现并回归通过|
 
-四项冻结接口均已实现并通过测试，`main.py` 是当前 A03 统一入口，`parameters.json` 是公共参数源。不要互相覆盖负责文件，接口变更先在组内确认。
+四项冻结接口均已实现并通过测试，`main.py` 是当前 A04-L 统一入口（默认走 `a04` 通道），`parameters.json` 是公共参数源。不要互相覆盖负责文件，接口变更先在组内确认。
 
 ## 调用约定
 
@@ -77,7 +77,7 @@ pose = cell_to_pose(path[0], 0.1)
 result = decode_qr("qr.png")
 ```
 
-C 联调时参考 `modules/simulation.py`，D 侧 A03 统一任务编排参考 `modules/d_delivery_task.py`。参数变化需同步记录依据。测试已覆盖任务书 T1–T5 的规划、跟踪、视觉与闭环，并补充随机目标导航、失败注入、手算对标与单因素敏感性分析（全量 unittest 全部通过）。物理距离与方向估计、目标高度范围与机构展开包络等仍待 A/B 最终设计后联调。
+C 联调时参考 `modules/simulation.py`，D 侧 A04 统一任务编排参考 `modules/d_delivery_task.py`（`channel="a04"`）。参数变化需同步记录依据。测试已覆盖任务书 T1–T5 的规划、跟踪、视觉与闭环，并补充随机目标导航、失败注入、手算对标与单因素敏感性分析（全量 unittest 全部通过）。物理距离与方向估计、目标高度范围与机构展开包络等仍待 A/B 最终设计后联调。
 
 ## Gitee 协作
 

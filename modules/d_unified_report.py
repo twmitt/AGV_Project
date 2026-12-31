@@ -116,6 +116,8 @@ def build_summary(result, evidence):
     plan = evidence.get("plan_info", {})
     visual = result.get("visual_check") or {}
     deploy = result.get("deploy_check") or {}
+    a04 = result.get("a04_execution") or {}
+    is_a04 = bool(a04)
     # C 的 AGV-A03-R2 联调扩展字段：仅在结果里存在时纳入报告，主线报告不变。
     stow = result.get("cargo_stow_check") or {}
     avoidance = result.get("avoidance") or {}
@@ -142,11 +144,20 @@ def build_summary(result, evidence):
     drive_time_s = track[-1]["time_s"] if track else 0.0
 
     stow_ok = (not stow) or bool(stow.get("ok"))
-    allowed = result["state"] == "DONE" and bool(deploy.get("safe", False)) and stow_ok
+    if is_a04:
+        a04_ok = bool(a04.get("all_gates_pass"))
+        allowed = result["state"] == "DONE" and a04_ok and stow_ok
+    else:
+        allowed = result["state"] == "DONE" and bool(deploy.get("safe", False)) and stow_ok
     if allowed:
-        release_reason = deploy.get("reason", "机构放行")
+        release_reason = ("A04七相位门控全部通过" if is_a04
+                          else deploy.get("reason", "机构放行"))
     elif stow and not stow_ok:
         release_reason = stow.get("reason", "载货姿态门控未通过")
+    elif is_a04:
+        failures = a04.get("failures") or []
+        release_reason = (a04.get("reason_code")
+                          or (failures[0] if failures else result.get("reason", "A04门控未通过")))
     else:
         release_reason = (deploy.get("reason") if deploy and not deploy.get("safe")
                           else result.get("reason", "任务未放行"))
@@ -166,6 +177,9 @@ def build_summary(result, evidence):
         "height_compliant": height_ok,
         "mechanism_release": allowed,
     }
+    if is_a04:
+        # A04 通道没有旧 ARM_DEPLOY 的 deploy_check，门控结论来自七相位执行结果。
+        checks["a04_gates_pass"] = a04_ok
     if has_r2:
         checks["cargo_stow_gate"] = stow_ok
         checks["avoidance_no_collision"] = av_stats.get("total_collisions", 0) == 0
@@ -257,6 +271,23 @@ def build_summary(result, evidence):
             "arm_pickplace": pickplace_brief,
             "scope": ("联调扩展：兼容 C 的 AGV-A03-R2 载货姿态门控、行人避障与取放闭环动作链结果；"
                       "软件演示层约束，无机械互锁，不得视作安全认证"),
+        }
+    if is_a04:
+        summary["a04_channel"] = {
+            "mode": a04.get("mode"),
+            "phases": list(a04.get("phases") or []),
+            "gates": dict(a04.get("gates") or {}),
+            "all_gates_pass": a04_ok,
+            "reason_code": a04.get("reason_code"),
+            "failures": list(a04.get("failures") or []),
+            "fork_stroke_mm": a04.get("fork_stroke_mm"),
+            "stage1_mm": a04.get("stage1_mm"),
+            "stage2_mm": a04.get("stage2_mm"),
+            "fork_speed_mps": a04.get("fork_speed_mps"),
+            "docking_distance_tol_mm": a04.get("docking_distance_tol_mm"),
+            "docking_heading_tol_deg": a04.get("docking_heading_tol_deg"),
+            "lateral_residual_mm": a04.get("lateral_residual_mm"),
+            "scope": "A04-L 七相位分层存取软件门控；不代替实机控制与安全认证",
         }
     return summary
 
@@ -362,9 +393,17 @@ def _draw_trajectory_image(result, evidence, summary, output):
         motion["body_envelope_violations"]))
     cv2.putText(canvas, err_text, (LEFT_PX, legend_y + 35), font, 0.48,
                 (40, 55, 75), 1, cv2.LINE_AA)
-    deploy = mech.get("deploy_check") or {}
-    cv2.putText(canvas, f"State={summary['state']} | Release={mech['release_decision']} | "
-                f"deploy_safe={deploy.get('safe')} | height_ok={mech['height_allowed']}",
+    if summary.get("a04_channel"):
+        a04 = summary["a04_channel"]
+        status_text = (f"State={summary['state']} | Release={mech['release_decision']} | "
+                       f"A04_gates={a04.get('all_gates_pass')} | "
+                       f"phases={len(a04.get('phases') or [])} | "
+                       f"mode={a04.get('mode')} | height_ok={mech['height_allowed']}")
+    else:
+        deploy = mech.get("deploy_check") or {}
+        status_text = (f"State={summary['state']} | Release={mech['release_decision']} | "
+                       f"deploy_safe={deploy.get('safe')} | height_ok={mech['height_allowed']}")
+    cv2.putText(canvas, status_text,
                 (LEFT_PX, legend_y + 60), font, 0.48, (40, 55, 75), 1, cv2.LINE_AA)
     ok, encoded = cv2.imencode(".png", canvas)
     if not ok:
@@ -405,8 +444,19 @@ def _render_markdown(summary, files):
         f"- 视觉范围：{visual['scope']}。",
         f"- 目标高度 `{mech['height_m']}` m，假设机构范围 `{mech['mechanism_limits']}` → 高度合规 `{mech['height_allowed']}`。",
         f"- 机构判定：**{mech['release_decision']}**，原因：`{mech['release_reason']}`；展开门控详情：`{mech['deploy_check']}`。",
-        "",
     ]
+    if summary.get("a04_channel"):
+        a04 = summary["a04_channel"]
+        lines.append(
+            f"- A04七相位门控：**{'PASS' if a04.get('all_gates_pass') else 'FAIL'}**"
+            f"（模式 `{a04.get('mode')}`）；相位 `{a04.get('gates')}`。")
+        lines.append(
+            f"- A04叉行程 `{a04.get('fork_stroke_mm')}` mm"
+            f"（一级 `{a04.get('stage1_mm')}` + 二级 `{a04.get('stage2_mm')}`），"
+            f"速度 `{a04.get('fork_speed_mps')}` m/s；"
+            f"停靠门控 ±`{a04.get('docking_distance_tol_mm')}` mm、"
+            f"航向 ±`{a04.get('docking_heading_tol_deg')}`°。")
+    lines += [""]
     if summary.get("r2_integration"):
         r2 = summary["r2_integration"]
         lines += ["## A03-R2 载货姿态与行人避障（联调扩展）", ""]
