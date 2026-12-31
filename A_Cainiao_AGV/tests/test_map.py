@@ -201,7 +201,8 @@ class StationMapTests(unittest.TestCase):
     def test_raw_counts(self):
         c = count_values(self.base)
         self.assertEqual(c["total"], 2000)
-        self.assertEqual(c["blocked"], 415)
+        # Rev.2: A排北扩1格、B排南扩1格，原136格货架 → 204格（净增68格）。
+        self.assertEqual(c["blocked"], 483)
         self.assertEqual(self.p["robot"]["payload_kg"], 3.0)
 
     def test_wall_and_south_entrance(self):
@@ -222,8 +223,8 @@ class StationMapTests(unittest.TestCase):
 
     def test_design_radius_and_connectivity(self):
         c = count_values(self.inf)
-        self.assertEqual(c["blocked"], 1116)
-        self.assertEqual(c["free"], 884)
+        self.assertEqual(c["blocked"], 1192)
+        self.assertEqual(c["free"], 808)
         pts = check_points(self.inf, self.p["start"], self.p["goal"])
         self.assertTrue(pts["start_free"])
         self.assertTrue(pts["goal_free"])
@@ -273,6 +274,16 @@ class StationMapTests(unittest.TestCase):
         self.assertEqual(len(shelves), ss["groups"])
         self.assertTrue(all(o["layers"] == 6 for o in shelves))
         self.assertEqual({o["name"][2] for o in shelves}, {"A", "B"})
+
+    def test_rev2_shelf_three_cell_footprint_and_orientation(self):
+        shelves = {o["id"]: o for o in self.p["obstacles"] if o.get("type") == "shelf"}
+        for key in ("RACK_A1", "RACK_A2", "RACK_A3"):
+            self.assertEqual((shelves[key]["y0"], shelves[key]["y1"]), (9, 11))
+        for key in ("RACK_B1", "RACK_B2", "RACK_B3"):
+            self.assertEqual((shelves[key]["y0"], shelves[key]["y1"]), (19, 21))
+        self.assertEqual(self.p["robot"]["radius_cells"], 2)
+        # 3格是货架物理占位向上取整，不是把R从2改成3。
+        self.assertIn("R仍为2格", self.p["shelf_system"]["rev2_footprint_note"])
 
     def test_ascii_round_trip_markers(self):
         a = to_ascii(self.base, self.p["start"], self.p["goal"])

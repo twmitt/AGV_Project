@@ -45,6 +45,8 @@ class A04LayerDesignTests(unittest.TestCase):
         self.assertGreater(t["over_cargo_camera_lens_to_shelf_front_clearance_mm"], 0.0)
         self.assertGreater(t["over_tote_rear_inside_shelf_mm"], 0.0)
         self.assertGreater(t["over_tote_front_to_shelf_back_mm"], 0.0)
+        self.assertEqual(t["geometric_lag_limit_mm"], 102.0)
+        self.assertEqual(t["geometric_forward_limit_mm"], 110.0)
 
     def test_final_rack_direction_and_coordinates(self):
         layout = d.rack_layout()
@@ -103,6 +105,13 @@ class A04LayerDesignTests(unittest.TestCase):
             self.assertAlmostEqual(row["axis_down_deg"], 3.393, delta=0.01)
             self.assertGreater(row["slant_distance_mm"], 270.0)
         self.assertFalse(c["top_camera_example_L6"]["reads_layer_qr"])
+        cargo = c["cargo_camera"]
+        self.assertTrue(cargo["code_at_y537_fits_tote_rear_wall"])
+        self.assertTrue(cargo["b_cargo_code_fits_y537"])
+        self.assertFalse(cargo["fork_obstruction"])
+        self.assertAlmostEqual(cargo["max_centered_code_total_height_at_y537_mm"], 74.0)
+        self.assertLessEqual(cargo["b_cargo_code_total_side_mm"], 74.0)
+        self.assertEqual(cargo["tote_rear_wall_y_bounds_mm"], [500.0, 700.0])
 
     def test_sequence_end_state_and_decoupling(self):
         rows = d.sample_schedule("L3", 0.05)

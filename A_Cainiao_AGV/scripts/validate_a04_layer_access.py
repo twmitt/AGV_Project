@@ -51,19 +51,35 @@ def write_csv(name: str, rows, fields) -> None:
 def map_sensitivity() -> dict:
     """用 A 包官方地图验证 500 mm 层板的三格障碍占位敏感性。
 
-    只做内存副本，不写入 parameters.json，不改变冻结地图文件。
+    官方parameters.json已经同步为Rev.2最终3格占位；本函数只为追溯在内存中重建旧400投影。
+    不再写回parameters.json；R仍为2格，3格是货架物理占位而非膨胀半径。
     """
     from modules.map_model import (build_grid, bfs_reachable, bfs_shortest_path,
                                    load_parameters, map_inflate)
-    p = load_parameters()
+    p_final = load_parameters()
+    start, goal = tuple(p_final["start"]), tuple(p_final["goal"])
+    out = {"scope": "官方A_Cainiao_AGV/parameters.json已同步最终3格占位；旧400只在内存重建用于对照。未改B/C/D接口，R仍为2格。"}
+    # 从最终3格官方地图反推旧400投影：A排收回北侧新增格，B排收回南侧新增格。
+    p = copy.deepcopy(p_final)
+    for o in p["obstacles"]:
+        if o.get("type") != "shelf":
+            continue
+        if o["id"].startswith("RACK_A") and o["y0"] == 9:
+            o["y0"] = 10
+        elif o["id"].startswith("RACK_B") and o["y1"] == 21:
+            o["y1"] = 20
     base = build_grid(p)
-    start, goal = tuple(p["start"]), tuple(p["goal"])
-    out = {"scope": "仅内存敏感性；未改 official parameters.json，也未改任何 B/C/D 接口。"}
     for R in (2, 3, 4, 5):
         g = map_inflate(base, R)
         ok, steps = bfs_reachable(g, start, goal)
         out[f"old_400mm_R{R}"] = {"reachable": bool(ok), "steps": steps}
     out["old_400mm_R2_steps"] = bfs_reachable(map_inflate(base, R=2), start, goal)[1]
+    final_grid = build_grid(p_final)
+    final_ok, final_steps = bfs_reachable(map_inflate(final_grid, 2), start, goal)
+    out["official_final_3cell_R2"] = {"reachable": bool(final_ok), "steps": final_steps}
+    out["official_final_shelf_cells"] = sum(
+        (o["x1"] - o["x0"] + 1) * (o["y1"] - o["y0"] + 1)
+        for o in p_final["obstacles"] if o.get("type") == "shelf")
 
     rows = []
     for mode in ("south", "north", "split", "center_out"):
@@ -93,9 +109,10 @@ def map_sensitivity() -> dict:
     out["three_cell_600mm_shelf_sensitivity"] = rows
     out["final_direction"] = "center_out"
     out["final_direction_meaning"] = "A1–A3前立面朝南、层板向北背侧扩；B1–B3前立面朝北、层板向南背侧扩；两排都朝中央主通道。"
-    out["conclusion"] = ("400投影基线D枚举136；3格/600 mm定稿后由D回填。原2格/400 mm障碍投影"
-                         "容纳不了500 mm实体层板；D须按center_out最终坐标复核。仅指定前立面为层口对接面，"
-                         "A侧预检候选约60（A1/A2/A3=13/11/6，B1/B2/B3=13/11/6），W/E端面不得混入。")
+    out["conclusion"] = ("官方A_Cainiao_AGV/parameters.json已按Rev.2最终center_out更新为3格/600占位"
+                         "（原货架136格+新增68格=204格）；R仍为2、主路径仍52步。D的400投影136对接格是旧基线；"
+                         "136（400投影）→3格定稿后D回填。仅指定前立面为层口对接面，"
+                         "A预检候选60（A1/A2/A3=13/11/6，B1/B2/B3=13/11/6），W/E端面不得混入。")
     return out
 
 

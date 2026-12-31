@@ -278,7 +278,9 @@
     "layer_pitch_m": 0.3,
     "layer_clear_height_m": 0.27,
     "shelf_frame_height_m": 2.0,
-    "note": "六层为货架高度方向的存储层位，不是二维栅格层数。二维导航网格仍按地面投影建障；各层货架板、立柱和包裹实例在三维示意图中表达。AGV本阶段投递目标是北侧自提柜前，不改变六层货架的存储属性。"
+    "note": "六层为货架高度方向的存储层位，不是二维栅格层数。二维导航网格仍按地面投影建障；各层货架板、立柱和包裹实例在三维示意图中表达。AGV本阶段投递目标是北侧自提柜前，不改变六层货架的存储属性。",
+    "rev2_footprint_note": "A04-L Rev.2最终3格/600占位：A排y=9..11（前立面朝南）、B排y=19..21（前立面朝北）；层板实体深500，格上取整为3格保守占位；R仍为2格。图像坐标原点西北、y向下。",
+    "rev2_front_face": "A1–A3朝南、B1–B3朝北，均朝中央1.40m主通道；只允许指定前立面作为层口对接面。"
   },
   "start": [
     14,
@@ -306,7 +308,7 @@
       "label": "A1｜6层",
       "layers": 6,
       "x0": 1,
-      "y0": 10,
+      "y0": 9,
       "x1": 15,
       "y1": 11
     },
@@ -317,7 +319,7 @@
       "label": "A2｜6层",
       "layers": 6,
       "x0": 23,
-      "y0": 10,
+      "y0": 9,
       "x1": 33,
       "y1": 11
     },
@@ -328,7 +330,7 @@
       "label": "A3｜6层",
       "layers": 6,
       "x0": 41,
-      "y0": 10,
+      "y0": 9,
       "x1": 48,
       "y1": 11
     },
@@ -341,7 +343,7 @@
       "x0": 1,
       "y0": 19,
       "x1": 15,
-      "y1": 20
+      "y1": 21
     },
     {
       "id": "RACK_B2",
@@ -352,7 +354,7 @@
       "x0": 23,
       "y0": 19,
       "x1": 33,
-      "y1": 20
+      "y1": 21
     },
     {
       "id": "RACK_B3",
@@ -363,7 +365,7 @@
       "x0": 41,
       "y0": 19,
       "x1": 48,
-      "y1": 20
+      "y1": 21
     },
     {
       "id": "SERVICE_COUNTER",
@@ -511,21 +513,53 @@
     },
     "arm": {
       "arm_shift_x_mm": -90.0,
-      "shoulder_world_xy_mm": [10.0, 650.0],
+      "shoulder_world_xy_mm": [
+        10.0,
+        650.0
+      ],
       "upper_arm_mm": 950.0,
       "forearm_mm": 850.0,
-      "tool_tcp_offset_from_wrist_mm": [50.0, -497.0, 0.0],
-      "layer_heights_mm": [300.0, 600.0, 900.0, 1200.0, 1500.0, 1800.0],
-      "stow_angles_deg": [140.0, 45.0, -90.0],
-      "deploy_angles_deg": [103.414619, 52.674052, -90.0]
+      "tool_tcp_offset_from_wrist_mm": [
+        50.0,
+        -497.0,
+        0.0
+      ],
+      "layer_heights_mm": [
+        300.0,
+        600.0,
+        900.0,
+        1200.0,
+        1500.0,
+        1800.0
+      ],
+      "stow_angles_deg": [
+        140.0,
+        45.0,
+        -90.0
+      ],
+      "deploy_angles_deg": [
+        103.414619,
+        52.674052,
+        -90.0
+      ]
     },
     "platform": {
-      "size_mm": [400.0, 320.0],
+      "size_mm": [
+        400.0,
+        320.0
+      ],
       "top_y_mm": 505.0
     },
-    "cargo_mm_xyz": [260.0, 220.0, 160.0],
+    "cargo_mm_xyz": [
+      260.0,
+      220.0,
+      160.0
+    ],
     "gripper": {
-      "palm_mm": [440.0, 52.0],
+      "palm_mm": [
+        440.0,
+        52.0
+      ],
       "finger_len_mm": 255.0,
       "open_mm": 380.0,
       "closed_mm": 220.0,
@@ -533,12 +567,25 @@
     },
     "cameras": {
       "WristCameraHead": {
-        "center_mm": [462.0, 2105.0, 48.0],
-        "codes": ["AGV-BIN-*", "RACK-*"]
+        "center_mm": [
+          462.0,
+          2105.0,
+          48.0
+        ],
+        "codes": [
+          "AGV-BIN-*",
+          "RACK-*"
+        ]
       },
       "DownCamera": {
-        "center_mm": [595.0, 320.0, 0.0],
-        "codes": ["LMK-*"],
+        "center_mm": [
+          595.0,
+          320.0,
+          0.0
+        ],
+        "codes": [
+          "LMK-*"
+        ],
         "working_distance_m": 0.32
       }
     },
@@ -558,8 +605,11 @@
       "engineering_mass_kg": 302.85,
       "solid_mass_upper_bound_kg": 1283.03,
       "stow_half_diagonal_m": 0.89478,
-      "stow_bbox_mm": [1482.70, 1002.00],
-      "stow_rear_x_mm": -857.70,
+      "stow_bbox_mm": [
+        1482.7,
+        1002.0
+      ],
+      "stow_rear_x_mm": -857.7,
       "rear_bumper_x_mm": -548.0,
       "tipping_accel_stow_mps2": 4.561,
       "max_height_deployed_mm": 2368.08,
