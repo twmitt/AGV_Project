@@ -7,10 +7,11 @@ class A03PlanningTests(unittest.TestCase):
     def test_document_map_and_optimal_path(self):
         grid, res = load_a03_map()
         self.assertEqual((len(grid[0]), len(grid), res), (50, 40, 0.2))
-        self.assertEqual(sum(map(sum, grid)), 415)
+        # Rev.2：主地图 config/a03_map_raw.json 已同步3格货架，原136格+新增68格。
+        self.assertEqual(sum(map(sum, grid)), 483)
         plan = plan_a03()
         self.assertEqual(plan["radius_cells"], 2)
-        self.assertEqual(sum(map(sum, plan["inflated"])), 1116)
+        self.assertEqual(sum(map(sum, plan["inflated"])), 1192)
         self.assertEqual((plan["path"][0], plan["path"][-1]), (START, GOAL))
         self.assertTrue(plan["analysis"]["valid"])
         self.assertTrue(plan["optimal_match"])

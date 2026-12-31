@@ -149,7 +149,7 @@ def overview():
     T(dr, (88, 1238), "本轮裁决", 25, True, BLUE)
     T(dr, (250, 1238), "不用 600/400；改为 Fork_X=670、层板深500、贯通槽500（槽中心±80、槽宽34）。", 24, True, INK)
     T(dr, (88, 1284), "D侧方向：两排前立面朝中央主通道——A1–A3朝南、B1–B3朝北；层板向背侧加厚：A北扩(y9..11)、B南扩(y19..21)。", 18, True, RED)
-    T(dr, (88, 1315), "官方parameters.json已同步3格/600（原136+新增68=204格，R仍为2）；D只取前立面60，W/E端面不计。Rev.2 SLDASM/STEP已实机重生成，L3 Motion已求解14 s/141帧/5马达；本图不是CAD截图。", 17, False, MUTED)
+    T(dr, (88, 1315), "官方A参数与主线raw图均已同步3格/600（原136+新增68=204格，R仍为2）；D只取前立面60，W/E端面不计。Rev.2 SLDASM/STEP已实机重生成，L3 Motion已求解14 s/141帧/5马达；本图不是CAD截图。", 17, False, MUTED)
     T(dr, (88, 1352), "质量/质心、叉挠度、门架屈曲仅做了预算级初算；FEA、模态、制动/互锁和样机试验未完成。", 17, True, MUTED)
     out = OUT / "A04L_overview.png"; OUT.mkdir(parents=True, exist_ok=True); im.convert("RGB").save(out, optimize=True); return out
 

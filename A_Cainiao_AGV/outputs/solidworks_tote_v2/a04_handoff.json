@@ -63,6 +63,8 @@
       "central_aisle_front_to_front_m": 1.4,
       "official_A_parameters_synced": true,
       "official_A_parameters_note": "A_Cainiao_AGV/parameters.json的6组shelf障碍已更新为A y0=9..11、B y0=19..21（图像坐标）；总货架格204（原136+新增68）。R仍为2格，3格只是物理占位向上取整。",
+      "mainline_raw_map_synced": true,
+      "mainline_raw_map_note": "config/a03_map_raw.json的6组shelf障碍已同步为A y=9..11、B y=19..21，x范围不变；差异68格。C/B的load_world_map()自动读取3格图；D的load_world_map_rev2()幂等（相对raw差异0格、不再扩格）。R仍为2格，主路径仍52步。",
       "coordinate_conventions": {
         "image_cells": "50×40栅格，原点西北角，x向右、y向下；范围闭区间。",
         "world_cells": "D的load_shelf_blocks/d_a03_planning口径：y翻转为向上，格索引闭区间；世界矩形为[x0*0.2,(x1+1)*0.2]×[y0*0.2,(y1+1)*0.2] m。",

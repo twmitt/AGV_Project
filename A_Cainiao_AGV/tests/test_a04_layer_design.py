@@ -51,6 +51,8 @@ class A04LayerDesignTests(unittest.TestCase):
     def test_final_rack_direction_and_coordinates(self):
         layout = d.rack_layout()
         self.assertEqual(layout["mode_alias_in_A_direction_study"], "center_out")
+        self.assertTrue(layout["official_A_parameters_synced"])
+        self.assertTrue(layout["mainline_raw_map_synced"])
         racks = {r["id"]: r for r in layout["racks"]}
         self.assertEqual(len(racks), 6)
         for key in ("RACK_A1", "RACK_A2", "RACK_A3"):

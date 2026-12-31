@@ -42,9 +42,10 @@ class A04DockingTests(unittest.TestCase):
         every = enumerate_dock_cells(self.grid, self.res, front_only=False)
         self.assertEqual(len(every), 144)
 
-    def test_shelf_occupancy_is_three_cells_on_back_side(self):
+    def test_shelf_occupancy_is_idempotent_on_three_cell_map(self):
         blocks, extra = shelf_blocks_for_spec()
-        self.assertEqual(len(extra), 68)
+        # A官方parameters与主线raw图均已同步3格，因此D不再重复外扩：extra=0。
+        self.assertEqual(len(extra), 0)
         # A 排（世界 y 28..29）向背面 +y 扩到 30；B 排（y 19..20）向背面 -y 扩到 18
         a1 = [b for b in blocks if b[4] == "RACK_A1"][0]
         b1 = [b for b in blocks if b[4] == "RACK_B1"][0]
@@ -54,7 +55,7 @@ class A04DockingTests(unittest.TestCase):
         self.assertEqual(self.grid[30][5], 1)
         self.assertEqual(self.grid[18][5], 1)
         self.assertEqual(bfs_steps(self.grid, START, GOAL), 52)
-        # 幂等：A 官方图将来改成 3 格后不会再向外多扩
+        # 幂等：再次调用仍不会向外多扩。
         _, again = shelf_blocks_for_spec(blocks=blocks)
         self.assertEqual(len(again), 0)
 

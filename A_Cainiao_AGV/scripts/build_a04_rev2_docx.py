@@ -255,7 +255,7 @@ def build():
         ["货架", "六组六层，L1–L6：300/600/900/1200/1500/1800 mm", "保持A包六层基线"],
         ["层板", "深500、宽340、厚20；槽贯穿500", "比旧400深板增加100 mm"],
     ], widths=[2.4, 8.2, 6.4])
-    p("冻结接口未改：map_inflate、astar_plan、track_step、decode_qr、path.csv列名、mission.json字段。官方A_Cainiao_AGV/parameters.json的6组shelf障碍已同步Rev.2最终3格占位（A y=9..11、B y=19..21；原136+新增68=204格），R仍为2；contracts.py、main.py、README.md未改。", size=9.5, bold=True, color=RED)
+    p("冻结接口未改：map_inflate、astar_plan、track_step、decode_qr、path.csv列名、mission.json字段。官方A_Cainiao_AGV/parameters.json和主线config/a03_map_raw.json的6组shelf障碍已同步Rev.2最终3格占位（A y=9..11、B y=19..21；原136+新增68=204格），R仍为2；contracts.py、main.py、README.md未改。", size=9.5, bold=True, color=RED)
 
     heading("2. 为什么否决 600/400", 1)
     p("Fork_X=600、层板前缘x=500、层板深400时，两端要求互相矛盾：", size=10)
@@ -286,9 +286,9 @@ def build():
     heading("2.3 槽与料箱底的真实支承", 2)
     p("槽中心z=±80、槽宽34，形成两条槽：z=-97..-63和z=63..97。叉齿z=±66..94（宽28），两侧各3 mm间隙。料箱底宽184（z=-92..+92），真正压在实体上的中间条为z=-63..+63，宽126 mm。旧验收文字中的116 mm是把两槽全宽68 mm都从184 mm中扣除；它偏保守，但不符合真实接触宽度。验收可保留“≥116 mm”作为底线，同时注明真实值126 mm。", size=10)
     heading("2.4 D侧必须复核的物理占位", 2)
-    p("136（400投影）→3格定稿后D回填。A官方parameters.json的6组shelf障碍已同步最终3格/600占位；层板实体深500 mm，比旧2格/400投影多100 mm，按0.2 m栅格向上取整多出的100 mm是保守占位。", size=10, bold=True, color=RED)
-    p("官方最终3格地图在R=2下仍为主路径52步；货架总格204（原136+新增68）。D本地rev2地图也已建立，但仍须只保留指定前立面60格，剔除背面/端面后重枚举并重映射30单。", size=9.5)
-    p("对应数据：a04_geometry_checks.json → map_sensitivity。parameters.json已写入最终3格占位，R仍为2；旧400只在内存重建用于追溯。", size=9, color=MUTED)
+    p("136（400投影）→3格定稿后D回填。官方A_Cainiao_AGV/parameters.json与主线config/a03_map_raw.json的6组shelf障碍均已同步最终3格/600占位；层板实体深500 mm，比旧2格/400投影多100 mm，按0.2 m栅格向上取整多出的100 mm是保守占位。", size=10, bold=True, color=RED)
+    p("官方/主线最终3格地图在R=2下仍为主路径52步；货架总格204（原136+新增68）。D的load_world_map_rev2实测幂等（新增0格），C/B的load_world_map直接得到3格图；但仍须只保留指定前立面60格，剔除背面/端面后重枚举并重映射30单。", size=9.5)
+    p("对应数据：a04_geometry_checks.json → map_sensitivity。官方parameters.json与config/a03_map_raw.json均已写入最终3格占位，R仍为2；旧400只在内存重建用于追溯。", size=9, color=MUTED)
     heading("2.5 六组货架最终方向与坐标（D回填）", 2)
     p("方向选定center_out：A1–A3前立面朝南，B1–B3前立面朝北，全部面向中央1.40 m主通道；500 mm层板向背侧延伸，A障向北扩到图像y=9..11，B障向南扩到图像y=19..21。仅指定前立面是层口对接面；W/E端面和背面不是层口，不得混入对接格。", size=9.5, bold=True, color=RED)
     add_table(["货架", "图像格 x（闭）", "图像格 y（闭）", "世界矩形 m", "前立面/朝向", "接近theta"], [
@@ -394,7 +394,7 @@ def build():
         ["A5", "相机安装位与支架", "保留下层/顶部；新增随二级叉载货相机和固定地面下视相机位；外廓重算", "B需标定FOV/景深/俯仰、贴码；相机外伸使车长670；码面可达性待试"],
         ["A6", "Motion重算", "已在SolidWorks实机重算L3：14s顺序、141帧、5马达；托台+430→+410→0、Fork_X+670、空叉退后Tote保持+670/+410；报告和GIF已生成", "仅L3实际求解；L1/L2/L4–L6未逐层求解；Tote脱叉为运动学重放，无第二次独立复算"],
         ["A7", "力学与结构校核", "质量预算、倾覆、Euler屈曲、货叉挠度初算及边界", "非实测；无FEA/模态/防坠制动/限位/机械互锁设计或试验"],
-        ["A8", "参数依据与文档", "parameters_tote.json、本说明、方案图、交接JSON、层位/时序CSV、旧说明加替代提示；官方A_Cainiao_AGV/parameters.json的6组shelf障碍已同步最终3格；已补SolidWorks实机证据图", "contracts.py/README/main等未改；D仍须只保留前立面60格并重映射回填"],
+        ["A8", "参数依据与文档", "parameters_tote.json、本说明、方案图、交接JSON、层位/时序CSV、旧说明加替代提示；官方A parameters与主线config/a03_map_raw的6组shelf障碍均已同步最终3格；已补SolidWorks实机证据图", "contracts.py/README/main等未改；D仍须只保留前立面60格并重映射回填"],
     ], widths=[1.2, 3.0, 7.5, 5.3], size=7.9)
 
     heading("7. 给D/B/C的交接与复现", 1)
@@ -402,7 +402,7 @@ def build():
     bullet("Fork_X=670 mm（一级390+二级280），不是600；层板前立面x=500 mm，层板深500 mm，叉槽贯通全长500 mm，槽中心z=±80、槽宽34。")
     bullet("停靠容差采用±80 mm（与C/D当前0.08 m门控一致，无需收紧）。料箱全伸x=602..878、叉尖x=890；±80下余量见2.2，最小为载货相机13 mm、叉尖30 mm。")
     bullet("最终方向：A1–A3前立面朝南、B1–B3前立面朝北，均面向中央1.40 m主通道；层板向背侧加厚（A北扩y9..11、B南扩y19..21）。精确6组坐标见a04_handoff.json→shelf.rack_layout。只允许指定前立面作为层口对接面，W/E端面不计入。")
-    bullet("136（400投影）→3格定稿后D回填。官方A地图6组shelf障碍已同步3格/600，D本地rev2也已建立；D须剔除背面/端面，只保留指定前立面60格重枚举并回填30单。原136是旧400投影全朝向数。")
+    bullet("136（400投影）→3格定稿后D回填。官方A地图与主线raw图均已同步3格/600，D的load_world_map_rev2幂等（新增0格）；D须剔除背面/端面，只保留指定前立面60格重枚举并回填30单。原136是旧400投影全朝向数。")
     bullet("Lift范围-200..+1340；RAISE=H+20-490、LOWER=H-490；L1落箱-190；清单A3/B5、JSON和代码已统一-200。")
     bullet("A侧交接JSON：outputs/solidworks_tote_v2/a04_handoff.json；参数源：scripts/a04_layer_design.py。")
     heading("7.2 给B/C", 2)
