@@ -2,6 +2,18 @@
 
 纯 Python + OpenCV 二维栅格仿真。任务书 L1 为必做，L2/L3 为选做。当前主线为 **AGV-A04-L 货架分层存取**：六组六层货架（2 排×3 列，每组 3 格/600 mm 占位）、50×40 格、0.20 m/格、膨胀 R=2 格=0.40 m；地图与参数源为 `parameters.json` 与 `config/a03_map_raw.json`（A 官方 50×40 原始图，经 `d_a03_planning.load_world_map()` 统一翻转）。旧 AGV-A03/A03-R/A03-R2 小车、历史 D4 菜鸟驿站 20×20 场景（`station_*`、`legacy_main.py` 等）已从仓库移除。
 
+## 任务书分级与本项目对应
+
+| 任务书层级 | 本项目落实 | 主线入口 / 证据 |
+|---|---|---|
+| L1 必做（2D 栅格地图、障碍膨胀、A*、差速/位姿跟踪、二维码解码、端到端状态机） | 按任务书 2.1 条“可自定义扩展”取 50×40 格、0.20 m/格、R=2 格；A04-L 六组六层货架存取主线 + 七相位状态机 | `python main.py`、`python -m unittest discover -s tests`（见下文验收对照） |
+| L2 选做（动态行人障碍 + 局部重规划/安全停等） | 行人横穿 + 局部 A* 重规划 + 安全停等 + 虚拟 LiDAR 近距门控 | `python -m modules.controller_a04_mission`、`tests/test_dynamic_avoidance.py` |
+| L3 挑战（投递口相对位姿估计） | 车头下视定位码 `LMK-` + `cv2.solvePnP` 位姿估计（未用 AprilTag，标称内参） | `modules/d_pose_guidance.py`、`python tools/validate_d_pose_guidance.py` |
+
+随附文档：`docs/A04货架分层存取_分工改动清单.md`（A/B/C/D 分工改动与冻结红线，同内容有 `_更新版.docx`）、`A_Cainiao_AGV/docs/AGV-A04L_货架分层存取改造说明.md`（A 结构依据）、`docs/B_AGV-A04_传感与驱动标定说明.md`、`docs/D6_三类二维码编码规范.md`、`docs/D6_位姿引导_B传感参数与位姿误差评估.md`、`docs/D7_车身膨胀半径敏感性分析.md`。
+
+> 与任务书基线的差异说明：任务书 2.1 以“20×20、0.10 m/格、R=1、两轮差速”为起始模板；本项目按 A 的 AGV-A04-L 实际结构扩展为 50×40 格、0.20 m/格、R=2（任务书允许自定义扩展），底盘为四轮麦克纳姆轮全向（`modules/controller_a03.py` 轮速分配），`track_step` 冻结的差速模型保留并用于 `modules/simulation.py` 参考闭环。冻结接口签名、坐标系与日志格式不变，参数依据均登记在 `parameters.json` 与 `A_Cainiao_AGV/parameters_tote.json`。
+
 ## 快速开始
 
 使用 Python 3.10+，在项目根目录运行
@@ -44,7 +56,29 @@ python tools/validate_integration.py
 - **叉唇让位规则**：叉唇高出叉齿顶 12 mm（叉唇顶初始 502，料箱底 490）。落箱位 `lift_release = H−490` 时叉唇顶 = H+12，仍高出层板顶、会钩住层板上的料箱；凡料箱在层板上且货叉要水平动（放箱空叉收回 / 取货空叉伸入）必须先到让位位 `lift_clear = H−504`（再降 12+2=14 mm，叉唇顶 H−2）。`Lift_Y` 行程相应为 **−210..+1340 mm**（L1 落箱 −190、让位 −204，余量 6 mm）。
 - **行人/LiDAR 归属**：主线 `run_delivery_task` 不启行人、不接 C 的 LiDAR 近距门控；行人与 LiDAR 扇区门控只存在于 C 独立演示 `python -m modules.controller_a04_mission` 与 `tests/test_dynamic_avoidance.py`（默认行人 P1 走世界 y=10、P2 走 A/B 排之间通道 y=25，避开 B1 对接通道；LiDAR 近距遮挡阈值 0.10 m，与对接面净空 0.10~0.18 m 对齐）。
 
-> 主线与"仅分析验证"的区分：真正构成运行链路的是 `python main.py`（单任务）、`python tools/run_a04_layer_delivery.py`（30 单取/放回归，同一 `d_delivery_task` 链路）与 C 独立演示 `python -m modules.controller_a04_mission`。其余 `evaluate_vision.py`（二维码识别评测）、`tools/validate_d_visual_error.py`（图像层视觉误差）、`tools/validate_d_pose_guidance.py`（D6 位姿引导）、`tools/validate_d_radius_sensitivity.py`（D7 敏感性）、`tools/validate_d_qr_routes.py`、`tools/validate_d_a03_planning.py`、`tools/benchmark_astar.py`、`tools/validate_d_multi_order.py`、`tools/validate_integration.py`、`tools/validate_b_camera_route.py` 只做分析/验收，不进入主线运行路径。
+> 主线与"仅分析验证"的区分：真正跑完整状态机放箱/取货流程的入口是 3 个——`python main.py`（单任务放箱）、`python tools/run_a04_layer_delivery.py`（30 单取/放回归，同一 `d_delivery_task` 链路）与 C 独立演示 `python -m modules.controller_a04_mission`（含 L2 动态避障）。其余 `evaluate_vision.py`（二维码识别评测）、`tools/validate_d_visual_error.py`（图像层视觉误差）、`tools/validate_d_pose_guidance.py`（D6 位姿引导）、`tools/validate_d_radius_sensitivity.py`（D7 敏感性）、`tools/validate_d_qr_routes.py`、`tools/validate_d_a03_planning.py`、`tools/benchmark_astar.py`、`tools/validate_d_multi_order.py`、`tools/validate_integration.py`、`tools/validate_b_camera_route.py` 只做分析/验收，不进入主线运行路径。
+
+## 全流程运行总结（2027-01-01 回归）
+
+先说明口径：下面这张表的 **6 行是 6 个可独立运行的入口（命令/回归项）**，不是流程步数。每个入口内部跑的都是同一条状态机流程（`modules/state_machine.py`），完整为 **3 个导航态 + 7 个作业相位 + 终态**：
+
+- 放箱：`START → PLAN → DRIVE → RAISE → IDENTIFY → ALIGN → FORK → LOWER → RETRACT → RESET → DONE`
+- 取货：`START → PLAN → DRIVE → RAISE → IDENTIFY → ALIGN → FORK → PICKUP → RETRACT → RESET → DONE`
+- 任一相位门控失败或超时：`→ SAFE_STOP`（不会带病继续）。
+  其中 `START/PLAN/DRIVE` 是导航三态（读任务/规划/跟踪），`RAISE/IDENTIFY/ALIGN/FORK/LOWER(取货 PICKUP)/RETRACT/RESET` 是 `A04_PHASES`/`A04_RETRIEVE_PHASES` 七相位。旧差速参考闭环 `modules.simulation` 的六状态流（`START→PLAN→DRIVE→IDENTIFY→DROP→DONE`）是冻结基线，A04 通道在其上增加七相位。
+
+叉唇让位修正后从干净库状态重跑全部流程，记录如下（数值为一次回归结果，重跑因随机种子/环境可能略有差异）：
+
+| 回归项（入口） | 命令 | 内部流程概要 | 结果 |
+|---|---|---|---|
+| 主线单任务（放箱） | `python main.py`（=`--demo`） | 读 `config/d_delivery_example.json` → `START → PLAN`（50×40 地图 + R=2 膨胀，A* 世界 (14,4) → B1 前对接位 (14,23)，27 步）→ `DRIVE`（跟踪到站）→ 放箱七相位 `RAISE→IDENTIFY→ALIGN→FORK→LOWER→RETRACT→RESET` → `DONE` → 写 `outputs/unified_delivery/` | **PASS**：5.40 m / 28.10 s / 0 碰撞 / 终点 0.037123 m、2.5196° / 七相位 ALLOW |
+| 主线批量取放（30 单） | `python tools/run_a04_layer_delivery.py --orders config/d_orders_30.json --mode both` | 30 单逐单走同一条 `d_delivery_task` 链路：`START→PLAN→DRIVE` 后放箱 1 次（七相位含 LOWER）+ 取货 1 次（七相位含 PICKUP：RAISE 停 H−470 → FORK 先降 34 mm 到让位位 H−504 → 伸叉 → PICKUP 升 34 mm → RETRACT 带箱收回）→ `DONE` | `all_passed: true`，放 30 + 取 30 = **60/60**，0 碰撞，最大位置误差 0.037252 m / 航向 2.951° / 横向 32.4 mm / 叉尖余量 83.5 mm |
+| C 独立端到端（含 L2） | `python -m modules.controller_a04_mission` | `START→PLAN→DRIVE`（含动态行人 P1 y=10、P2 y=25 + 虚拟 LiDAR 近距门控 0.10 m + 局部重规划 + 安全停等）→ 七相位主控 → `DONE` | `DONE`：578 步 / 28.90 s / 0 碰撞 / 行人最小 0.5855 m / 重规划 4 次 / 终点 0.0329 m、2.770° / **PASS** |
+| C 控制器自检 | `python -m modules.controller_a04` | 逐层核对扫码位 H−470 / 落箱位 H−490 / 叉唇让位位 H−504、Lift −210..+1340、Fork 670=390+280、停靠 ±80 mm / ±3°、横移 ≤3 mm 与放/取七相位门控 | 全 **PASS** |
+| C 参考闭环基线 | `python -m modules.simulation` | 差速参考模型闭环：规划→跟踪→识别（失败重试 3 次）→投放 → 可选 LiDAR/行人 | `DONE`：547 步 / 27.30 s / 0 碰撞 / 0.0329 m、2.661°；空白码 → `SAFE_STOP`（重试 3 次） |
+| 单元测试 | `python -m unittest discover -s tests`；A 包同命令 | 地图、规划、控制、执行器、传感、视觉、D6 类别/位姿、A04 几何门控、参数四方一致、30 单回归等 | 根 **207 项 OK**；`A_Cainiao_AGV` **30 项 OK** |
+
+**相位门控（流程安全性）**：每个相位在 `modules/controller_a04.py` 内有进入门控与拒绝原因：停靠位姿超 ±80 mm / ±3° 拒绝举升伸叉；`IDENTIFY` 校验货物码 `AGV-BIN-*`（cargo）内容；`FORK` 前用下层相机校验层口牌 `RACK-<排><组>-L<层>`（shelf）；放箱 `LOWER` 到落箱位 H−490 落箱、`RETRACT` 必须先降到让位位 H−504 才允许空叉收回；取货 `FORK` 必须先降到让位位 H−504 才允许空叉前伸、`PICKUP` 从让位位升 34 mm 回到 H−470 才允许带箱收回。任一条件不满足即停在当前相位并记录原因，不会带病伸叉/落箱/行驶；错码、落箱失败、叉未复位时车辆不进入行驶。
 
 ## D 侧专项验收与回归
 
@@ -57,8 +91,40 @@ python tools/validate_integration.py
 | `python tools/validate_integration.py` | 地图/A*/控制/视觉集成验证（正式 1 次 + 30 个随机目标 + 空白二维码） | `outputs/integration_review.json`，`formal=DONE, samples=30, passed=30, blank=SAFE_STOP` |
 | `python tools/validate_d_qr_routes.py`、`python tools/validate_d_a03_planning.py`、`python tools/benchmark_astar.py` | 二维码路由、A03 规划与 A* 重复搜索计时 / BFS 核算 | `outputs/d_a03_planning/`、`outputs/astar_benchmark/` |
 | `python tools/validate_d_pose_guidance.py` | D6 位姿引导：`modules/d_pose_guidance.estimate_pose()` 对 B 100 帧带真值位姿集回归 | `outputs/d_pose_guidance/`，98/100 解码与位姿有效、最大位置误差 0.0022 m、最大角度误差 3.522°、与 B 标签逐帧一致 |
+| `python evaluate_vision.py --frames 120 --seed 42` | ≥100 帧二维码扰动评测（B 侧单因素梯度：亮度/旋转/模糊/遮挡，默认 `--source sensor` 走 `modules/image_disturbance`） | `outputs/vision_sensor/`：120 帧逐帧图 + `qr_decode.json` + `gradient_summary.csv`，正确率 98.3%（118/120） |
+| `python tools/scan_qr_brightness.py` | 二维码亮度单因素敏感性扫描（29 个亮度点） | `outputs/qr_brightness_scan/`：29 点 21 正确，`亮度敏感性分析.md`（分析项，非回归门槛） |
+| `python tools/generate_b_a04_dataset.py` / `generate_b_pose_dataset.py` / `generate_b_three_codes.py` | A04 二维码数据集生成（货物码/位姿真值/三类码） | `data/qr_dataset_a04/`（173 文件）、`data/qr_dataset_pose/`（102）、`data/qr_dataset_three/`（174） |
+| `python tools/validate_b_camera_route.py` | 三类码相机路由验证（下视/货物/下层相机分工，越过错误相机不识别） | 162/162，跨相机误识 0 |
+| A 包：`A_Cainiao_AGV` 下 `python scripts/run_map.py`、`python scripts/validate_a04_layer_access.py`、`python -m unittest discover -s tests` | 地图/膨胀/敏感性图、六层分层存取几何验收与测试（运行前设 `PYTHONPATH="D:/AGV_Project/A_Cainiao_AGV;D:/AGV_Project"`） | `A_Cainiao_AGV/outputs/`（map_raw/map_inflated、`metrics.json`、`sensitivity_R.png`、`a04_geometry_checks.json`、`a04_layer_table.csv` 等）；A 测试 30 项 OK |
 
-以上入口与全量 `python -m unittest discover -s tests` 均可在干净库状态下直接运行。
+以上入口与全量 `python -m unittest discover -s tests` 均可在干净库状态下直接运行（除 A 包需切到 `A_Cainiao_AGV` 目录并设置 `PYTHONPATH` 外，均在仓库根目录运行）。
+
+## 任务书验收对照（T1–T5 与量化指标）
+
+任务书 6.1 最低验收用例对应关系与最近一次回归结果：
+
+| 用例 | 任务书要求 | 本项目对应入口 / 测试 | 结果 |
+|---|---|---|---|
+| T1 地图合法性与障碍膨胀 | 起终点不在膨胀区；路径与轨迹零碰撞、无对角切角 | A 包 `scripts/run_map.py`、`tests/test_map.py`、`scripts/validate_a04_layer_access.py`；根 `tools/benchmark_astar.py`、`tools/validate_d_a03_planning.py`、`tests/test_map.py`；主线与 30 单逐点障碍掩码 | 50×40 格、原始障碍 483 格、R=2 膨胀后 1192 障碍（膨胀带 709 格）、4 邻域展开（无对角切角）；A* 27 步路径与全部 60 次取放轨迹 0 碰撞 |
+| T2 随机目标导航（≥5 点×2 次） | 全部抵达，位置误差 ≤±10 cm、航向误差 ≤±5° | `tools/validate_integration.py`（30 随机目标）、`tools/validate_d_multi_order.py`（30 单）、`tests/test_astar.py`、`tests/test_controller_a04.py`、`tests/test_d_delivery_task.py` | 30/30 抵达；最大位置误差 0.0373 m、航向 2.95°（均满足） |
+| T3 ≥100 帧二维码扰动集 | 识别率 ≥90%，保存失败样本并分析失效边界 | `evaluate_vision.py --frames 120 --seed 42`（亮度/旋转/模糊/遮挡单因素） | 120 帧 98.3%（118/120）；`outputs/vision_sensor/` 保存全部逐帧图与 `qr_decode.json`（含逐帧失败记录）；亮度单因素失效边界见 `outputs/qr_brightness_scan/亮度敏感性分析.md` |
+| T4 故障注入 | 不可达目标/连续识别失败/（L2）动态行人 → 安全停车报警、无死循环；L2 零碰撞 | `tools/validate_d_multi_order.py`（5 类异常）、`tools/validate_integration.py`（空白码 3 次重试→`SAFE_STOP`）、`tests/test_dynamic_avoidance.py`、`tests/test_d_delivery_task.py` | 异常注入 5/5 通过；空白码 `SAFE_STOP`（重试 3 次，无死循环）；动态行人演示 0 碰撞（最小行人距 0.5855 m） |
+| T5 ≥5 次完整端到端 | 成功率 ≥80%，单次折算 ≤3 min | `python main.py`（1 次）、`tools/run_a04_layer_delivery.py --mode both`（30 单取/放往返）、`python -m modules.controller_a04_mission` | 1/1 + 60/60 + 1/1 通过；单次仿真约 28–29 s（< 3 min） |
+
+任务书 2.3 量化指标：路径安全性（零碰撞）达标；到位精度 ≤±10 cm / ≤±5°（主线 0.037 m / 2.52°）达标；视觉识别率 ≥90%（120 帧 98.3%）达标；端到端成功率 ≥80%（≥5 次）达标；异常恢复（不可达/连续识别失败/空白码 → `SAFE_STOP`）达标。
+
+三项铁律落实：
+- **① 手算对标**：`tools/benchmark_astar.py` 的 `manual_detour`（5×5 单障碍，手算最短路 8 步）与 `unreachable` 案例，A* 路径长度与 BFS 最短步数逐案一致（`tests/test_astar_benchmark.py`）；A 包 `outputs/metrics.json` / `connectivity_bfs_check.json` 给出原始/膨胀障碍格数（483 / 1192）与 BFS 连通性核对；跟踪由 `modules/controller.py:track_step` 与 `modules/kinematics.py`、`modules/vehicle_model.py` 的解析模型实现，到位误差用 `tools/validate_integration.py` / `tools/validate_d_multi_order.py` 统计并与任务书 ≤±10 cm / ≤±5° 对表。
+- **② 敏感性分析**：D7 膨胀半径单因素（0.20–1.00 m，`tools/validate_d_radius_sensitivity.py`，失效边界 R≥0.60 m）；二维码亮度单因素（`tools/scan_qr_brightness.py`，29 点，含失效边界说明）；A 包地图侧 R 敏感性 `A_Cainiao_AGV/outputs/sensitivity_R.png`。
+- **③ 模型可复现**：依赖仅 `requirements.txt`（opencv-python / numpy / qrcode）；随机种子固定（评测 `--seed 42`、订单集 `d_orders_30.json`）；所有入口一条命令可复跑并落盘 CSV/JSON/PNG；单元测试使用仓库内相对路径、不读写仓库外目录。
+
+## 冻结接口与口径出处
+
+- **四项冻结接口（以代码签名为准）**：`modules/map_model.py:12` 的 `map_inflate(grid: Grid, radius: int = 1) -> Grid`；`modules/astar.py:67` 的 `astar_plan(grid, start, goal, output_csv=None)`；`modules/controller.py:51` 的 `track_step(pose, path, waypoint_index, resolution_m, dt_s, max_v, max_omega, goal_theta_rad=0.0) -> TrackResult`；`modules/vision.py:34` 的 `decode_qr(image) -> {"success", "content", "reason"}`。配套数据结构在 `modules/contracts.py`（`Pose` / `Velocity` / `TrackResult` / `QRResult`）。
+- **数据格式**：`path.csv` 列名 `step,x,y`；`mission.json` 字段 `state/path/track/logs`。
+- **冻结红线**：`docs/A04货架分层存取_分工改动清单.md` 第 5 节「不可改项与冻结红线（四人共同遵守）」——四项接口不得改签名/字段、各向同性圆形膨胀口径、50×40 / 0.20 m / 原点不变、不混用旧驿站基线、公共参数与公共文件修改需组内确认。
+- **历史公示文档**：原 2026-12-24《D4 接口冻结公示》（旧 20×20 驿站口径）已在清理提交 `131955b` 中删除，需要查原文用 `git show 6f4efbf:docs/D4_接口冻结公示.md`；其中数值/路径为历史留档，当前一律以清单第 5 节与上列代码签名为准。
+- **参数源**：根 `parameters.json` 是主线唯一参数源；A04 结构参数以 `A_Cainiao_AGV/parameters_tote.json` 为准，`tests/test_a04_param_consistency.py` 断言其与 B `data/b_sensor_spec.json`、C `A04Structure`、D `modules/d_a04_docking.py:A04_SPEC` 四方一致（Lift −210..+1340、Fork_X 670=390+280、层板/槽 500、叉唇高 12 / 让位余量 2、停靠 ±80 mm / ±3°）。
 
 ## 分工与文件
 
@@ -69,7 +135,7 @@ python tools/validate_integration.py
 |C 控制系统|`modules/controller.py`、`controller_a03.py`、`controller_a04.py`、`controller_a04_mission.py`、`state_machine.py`、`simulation.py`、`pedestrian_avoidance.py`|跟踪、状态机、闭环仿真与 A04-L 七相位交接（RAISE→IDENTIFY→ALIGN→FORK→PICKUP/LOWER→RETRACT→RESET）已实现，A04 动态避障已接入|
 |D 软件算法|`modules/astar.py`、`vision.py`、`evaluate_vision.py`、`d_*.py`、`tools/validate_*.py`、`tools/run_a04_layer_delivery.py`、`tests/test_*.py`|A*、二维码识别、统一报告、30 单回归、视觉误差、半径敏感性、类别校验、坐标统一与 D6 `estimate_pose()` 位姿引导；A04 正面 60 对接格枚举/重映射、实际到位几何门控（±80 mm / ±3° / 横向 ≤3 mm）已接入 C 七相位并回归通过|
 
-四项冻结接口均已实现并通过测试，`main.py` 是当前 A04-L 统一教学入口（默认走 `a04` 通道），`modules/controller_a04_mission.py` / `tools/run_a04_layer_delivery.py` 是 A04-L 取放入口，`parameters.json` 是公共参数源。 参数口径：A 整车 `A_Cainiao_AGV/parameters_tote.json`、B `data/b_sensor_spec.json`、C `A04Structure` 三处需同步（`tests/test_controller_a04.py` 已断言 C 侧 670 / 0.335 / 500 / 126 / 3°）。不要互相覆盖负责文件，接口变更先在组内确认。
+四项冻结接口均已实现并通过测试，`main.py` 是当前 A04-L 统一教学入口（默认走 `a04` 通道），`modules/controller_a04_mission.py` / `tools/run_a04_layer_delivery.py` 是 A04-L 取放入口，`parameters.json` 是公共参数源。 参数口径：A 整车 `A_Cainiao_AGV/parameters_tote.json`、B `data/b_sensor_spec.json`、C `A04Structure`、D `modules/d_a04_docking.py:A04_SPEC` 四处一致性由 `tests/test_a04_param_consistency.py` 断言（Lift −210..+1340、Fork_X 670=390+280、层板/槽 500、叉唇高 12 / 让位余量 2、停靠 ±80 mm / ±3°）。不要互相覆盖负责文件，接口变更先在组内确认。
 
 ## 调用约定
 
@@ -101,7 +167,7 @@ pose = cell_to_pose(path[0], 0.1)
 result = decode_qr("qr.png")
 ```
 
-C 联调时参考 `modules/simulation.py`，D 侧 A04 统一任务编排参考 `modules/d_delivery_task.py`（`channel="a04"`）。参数变化需同步记录依据。测试已覆盖任务书 T1–T5 的规划、跟踪、视觉与闭环，并补充随机目标导航、失败注入、手算对标与单因素敏感性分析（全量 unittest 全部通过）。物理距离与方向估计、目标高度范围与机构展开包络等仍待 A/B 最终设计后联调。
+C 联调时参考 `modules/simulation.py`，D 侧 A04 统一任务编排参考 `modules/d_delivery_task.py`（`channel="a04"`）。参数变化需同步记录依据。测试已覆盖任务书 T1–T5 的规划、跟踪、视觉与闭环，并补充随机目标导航、失败注入、手算对标与单因素敏感性分析（根 207 项 + A 包 30 项 unittest 全部通过）。物理距离/方向估计由 D6 位姿引导给出（标称内参、非实物标定），目标高度与机构包络已由 A Rev.2 定稿（Lift −210..+1340、Fork 670、670×418×2136 mm）；接触/重力/力控求解与实物标定不在纯仿真范围内。
 
 ## Gitee 协作
 
@@ -150,6 +216,6 @@ git pull --ff-only origin main
 
 ## 参数来源
 
-当前主线运动与地图参数统一读取根目录 `parameters.json`（AGV-A04-L 口径：50×40 格、0.20 m/格、膨胀 2 格=0.40 m、轴距 0.37 m、轮距 0.35 m、线速度上限 0.50 m/s、角速度上限 1.0 rad/s、设计加速度 0.30 m/s²、周期 0.05 s、二维码重试 3 次、目标识别率 0.90），依据成员 A 的 AGV-A04-L Rev.2 改造说明（`A_Cainiao_AGV/docs/AGV-A04L_货架分层存取改造说明.md`）与 `A_Cainiao_AGV/parameters_tote.json`；虚拟激光沿用成员 B 的扰动与传感口径（0.60 m、9 射线、±60°、安全距离 0.20 m），相机规格和 D2 评测范围位于 `data/b_sensor_spec.json`。
+当前主线运动与地图参数统一读取根目录 `parameters.json`（AGV-A04-L 口径：50×40 格、0.20 m/格、膨胀 2 格=0.40 m、轴距 0.37 m、轮距 0.35 m、线速度上限 0.50 m/s、角速度上限 1.0 rad/s、设计加速度 0.30 m/s²、周期 0.05 s、二维码重试 3 次、目标识别率 0.90），依据成员 A 的 AGV-A04-L Rev.2 改造说明（`A_Cainiao_AGV/docs/AGV-A04L_货架分层存取改造说明.md`）与 `A_Cainiao_AGV/parameters_tote.json`；虚拟激光沿用成员 B 的扰动与传感口径（0.60 m、9 射线、±60°、安全距离 0.20 m），相机规格与 B 侧单因素扰动梯度位于 `data/b_sensor_spec.json`。
 
 运行彩色路径演示使用 `python demo_astar.py`。视觉评测默认调用 B 的扰动函数，使用 B 侧单因素扰动范围。可用 `python evaluate_vision.py --source reference` 运行保留的历史参考实现。
