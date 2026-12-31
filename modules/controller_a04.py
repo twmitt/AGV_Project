@@ -4,24 +4,26 @@
 - 收拢地面投影 670×418 mm（含车前固定地面下视相机外廓），半对角线 394.85 mm
   < 0.40 m -> 0.20 m/格下 R=2 覆盖不变，50×40 官方地图不变、至 B1 前对接位 A* 27 步（5.40 m）；
   固定门架高 2136 mm；
-- 改后行程：Lift_Y 双向 −200..+1340 mm（清单 A3 写 −180..+1340，但 L1 落箱需
-  −190 mm，故控制侧下限取 −200 mm 以保证 L1 闭环）；Fork_X 0..670 mm
+- 改后行程：Lift_Y 双向 −210..+1340 mm（清单 A3 写 −180，A03 已作废；L1 落箱需 −190、
+  叉唇让位位需 −204，故下限取 −210）；Fork_X 0..670 mm
   （A Rev.2 两级同步前伸 390+280，Motion FORK 段 4.0–7.0 s）；
-- 逐层几何（清单 §0.3，料箱底初始高 490 mm，落箱余量 δ=20 mm）：
+- 逐层几何（清单 §0.3，料箱底初始高 490 mm，落箱余量 δ=20 mm，叉齿厚 12、叉唇高出叉齿顶 12）：
   伸叉扫码位 lift_scan = H + 20 − 490 = H − 470，料箱底 = H + 20，叉齿底 = H + 8；
   落箱位     lift_release = lift_scan − 20 = H − 490，料箱底 = H（落在层板），
-  叉齿穿槽 12 mm、叉唇底与层板顶齐平，空叉沿槽收回；
-  L1..L6 扫码位 −170/+130/+430/+730/+1030/+1330 mm，落箱位再减 20 mm；
+  叉齿穿槽 12 mm，但叉唇顶仍高出层板顶 12 mm（H..H+12），此时水平动叉会钩到料箱前/后壁；
+  让位位     lift_clear = lift_release − (12 + 2) = H − 504，叉唇顶 = H − 2（低于层板顶 2 mm），
+  放箱空叉收回前、取货空叉伸入前都必须先到让位位；
+  L1..L6 扫码位 −170/+130/+430/+730/+1030/+1330 mm，落箱位再减 20 mm，让位位再减 14 mm；
 - 叉槽断面：叉齿 z=±66..94（宽 28 mm），槽中心 z=±80、宽 ≥34 mm、长 500 mm
   （A Rev.2 层板深 500 mm，叉槽贯通），单侧余量 3 mm，料箱底宽 184 mm 跨两槽、
   实心支承 126 mm（184 − 2×(92−63)），叉齿进架 390 mm（叉尖 x=890 − 前立面 500）、料箱进架 102 mm
   （料箱后壁 x=602 − 前立面 500）；
 - 作业时序（清单 §0.4）：
   放箱 START→PLAN→DRIVE→RAISE→IDENTIFY→ALIGN→FORK(670=390+280)→LOWER(降20落箱)
-       →RETRACT(空叉收叉)→RESET(回行驶位)→DONE
+       →RETRACT(先降14 mm到让位位 H−504，空叉收叉)→RESET(回行驶位)→DONE
   取货为逆过程：RAISE(扫码位 lift=H−470)→IDENTIFY(层口码内容+位置校验)
-       →ALIGN→FORK(先降 20 mm 至入槽位 H−490 再空叉入槽)
-       →PICKUP(升 20 mm 至 H−470 托起)→RETRACT(带箱收回)→RESET→DONE
+       →ALIGN→FORK(先降 34 mm 至让位位 H−504 再空叉入槽)
+       →PICKUP(升 34 mm：14 mm 让位间隙 + 20 mm 托起至 H−470)→RETRACT(带箱收回)→RESET→DONE
   ALIGN 为 C 侧补清单 C3 的麦轮 z 向横移精对准（≤±3 mm），弥补 ±3° 停靠航向
   在 500 mm 面距上约 26.2 mm 的横偏缺口；允许初始横偏 ≤100 mm，按
   err_n = err × 0.05^n 迭代收敛到 ≤3 mm 或达到步数上限（默认 6 步）；
@@ -75,8 +77,8 @@ class A04Structure:
     stowed_width_mm: float = 418.0
     mast_height_mm: float = 2136.0
     extended_length_mm: float = 1010.0
-    # 托台升降（清单 A3：−180..+1340；控制侧取 −200 覆盖 L1 落箱 −190）
-    lift_min_mm: float = -200.0
+    # 托台升降（清单 A3 旧值 −180 作废；A04 Rev.2 机械下限 −200 不够 L1 让位位 −204，统一放宽到 −210）
+    lift_min_mm: float = -210.0
     lift_max_mm: float = 1340.0
     fork_under_initial_mm: float = 478.0   # 叉齿下表面初始高度
     tote_bottom_initial_mm: float = 490.0  # 料箱底初始高度（清单 §0.3 基准）
@@ -95,6 +97,9 @@ class A04Structure:
     docking_heading_tol_deg: float = 3.0        # 与 D 侧 heading_tol_deg=3.0 一致
     drop_clearance_mm: float = 20.0             # 落箱下降余量 δ
     fork_above_shelf_mm: float = 8.0            # 伸叉位叉齿底高于层板
+    fork_tine_thickness_mm: float = 12.0        # 叉齿厚（叉齿底 478 → 叉齿顶 490 = 料箱底）
+    fork_lip_height_mm: float = 12.0            # 叉唇高出叉齿顶 12 mm（A Rev.2：490..502）
+    fork_lip_clear_margin_mm: float = 2.0       # 水平动叉时叉唇顶需低于层板顶的安全余量
     fork_penetration_mm: float = 390.0          # 叉齿进架深度（叉尖 890 − 前立面 500）
     tote_penetration_mm: float = 102.0          # 料箱进架深度（料箱后壁 602 − 前立面 500）
     shelf_depth_mm: float = 500.0               # A Rev.2 层板深 500
@@ -210,11 +215,27 @@ def lift_to_scan_mm(layer: str, spec: A04Structure = A04_SPEC) -> float:
 
 
 def lift_to_release_mm(layer: str, spec: A04Structure = A04_SPEC) -> float:
-    """落箱/空叉入槽位托台行程 = 伸叉位再降 δ=20 mm（清单 §0.3/§0.4）。
+    """落箱位托台行程 = 伸叉位再降 δ=20 mm（清单 §0.3/§0.4）。
 
-    料箱底 = H（落在层板），叉齿底 = H − 12 mm（穿过叉槽），叉唇底与层板顶齐平。
+    料箱底 = H（落在层板），叉齿顶 = H（穿过叉槽 12 mm），但叉唇顶 = H + 12
+    （叉唇高出叉齿顶 12 mm），只能用于落箱瞬间；此后水平动叉必须先到让位位。
     """
     return lift_to_scan_mm(layer, spec) - spec.drop_clearance_mm
+
+
+def lift_to_fork_clear_mm(layer: str, spec: A04Structure = A04_SPEC) -> float:
+    """叉唇让位位（水平动叉位）= 落箱位再降 叉唇高 12 + 安全余量 2 = 14 mm。
+
+    料箱仍在层板上（箱底 H）；叉齿顶 = H − 14、叉唇顶 = H − 2（低于层板顶 2 mm）。
+    放箱：LOWER 落箱后先降到让位位，空叉才能收回；取货：伸叉前先降到让位位，
+    空叉才能从箱底下方通过，PICKUP 再由让位位升回伸叉/托举位。
+    """
+    lift = lift_to_release_mm(layer, spec) - (spec.fork_lip_height_mm
+                                              + spec.fork_lip_clear_margin_mm)
+    if not (spec.lift_min_mm <= lift <= spec.lift_max_mm):
+        raise ValueError(f"{layer} 层叉唇让位位 {lift:.1f} mm 超出 "
+                         f"[{spec.lift_min_mm}, {spec.lift_max_mm}] mm")
+    return lift
 
 
 def lift_duration_s(lift_mm: float, spec: A04Structure = A04_SPEC) -> float:
@@ -270,6 +291,12 @@ def handoff_geometry_audit(spec: A04Structure = A04_SPEC) -> dict:
     half_base = spec.tote_base_width_mm / 2.0
     slot_in_base = max(0.0, min(half_base, slot_high) - max(-half_base, slot_low))
     support_calc_mm = max(0.0, spec.tote_base_width_mm - 2.0 * slot_in_base)
+    # 叉唇竖向包络：叉唇顶初始 = 料箱底 490 + 唇高 12 = 502（A 的 FORK_LIP_Y_MAX_MM）。
+    # 落箱位 lift_release = H − 490 → 叉唇顶 = 502 + H − 490 = H + 12（高于层板顶 12 mm，
+    # 水平动叉会钩住料箱前/后壁）；让位位再降 唇高 + 余量 = 14 mm → 叉唇顶 = H − 2。
+    lip_top_initial_mm = spec.tote_bottom_initial_mm + spec.fork_lip_height_mm
+    lip_above_shelf_at_release_mm = spec.fork_lip_height_mm
+    lip_above_shelf_at_clear_mm = -spec.fork_lip_clear_margin_mm
     return {
         "slot_center_z_mm": spec.slot_center_z_mm,
         "slot_width_mm": spec.slot_width_mm,
@@ -297,8 +324,19 @@ def handoff_geometry_audit(spec: A04Structure = A04_SPEC) -> dict:
                        and abs(support_calc_mm - spec.shelf_support_mm) <= 1e-6),
         "drop_clearance_mm": spec.drop_clearance_mm,
         "fork_above_shelf_mm": spec.fork_above_shelf_mm,
+        "fork_tine_thickness_mm": spec.fork_tine_thickness_mm,
+        "fork_lip_height_mm": spec.fork_lip_height_mm,
+        "fork_lip_clear_margin_mm": spec.fork_lip_clear_margin_mm,
+        "fork_lip_top_initial_mm": round(lip_top_initial_mm, 3),
+        "fork_clear_drop_mm": round(spec.fork_lip_height_mm + spec.fork_lip_clear_margin_mm, 3),
+        "lip_top_above_shelf_at_release_mm": round(lip_above_shelf_at_release_mm, 3),
+        "lip_top_above_shelf_at_clear_mm": round(lip_above_shelf_at_clear_mm, 3),
+        "lip_clear_ok": bool(lip_above_shelf_at_release_mm > 0.0
+                             and lip_above_shelf_at_clear_mm < 0.0),
         "note": "C 侧按 A Rev.2 数值做解析包络校核：层深/槽长 500 贯通、叉尖 x=890、"
-                "料箱后壁 x=602；A 侧层板叉槽实体已按 Rev.2 建模，D 侧需同步 Rev.2 参数",
+                "料箱后壁 x=602；叉唇顶在落箱位高于层板顶 12 mm，水平动叉须先到让位位"
+                "（再降 14 mm，叉唇顶低于层板顶 2 mm）；A 侧层板叉槽实体已按 Rev.2 建模，"
+                "D 侧需同步 Rev.2 参数",
     }
 
 
@@ -656,6 +694,11 @@ class A04TaskController:
     def target_lift_release_mm(self) -> float:
         return lift_to_release_mm(self.layer, self.spec)
 
+    @property
+    def target_lift_clear_mm(self) -> float:
+        """叉唇让位位（水平动叉位）：落箱位再降 14 mm，叉唇顶低于层板顶 2 mm。"""
+        return lift_to_fork_clear_mm(self.layer, self.spec)
+
     def lidar_feedback(self, grid, pose, ped_poses=None, inflated=None):
         """供 run_mission(lidar_feedback=...) 调用的扇区观测回调。"""
         frame = self.lidar.scan(grid, pose, ped_poses, inflated=inflated,
@@ -713,14 +756,16 @@ class A04TaskController:
                                  f"偏离 {spec.docking_face_distance_mm:.0f}±{spec.docking_distance_tol_mm:.0f} mm")
         if abs(self.heading_error_deg) > spec.docking_heading_tol_deg:
             _fail("E_HEADING", f"车头航向偏差 {self.heading_error_deg:.2f}° 超 {spec.docking_heading_tol_deg:.0f}°")
-        for lift in (self.target_lift_scan_mm, self.target_lift_release_mm):
+        for lift in (self.target_lift_scan_mm, self.target_lift_release_mm,
+                     self.target_lift_clear_mm):
             if not (spec.lift_min_mm <= lift <= spec.lift_max_mm):
                 _fail("E_LIFT_RANGE", f"{self.layer} 层行程 {lift:.1f} mm 超出 "
                                       f"[{spec.lift_min_mm}, {spec.lift_max_mm}] mm")
             if spec.top_cam_y_initial_mm + lift > spec.mast_height_mm:
                 _fail("E_MAST_HEIGHT", f"lift={lift:.1f} mm 时顶部相机超出门架")
-        if not (geom["slot_clear"] and geom["tote_inside_shelf"] and geom["support_ok"]):
-            _fail("E_SLOT_GEOM", "叉齿/叉槽/层板包络不满足零碰撞或支承要求")
+        if not (geom["slot_clear"] and geom["tote_inside_shelf"] and geom["support_ok"]
+                and geom["lip_clear_ok"]):
+            _fail("E_SLOT_GEOM", "叉齿/叉槽/层板/叉唇让位包络不满足零碰撞或支承要求")
         if self.last_lidar is not None and not self.last_lidar["lidar_clear"]:
             _fail("E_LIDAR", "LiDAR 前向扇区近距遮挡")
         ok = not reasons
@@ -822,8 +867,8 @@ class A04TaskController:
     def _check_layer_plate(self):
         """FORK 前：下层相机读层口牌 RACK-<排><组>-L<层>（shelf，非投递目标）。
 
-        C 侧放箱与取货的 RAISE 均停在扫码位 H−470（取货在 FORK 内先降 20 mm 到入槽位
-        H−490 再伸叉），因此两种模式统一按 H−470 ±5 mm 做内容+位置校验。
+        C 侧放箱与取货的 RAISE 均停在扫码位 H−470（取货在 FORK 内先降 34 mm 到叉唇
+        让位位 H−504 再伸叉），因此两种模式统一按 H−470 ±5 mm 做内容+位置校验。
         """
         if self.layer_gate is None:
             return None
@@ -842,11 +887,11 @@ class A04TaskController:
                    "camera": "lower_layer_camera", "failures": self.layer_gate.failures,
                    "safe_stop_required": False}
         else:
-            # 放箱/取货均在扫码位 H−470 校验层口牌位置（取货的 H−490 入槽位在 FORK 内才到达）
+            # 放箱/取货均在扫码位 H−470 校验层口牌位置（取货的 H−504 让位位在 FORK 内才到达）
             res = self.layer_gate.evaluate(frame, layer=self.layer, lift_mm=self.lift_mm)
             res["scan_position_checked"] = bool(res.get("position_checked"))
             res["scan_position_note"] = ("放箱/取货均在扫码位 H−470（±5 mm）校验层口牌位置；"
-                                         "取货在 FORK 内由 H−470 降 20 mm 至入槽位 H−490 后再伸叉")
+                                         "取货在 FORK 内由 H−470 降 34 mm 至叉唇让位位 H−504 后再伸叉")
         if res.get("safe_stop_required"):
             self.safe_stop_required = True
             self.actuator.set_estop(True)   # B5：连续校验失败 ≥3 次 → 急停并防坠抱闸
@@ -981,8 +1026,9 @@ class A04TaskController:
             ok = bool(base_ok and layer_ok)
             act = None
             if ok and self.mode == "retrieve":
-                # 取货：伸叉前由扫码位 H−470 降 20 mm 到空叉入槽位 H−490（叉仍收拢在架外，不碰料箱）
-                reached, act = self._drive_lift(self.target_lift_release_mm)
+                # 取货：伸叉前由扫码位 H−470 降 34 mm 到叉唇让位位 H−504（叉唇顶低于层板顶 2 mm），
+                # 空叉才能从料箱底（H）下方通过；叉仍收拢在架外，不碰料箱
+                reached, act = self._drive_lift(self.target_lift_clear_mm)
                 ok = bool(reached)
             if ok:
                 reached, act = self._drive_fork(spec.fork_stroke_mm, gate_open=True)
@@ -1002,9 +1048,12 @@ class A04TaskController:
                 "lift_before_fork_mm": round(lift_before, 3),
                 "fork_lift_mm": round(self.lift_mm, 3),
                 "approach_lower_mm": round(lift_before - self.lift_mm, 3) if self.mode == "retrieve" else 0.0,
-                "fork_lift_kind": "slot_insert" if self.mode == "retrieve" else "scan",
+                "fork_lift_kind": "slot_clear_insert" if self.mode == "retrieve" else "scan",
                 "fork_under_y_mm": round(spec.fork_under_initial_mm + self.lift_mm, 1),
                 "tote_bottom_y_mm": round(spec.tote_bottom_initial_mm + self.lift_mm, 1),
+                "lip_top_y_mm": round(geom["fork_lip_top_initial_mm"] + self.lift_mm, 1),
+                "lip_top_above_shelf_mm": round(geom["fork_lip_top_initial_mm"] + self.lift_mm
+                                                - layer_height_mm(self.layer, spec), 1),
                 "tote_on_fork": self.tote_on_fork,
                 "slot_clear": geom["slot_clear"],
                 "single_side_margin_mm": geom["single_side_margin_mm"],
@@ -1014,7 +1063,7 @@ class A04TaskController:
             }
             if ok:
                 reason = (f"货叉前伸 {spec.fork_stroke_mm:.0f} mm 到位"
-                          "（放箱载料箱 / 取货降至入槽位后空叉入槽）")
+                          "（放箱载料箱 / 取货降至让位位后空叉入槽）")
                 code = None
             elif not layer_ok:
                 reason = (f"层口码校验未通过（期望 {self.layer_code} / shelf，"
@@ -1027,8 +1076,8 @@ class A04TaskController:
                     reason, code = "横移未对准、LiDAR 遮挡或叉槽包络不满足，拒绝伸叉", "E_LATERAL"
                 else:
                     reason, code = "横移未对准、LiDAR 遮挡或叉槽包络不满足，拒绝伸叉", "E_SLOT_GEOM"
-            elif self.mode == "retrieve" and abs(self.lift_mm - self.target_lift_release_mm) > 1e-6:
-                reason, code = "取货伸叉前降至入槽位 H−490 失败（执行器未到位）", "E_ACTUATOR"
+            elif self.mode == "retrieve" and abs(self.lift_mm - self.target_lift_clear_mm) > 1e-6:
+                reason, code = "取货伸叉前降至叉唇让位位 H−504 失败（执行器未到位）", "E_ACTUATOR"
             else:
                 reason, code = "伸叉执行器未到位（门控已放行但未到行程）", "E_ACTUATOR"
             return self._record(p, ok, reason, detail, code)
@@ -1050,6 +1099,8 @@ class A04TaskController:
                 "lift_mm": round(self.lift_mm, 3),
                 "tote_bottom_y_mm": round(spec.tote_bottom_initial_mm + self.lift_mm, 1),
                 "layer_height_mm": layer_height_mm(self.layer, spec),
+                "lip_top_above_shelf_mm": round(handoff_geometry_audit(spec)["fork_lip_top_initial_mm"]
+                                                + self.lift_mm - layer_height_mm(self.layer, spec), 1),
                 "tote_on_shelf": self.tote_on_shelf,
                 "tote_on_fork": self.tote_on_fork,
                 "actuator": act,
@@ -1062,11 +1113,15 @@ class A04TaskController:
         if p == "PICKUP":
             ok = (self.mode == "retrieve"
                   and abs(self.fork_extended_mm - spec.fork_stroke_mm) <= 1e-6
+                  and abs(self.lift_mm - self.target_lift_clear_mm) <= 1e-6
                   and not self.tote_on_fork)
             lift_before = self.lift_mm
             act = None
+            rise_mm = (spec.drop_clearance_mm + spec.fork_lip_height_mm
+                       + spec.fork_lip_clear_margin_mm)
             if ok:
-                # 取货：由入槽位 H−490 升 20 mm 到托举/伸叉位 H−470，叉齿托起料箱
+                # 取货：由让位位 H−504 升 34 mm 到托举/伸叉位 H−470——
+                # 前 14 mm 走完叉唇/叉齿与层板顶的让位间隙，后 20 mm 托起料箱
                 reached, act = self._drive_lift(self.target_lift_scan_mm)
                 ok = bool(reached)
             if ok:
@@ -1074,37 +1129,52 @@ class A04TaskController:
                 self.tote_on_shelf = False
             detail = {
                 "mode": self.mode,
-                "lift_rise_mm": spec.drop_clearance_mm,
+                "lift_rise_mm": round(rise_mm, 3),
                 "lift_before_mm": round(lift_before, 3),
                 "lift_mm": round(self.lift_mm, 3),
                 "actual_rise_mm": round(self.lift_mm - lift_before, 3),
+                "tote_pickup_lift_mm": spec.drop_clearance_mm,
                 "tote_on_fork": self.tote_on_fork,
                 "tote_on_shelf": self.tote_on_shelf,
                 "actuator": act,
             }
             return self._record(p, ok,
-                                "升 20 mm 托起料箱，准备收叉" if ok
-                                else "取箱前置门控失败（空叉未入槽或已载箱）",
+                                "升 34 mm（14 mm 让位间隙 + 20 mm 托起料箱），准备收叉" if ok
+                                else "取箱前置门控失败（空叉未入槽、未在让位位或已载箱）",
                                 detail, "E_HANDOFF" if not ok else None)
 
         if p == "RETRACT":
             if self.mode == "deposit":
-                ok = (not self.tote_on_fork and self.tote_on_shelf)
-                reason = ("空叉沿叉槽收回 670 mm（两级 390+280）至 0 mm，料箱留在层板" if ok
-                          else "禁止带箱收叉或落箱未完成，拒绝收叉")
+                ok = (not self.tote_on_fork and self.tote_on_shelf
+                      and abs(self.lift_mm - self.target_lift_release_mm) <= 1e-6)
+                reason = ("先降 14 mm 至叉唇让位位 H−504（叉唇顶低于层板顶 2 mm），"
+                          "空叉沿叉槽收回 670 mm（两级 390+280）至 0 mm，料箱留在层板" if ok
+                          else "禁止带箱收叉、落箱未完成或未在落箱位，拒绝收叉")
             else:
                 ok = bool(self.tote_on_fork)
                 reason = "已托起料箱，载箱收叉至 0 mm" if ok else "取货未托起料箱，拒绝收叉"
+            lift_before_retract = self.lift_mm
             act = None
+            if ok and self.mode == "deposit":
+                # 叉唇高出叉齿顶 12 mm：落箱位叉唇顶仍在层板顶上方 12 mm，
+                # 先降到让位位 H−504 把叉唇/叉齿脱离料箱底，空叉才能平移收回
+                reached, act = self._drive_lift(self.target_lift_clear_mm)
+                ok = bool(reached)
             if ok:
                 reached, act = self._drive_fork(0.0, gate_open=True)   # 收叉方向不受 gate_open 限制
                 ok = bool(reached)
+            geom = handoff_geometry_audit(spec)
             detail = {"fork_extended_mm": self.fork_extended_mm,
                       "stroke_mm": spec.fork_stroke_mm,
                       "stage1_mm": spec.fork_stage1_mm,
                       "stage2_mm": spec.fork_stage2_mm,
                       "speed_mps": spec.fork_speed_mps,
                       "duration_s": round(fork_duration_s(spec.fork_stroke_mm, spec), 3),
+                      "lift_before_retract_mm": round(lift_before_retract, 3),
+                      "retract_lift_mm": round(self.lift_mm, 3),
+                      "lip_top_above_shelf_mm": round(
+                          geom["fork_lip_top_initial_mm"] + self.lift_mm
+                          - layer_height_mm(self.layer, spec), 1),
                       "tote_on_fork": self.tote_on_fork,
                       "tote_on_shelf": self.tote_on_shelf,
                       "actuator": act}
@@ -1161,6 +1231,7 @@ class A04TaskController:
             "target_lift_mm": round(self.target_lift_scan_mm, 3),
             "target_lift_scan_mm": round(self.target_lift_scan_mm, 3),
             "target_lift_release_mm": round(self.target_lift_release_mm, 3),
+            "target_lift_clear_mm": round(self.target_lift_clear_mm, 3),
             "lift_range_mm": [self.spec.lift_min_mm, self.spec.lift_max_mm],
             "fork_stroke_mm": self.spec.fork_stroke_mm,
             "stage1_mm": self.spec.fork_stage1_mm,
@@ -1176,6 +1247,9 @@ class A04TaskController:
                 "mode": self.mode,
                 "layer": self.layer,
                 "drop_clearance_mm": self.spec.drop_clearance_mm,
+                "fork_clear_drop_mm": round(self.spec.fork_lip_height_mm
+                                            + self.spec.fork_lip_clear_margin_mm, 3),
+                "lip_clear_margin_mm": self.spec.fork_lip_clear_margin_mm,
                 "tote_on_fork": self.tote_on_fork,
                 "tote_on_shelf": self.tote_on_shelf,
                 "handoff_ok": bool(handoff_ok),
@@ -1246,13 +1320,20 @@ if __name__ == "__main__":
           f"R={audit['inflation_radius_cells']}（{audit['radius_m']} m）覆盖={audit['geometry_covered']}，"
           f"A*={audit['astar_steps']} 步")
 
+    g0 = handoff_geometry_audit(A04_SPEC)
+    assert g0["lip_top_above_shelf_at_release_mm"] == 12.0
+    assert g0["lip_top_above_shelf_at_clear_mm"] == -2.0
+    assert g0["fork_clear_drop_mm"] == 14.0 and g0["lip_clear_ok"]
     for layer in A04_SPEC.layers:
         scan = lift_to_scan_mm(layer)
         release = lift_to_release_mm(layer)
+        clear = lift_to_fork_clear_mm(layer)
         print(f"  {layer}: H={layer_height_mm(layer):.0f} mm -> 扫码/伸叉 lift={scan:.0f} mm, "
-              f"落箱 lift={release:.0f} mm, 举升 {lift_duration_s(scan):.2f} s")
+              f"落箱 lift={release:.0f} mm, 叉唇让位 lift={clear:.0f} mm, 举升 {lift_duration_s(scan):.2f} s")
     assert lift_to_scan_mm("L6") == 1330.0 and lift_to_release_mm("L6") == 1310.0
+    assert lift_to_fork_clear_mm("L6") == 1296.0
     assert lift_to_scan_mm("L1") == -170.0 and lift_to_release_mm("L1") == -190.0
+    assert lift_to_fork_clear_mm("L1") == -204.0 and A04_SPEC.lift_min_mm == -210.0
     assert A04_SPEC.slot_length_mm == 500.0 and A04_SPEC.shelf_depth_mm == 500.0
     assert A04_SPEC.docking_distance_tol_mm == 80.0
     assert A04_SPEC.docking_heading_tol_deg == 3.0

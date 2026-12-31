@@ -212,9 +212,9 @@ def structural_prelim() -> dict:
         "anti_fall_and_interlocks": {
             "implemented_in_model": False,
             "required": [
-                "Lift_Y 上/下机械硬限位 -200/+1340 mm；Fork Stage1 0/390 mm；Stage2 0/280 mm；均需独立限位和超程停止。",
+                "Lift_Y 上/下机械硬限位 -210/+1340 mm；Fork Stage1 0/390 mm；Stage2 0/280 mm；均需独立限位和超程停止。",
                 "升降驱动采用失电制动或自锁传动；载货悬停不得只依靠电机保持，防坠制动器与安全棘爪须选型复核。",
-                "货叉只有在目标层到位、目标码内容匹配、托台停止后才允许伸出；只有叉完全伸出且已下降20 mm才允许空叉收回。",
+                "货叉只有在目标层到位、目标码内容匹配、托台停止后才允许伸出；只有叉完全伸出、已下降20 mm落箱并再降14 mm至叉唇让位位（H-504，叉唇顶低于层板顶2 mm）才允许空叉收回。",
                 "带叉未复位、料箱未落稳或错码/超时都不得行驶；SAFE_STOP应切动力并保持抱闸。",
             ],
             "not_done": "制动器型号/保持力矩、丝杠自锁、防坠棘轮、限位开关可靠性、控制互锁和气动/电气失效模式未设计或试验。",
@@ -231,7 +231,8 @@ def limits() -> dict:
     return {
         "lift_y_mm": {"min": d.LIFT_MIN_MM, "max": d.LIFT_MAX_MM,
                       "raise_targets": {n: d.raise_lift_mm(h) for n, h in zip(d.LAYER_NAMES, d.LAYER_HEIGHTS_MM)},
-                      "lower_targets": {n: d.lower_lift_mm(h) for n, h in zip(d.LAYER_NAMES, d.LAYER_HEIGHTS_MM)}},
+                      "lower_targets": {n: d.lower_lift_mm(h) for n, h in zip(d.LAYER_NAMES, d.LAYER_HEIGHTS_MM)},
+                      "clear_targets": {n: d.clear_lift_mm(h) for n, h in zip(d.LAYER_NAMES, d.LAYER_HEIGHTS_MM)}},
         "fork_stage1_x_mm": {"min": 0.0, "max": d.FORK_STAGE1_STROKE_MM},
         "fork_stage2_x_mm": {"min": 0.0, "max": d.FORK_STAGE2_STROKE_MM},
         "fork_total_x_mm": {"min": 0.0, "max": d.FORK_TOTAL_STROKE_MM},
@@ -248,8 +249,9 @@ def main() -> None:
     write_json("a04_geometry_checks.json", geo)
     write_json("a04_handoff.json", d.as_handoff())
     write_csv("a04_layer_table.csv", d.layer_table(),
-              ["layer", "shelf_surface_y_mm", "raise_lift_mm", "lower_lift_mm", "reset_lift_mm",
-               "tote_bottom_raised_y_mm", "tote_bottom_landed_y_mm", "fork_total_stroke_mm",
+              ["layer", "shelf_surface_y_mm", "raise_lift_mm", "lower_lift_mm", "clear_lift_mm",
+               "reset_lift_mm", "tote_bottom_raised_y_mm", "tote_bottom_landed_y_mm",
+               "lip_top_y_at_release_mm", "lip_top_y_at_clear_mm", "fork_total_stroke_mm",
                "lower_camera_y_at_scan_mm", "top_camera_y_at_scan_mm"])
     sched = d.sample_schedule(d.LIFT_DEFAULT_LAYER, 0.05)
     write_csv("a04_motion_schedule.csv", sched,

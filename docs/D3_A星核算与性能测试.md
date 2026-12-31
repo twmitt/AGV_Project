@@ -1,5 +1,7 @@
-# A* 路线核算与性能测试
-
+# A* 路线核算与性能测试
+
+> **历史留档提示（2027-01-01）**：本文记录的是旧基线（历史 D4 菜鸟驿站/校园地图场景：20×20 或 30×30、0.10 m/格、R=1 格、轮距 0.16 m、v_max 0.20 m/s 等），该场景及对应配置已从仓库移除。当前主线为 AGV-A04-L 货架分层存取 Rev.2（50×40 格、0.20 m/格、R=2 格=0.40 m、轴距 0.37 m、v_max 0.50 m/s、a 0.30 m/s²、Lift_Y −210..+1340 mm、Fork_X 0..670 mm、停靠门控 ±80 mm / ≤3°）。下文数值仅作历史追溯，不得套用到当前主线；当前口径见根 `README.md`、`parameters.json` 与 `docs/A04货架分层存取_分工改动清单.md`。当前 A* 基准请直接运行 `tools/benchmark_astar.py`（已切到 A04 货架主线地图，a04_map 27 步 / 5.40 m）。
+
 ## 运行方法
 
 在项目根目录运行 `py -3.12 tools/benchmark_astar.py --repeats 500`。结果写入 `outputs/astar_benchmark/summary.csv` 和 `report.json`。JSON 包含路线坐标与运行环境，输出目录默认不纳入 Git。

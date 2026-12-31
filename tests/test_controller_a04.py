@@ -17,7 +17,7 @@ from modules.controller_a04 import (
     A04_PHASES, A04_RETRIEVE_PHASES, A04_SPEC, A04TaskController, A04Lidar,
     A04StowState, a04_motion_guard, a04_params, check_a04_stow,
     fork_duration_s, handoff_geometry_audit, inflation_audit, layer_height_mm,
-    lift_duration_s, lift_to_release_mm, lift_to_scan_mm,
+    lift_duration_s, lift_to_fork_clear_mm, lift_to_release_mm, lift_to_scan_mm,
 )
 from modules.contracts import cell_to_pose
 from modules.d_a03_planning import GOAL, START, load_world_map
@@ -40,15 +40,24 @@ class A04GeometryTests(unittest.TestCase):
         self.assertEqual(audit["astar_steps"], 27)
 
     def test_layer_lift_and_handoff_range(self):
-        """清单 §0.3：lift_scan=H+20−490，lift_release=lift_scan−20。"""
+        """清单 §0.3 + 叉唇让位：lift_scan=H+20−490，lift_release=lift_scan−20，lift_clear=lift_release−14。"""
         self.assertEqual(layer_height_mm("L1"), 300.0)
         self.assertEqual(layer_height_mm("L6"), 1800.0)
         self.assertEqual(lift_to_scan_mm("L1"), -170.0)
         self.assertEqual(lift_to_scan_mm("L6"), 1330.0)
         self.assertEqual(lift_to_release_mm("L1"), -190.0)
         self.assertEqual(lift_to_release_mm("L6"), 1310.0)
-        # 清单 A3 行程 −180..+1340 与 L1 落箱 −190 冲突，控制侧下限取 −200
-        self.assertLessEqual(lift_to_release_mm("L1"), A04_SPEC.lift_min_mm + 10.0)
+        # 叉唇让位位：落箱位再降 叉唇高 12 + 余量 2 = 14 mm（叉唇顶落到层板顶下 2 mm）
+        self.assertEqual(lift_to_fork_clear_mm("L1"), -204.0)
+        self.assertEqual(lift_to_fork_clear_mm("L6"), 1296.0)
+        # 下限放宽到 −210，覆盖 L1 落箱 −190 与让位 −204（余量 6 mm）
+        self.assertEqual(A04_SPEC.lift_min_mm, -210.0)
+        self.assertLessEqual(lift_to_fork_clear_mm("L1"), A04_SPEC.lift_min_mm + 10.0)
+        geom0 = handoff_geometry_audit(A04_SPEC)
+        self.assertEqual(geom0["lip_top_above_shelf_at_release_mm"], 12.0)
+        self.assertEqual(geom0["lip_top_above_shelf_at_clear_mm"], -2.0)
+        self.assertEqual(geom0["fork_clear_drop_mm"], 14.0)
+        self.assertTrue(geom0["lip_clear_ok"])
         # 举升与 B 执行器同一梯形口径：v=0.3305 m/s、a=0.50 m/s² -> 1330 mm = 4.685 s（执行器离散实测 4.75 s）
         self.assertAlmostEqual(lift_duration_s(1330.0), 1.330 / 0.3305 + 0.3305 / 0.50, places=3)
         self.assertAlmostEqual(lift_duration_s(100.0), 2.0 * (0.1 / 0.50) ** 0.5, places=3)
@@ -158,6 +167,7 @@ class A04TaskControllerTests(unittest.TestCase):
         self.assertTrue(audit["all_gates_pass"])
         self.assertEqual(audit["target_lift_scan_mm"], 1330.0)
         self.assertEqual(audit["target_lift_release_mm"], 1310.0)
+        self.assertEqual(audit["target_lift_clear_mm"], 1296.0)
         self.assertEqual(audit["fork_stroke_mm"], 670.0)
         self.assertEqual(audit["stage1_mm"], 390.0)
         self.assertEqual(audit["stage2_mm"], 280.0)
@@ -184,9 +194,14 @@ class A04TaskControllerTests(unittest.TestCase):
         self.assertEqual(ev["RETRACT"]["stage1_mm"], 390.0)
         self.assertEqual(ev["RETRACT"]["stage2_mm"], 280.0)
         self.assertEqual(ev["RETRACT"]["duration_s"], 3.0)
+        # 叉唇让位：LOWER 落箱位叉唇顶 H+12；RETRACT 先降 14 mm 到 H−504，叉唇顶 H−2 再收叉
+        self.assertEqual(ev["LOWER"]["lip_top_above_shelf_mm"], 12.0)
+        self.assertEqual(ev["RETRACT"]["lift_before_retract_mm"], 1310.0)
+        self.assertEqual(ev["RETRACT"]["retract_lift_mm"], 1296.0)
+        self.assertEqual(ev["RETRACT"]["lip_top_above_shelf_mm"], -2.0)
 
     def test_retrieve_seven_phase_reverse(self):
-        """清单 §0.4 取货逆过程：扫码位 H−470 校验 → 降 20 mm 入槽伸叉 → 升 20 mm 托起 → 载箱收叉 → 复位。"""
+        """取货逆过程：扫码位 H−470 校验 → 降 34 mm 到叉唇让位位 H−504 伸叉 → 升 34 mm（14 让位 + 20 托起）→ 载箱收叉 → 复位。"""
         ctrl = self._controller(mode="retrieve", lateral_error_mm=20.0)
         ev = {}
         for phase in A04_RETRIEVE_PHASES:
@@ -205,14 +220,16 @@ class A04TaskControllerTests(unittest.TestCase):
         self.assertTrue(ev["IDENTIFY"]["scan_position_checked"])
         self.assertTrue(audit["position_checked"])
         self.assertTrue(audit["scan_position_checked"])
-        # 伸叉前先降 20 mm 到入槽位 H−490，PICKUP 再升 20 mm 回 H−470 托起
+        # 伸叉前先降 34 mm 到叉唇让位位 H−504（叉唇顶 H−2），PICKUP 再升 34 mm 回 H−470 托起
         self.assertEqual(ev["FORK"]["lift_before_fork_mm"], 1330.0)
-        self.assertEqual(ev["FORK"]["fork_lift_mm"], 1310.0)
-        self.assertEqual(ev["FORK"]["approach_lower_mm"], 20.0)
-        self.assertEqual(ev["FORK"]["fork_lift_kind"], "slot_insert")
-        self.assertEqual(ev["PICKUP"]["lift_before_mm"], 1310.0)
+        self.assertEqual(ev["FORK"]["fork_lift_mm"], 1296.0)
+        self.assertEqual(ev["FORK"]["approach_lower_mm"], 34.0)
+        self.assertEqual(ev["FORK"]["fork_lift_kind"], "slot_clear_insert")
+        self.assertEqual(ev["FORK"]["lip_top_above_shelf_mm"], -2.0)
+        self.assertEqual(ev["PICKUP"]["lift_before_mm"], 1296.0)
         self.assertEqual(ev["PICKUP"]["lift_mm"], 1330.0)
-        self.assertEqual(ev["PICKUP"]["actual_rise_mm"], 20.0)
+        self.assertEqual(ev["PICKUP"]["actual_rise_mm"], 34.0)
+        self.assertEqual(ev["PICKUP"]["tote_pickup_lift_mm"], 20.0)
         self.assertEqual(ev["FORK"]["stroke_mm"], 670.0)
         self.assertEqual(ev["FORK"]["stage1_mm"], 390.0)
         self.assertEqual(ev["FORK"]["stage2_mm"], 280.0)
@@ -395,10 +412,12 @@ class A04MissionTests(unittest.TestCase):
         ev = {t["phase"]: t["detail"] for t in exec_audit["timeline"]}
         self.assertEqual(ev["RAISE"]["target_lift_mm"], 1330.0)
         self.assertEqual(ev["IDENTIFY"]["current_lift_mm"], 1330.0)
-        self.assertEqual(ev["FORK"]["fork_lift_mm"], 1310.0)
+        self.assertEqual(ev["FORK"]["fork_lift_mm"], 1296.0)
+        self.assertEqual(ev["FORK"]["approach_lower_mm"], 34.0)
         self.assertEqual(ev["FORK"]["stage1_mm"], 390.0)
         self.assertEqual(ev["FORK"]["stage2_mm"], 280.0)
         self.assertEqual(ev["PICKUP"]["lift_mm"], 1330.0)
+        self.assertEqual(ev["PICKUP"]["actual_rise_mm"], 34.0)
 
     def test_wrong_qr_triggers_safe_stop(self):
         from modules.simulation import run_mission

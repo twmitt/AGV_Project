@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 
 from modules.controller_a04 import (
-    A04_SPEC as C, lift_to_release_mm, lift_to_scan_mm,
+    A04_SPEC as C, lift_to_fork_clear_mm, lift_to_release_mm, lift_to_scan_mm,
 )
 from modules.d_a04_docking import A04_SPEC as D
 
@@ -58,6 +58,16 @@ class A04ParamConsistencyTests(unittest.TestCase):
         for layer in s.layers:
             self.assertEqual(a["lift"]["raise_targets_mm"][layer], lift_to_scan_mm(layer))
             self.assertEqual(a["lift"]["lower_targets_mm"][layer], lift_to_release_mm(layer))
+            self.assertEqual(a["lift"]["clear_targets_mm"][layer], lift_to_fork_clear_mm(layer))
+        # 叉唇竖向几何：叉唇顶 502 − 叉齿顶 490 = 唇高 12；让位再降 唇高 + 余量 = 14
+        self.assertEqual(a["fork"]["tine_y_mm"], [s.tote_bottom_initial_mm - s.fork_tine_thickness_mm,
+                                                   s.tote_bottom_initial_mm])
+        self.assertEqual(a["fork"]["lip_y_mm"], [s.tote_bottom_initial_mm, 502.0])
+        self.assertEqual(a["fork"]["lip_y_mm"][1] - a["fork"]["tine_y_mm"][1], s.fork_lip_height_mm)
+        self.assertEqual(a["lift"]["fork_clear_drop_mm"],
+                         s.fork_lip_height_mm + s.fork_lip_clear_margin_mm)
+        self.assertEqual(a["shelf_interface_checks"]["lip_top_above_shelf_at_release_mm"], 12.0)
+        self.assertEqual(a["shelf_interface_checks"]["lip_top_above_shelf_at_clear_mm"], -2.0)
         # 面距容差、收拢包络、膨胀半径
         self.assertEqual(a["docking_tolerance_mm"], s.docking_distance_tol_mm)
         self.assertEqual(a["maps_and_radius"]["envelope_with_ground_camera_mm"],
@@ -90,6 +100,8 @@ class A04ParamConsistencyTests(unittest.TestCase):
         self.assertEqual(d["drop_clearance_mm"], s.drop_clearance_mm)
         self.assertEqual(d["tine_width_mm"], s.fork_tooth_width_mm)
         self.assertEqual(d["slot_width_mm"], s.slot_width_mm)
+        self.assertEqual(d["fork_lip_height_mm"], s.fork_lip_height_mm)
+        self.assertEqual(d["fork_lip_clear_margin_mm"], s.fork_lip_clear_margin_mm)
 
 
 if __name__ == "__main__":

@@ -249,9 +249,10 @@ class A04MissionWiringTests(unittest.TestCase):
         ev = {t["phase"]: t["detail"] for t in ae["timeline"]}
         self.assertEqual(ev["RAISE"]["target_lift_mm"], ae["target_lift_scan_mm"])
         self.assertEqual(ev["FORK"]["lift_before_fork_mm"], ae["target_lift_scan_mm"])
-        self.assertEqual(ev["FORK"]["fork_lift_mm"], ae["target_lift_release_mm"])
-        self.assertEqual(ev["FORK"]["approach_lower_mm"], 20.0)
-        self.assertEqual(ev["PICKUP"]["actual_rise_mm"], 20.0)
+        self.assertEqual(ev["FORK"]["fork_lift_mm"], ae["target_lift_clear_mm"])
+        self.assertEqual(ev["FORK"]["approach_lower_mm"], 34.0)
+        self.assertEqual(ev["PICKUP"]["actual_rise_mm"], 34.0)
+        self.assertEqual(ev["FORK"]["lip_top_above_shelf_mm"], -2.0)
 
 
 if __name__ == "__main__":

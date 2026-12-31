@@ -286,11 +286,12 @@
     }
   },
   "lift": {
-    "min_mm": -200.0,
+    "min_mm": -210.0,
     "max_mm": 1340.0,
     "default_height_at_zero_mm": 490.0,
     "raise_formula_mm": "H + 20 - 490",
     "lower_formula_mm": "H - 490",
+    "clear_formula_mm": "H - 490 - 14 = H - 504（落箱位再降：叉唇高12 + 余量2）",
     "raise_targets_mm": {
       "L1": -170.0,
       "L2": 130.0,
@@ -307,7 +308,18 @@
       "L5": 1010.0,
       "L6": 1310.0
     },
-    "important_correction": "L1落箱到-190；A04清单与Rev.2统一机械下限-200，给10 mm余量。旧-180已作废。"
+    "clear_targets_mm": {
+      "L1": -204.0,
+      "L2": 96.0,
+      "L3": 396.0,
+      "L4": 696.0,
+      "L5": 996.0,
+      "L6": 1296.0
+    },
+    "fork_clear_drop_mm": 14.0,
+    "fork_lip_height_mm": 12.0,
+    "fork_lip_clear_margin_mm": 2.0,
+    "important_correction": "L1落箱-190、让位-204；下限统一-210，给6 mm余量。旧-180、首版-200均作废。"
   },
   "fork": {
     "total_stroke_mm": 670.0,
@@ -325,9 +337,18 @@
       94.0
     ],
     "tine_width_mm": 28.0,
+    "tine_y_mm": [
+      478.0,
+      490.0
+    ],
+    "tine_height_mm": 12.0,
     "lid_local_x_mm": [
       208.0,
       220.0
+    ],
+    "lip_y_mm": [
+      490.0,
+      502.0
     ],
     "tote_local_x_mm": [
       -68.0,
@@ -367,7 +388,16 @@
     "slot_center_abs_z_mm": 80.0,
     "tine_width_mm": 28.0,
     "tine_side_clearance_mm": 3.0,
-    "tote_support_width_mm": 126.0
+    "tote_support_width_mm": 126.0,
+    "tine_thickness_mm": 12.0,
+    "fork_lip_top_initial_mm": 502.0,
+    "fork_lip_height_above_tine_mm": 12.0,
+    "fork_lip_clear_margin_mm": 2.0,
+    "fork_clear_drop_mm": 14.0,
+    "lip_top_above_shelf_at_release_mm": 12.0,
+    "lip_top_above_shelf_at_clear_mm": -2.0,
+    "lip_clear_ok": true,
+    "lip_clear_note": "落箱位叉唇顶=H+12，会钩住层板上的料箱；放箱收回/取货伸入前须到让位位 lift_clear=H-504（再降14），叉唇顶=H-2"
   },
   "layers": [
     {
@@ -375,9 +405,12 @@
       "shelf_surface_y_mm": 300.0,
       "raise_lift_mm": -170.0,
       "lower_lift_mm": -190.0,
+      "clear_lift_mm": -204.0,
       "reset_lift_mm": 0.0,
       "tote_bottom_raised_y_mm": 320.0,
       "tote_bottom_landed_y_mm": 300.0,
+      "lip_top_y_at_release_mm": 312.0,
+      "lip_top_y_at_clear_mm": 298.0,
       "fork_total_stroke_mm": 670.0,
       "lower_camera_y_at_scan_mm": 316.0,
       "top_camera_y_at_scan_mm": 606.0,
@@ -392,9 +425,12 @@
       "shelf_surface_y_mm": 600.0,
       "raise_lift_mm": 130.0,
       "lower_lift_mm": 110.0,
+      "clear_lift_mm": 96.0,
       "reset_lift_mm": 0.0,
       "tote_bottom_raised_y_mm": 620.0,
       "tote_bottom_landed_y_mm": 600.0,
+      "lip_top_y_at_release_mm": 612.0,
+      "lip_top_y_at_clear_mm": 598.0,
       "fork_total_stroke_mm": 670.0,
       "lower_camera_y_at_scan_mm": 616.0,
       "top_camera_y_at_scan_mm": 906.0,
@@ -409,9 +445,12 @@
       "shelf_surface_y_mm": 900.0,
       "raise_lift_mm": 430.0,
       "lower_lift_mm": 410.0,
+      "clear_lift_mm": 396.0,
       "reset_lift_mm": 0.0,
       "tote_bottom_raised_y_mm": 920.0,
       "tote_bottom_landed_y_mm": 900.0,
+      "lip_top_y_at_release_mm": 912.0,
+      "lip_top_y_at_clear_mm": 898.0,
       "fork_total_stroke_mm": 670.0,
       "lower_camera_y_at_scan_mm": 916.0,
       "top_camera_y_at_scan_mm": 1206.0,
@@ -426,9 +465,12 @@
       "shelf_surface_y_mm": 1200.0,
       "raise_lift_mm": 730.0,
       "lower_lift_mm": 710.0,
+      "clear_lift_mm": 696.0,
       "reset_lift_mm": 0.0,
       "tote_bottom_raised_y_mm": 1220.0,
       "tote_bottom_landed_y_mm": 1200.0,
+      "lip_top_y_at_release_mm": 1212.0,
+      "lip_top_y_at_clear_mm": 1198.0,
       "fork_total_stroke_mm": 670.0,
       "lower_camera_y_at_scan_mm": 1216.0,
       "top_camera_y_at_scan_mm": 1506.0,
@@ -443,9 +485,12 @@
       "shelf_surface_y_mm": 1500.0,
       "raise_lift_mm": 1030.0,
       "lower_lift_mm": 1010.0,
+      "clear_lift_mm": 996.0,
       "reset_lift_mm": 0.0,
       "tote_bottom_raised_y_mm": 1520.0,
       "tote_bottom_landed_y_mm": 1500.0,
+      "lip_top_y_at_release_mm": 1512.0,
+      "lip_top_y_at_clear_mm": 1498.0,
       "fork_total_stroke_mm": 670.0,
       "lower_camera_y_at_scan_mm": 1516.0,
       "top_camera_y_at_scan_mm": 1806.0,
@@ -460,9 +505,12 @@
       "shelf_surface_y_mm": 1800.0,
       "raise_lift_mm": 1330.0,
       "lower_lift_mm": 1310.0,
+      "clear_lift_mm": 1296.0,
       "reset_lift_mm": 0.0,
       "tote_bottom_raised_y_mm": 1820.0,
       "tote_bottom_landed_y_mm": 1800.0,
+      "lip_top_y_at_release_mm": 1812.0,
+      "lip_top_y_at_clear_mm": 1798.0,
       "fork_total_stroke_mm": 670.0,
       "lower_camera_y_at_scan_mm": 1816.0,
       "top_camera_y_at_scan_mm": 2106.0,
@@ -673,7 +721,7 @@
         "phase": "LOWER",
         "start_s": 7.0,
         "end_s": 7.6,
-        "note": "托台下降 20 mm，料箱落到层板"
+        "note": "托台下降 34 mm：20 mm 料箱落到层板，再 14 mm 至叉唇让位位（叉唇顶低于层板顶 2 mm）"
       },
       {
         "phase": "RETRACT",
@@ -704,11 +752,11 @@
         ],
         [
           7.6,
-          410.0
+          396.0
         ],
         [
           10.6,
-          410.0
+          396.0
         ],
         [
           14.0,

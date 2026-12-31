@@ -530,9 +530,9 @@ class A04ActuatorTests(unittest.TestCase):
 
     def test_spec_and_fallback(self):
         sp = a04_actuator_spec()
-        self.assertEqual(sp["lift"]["travel_mm"], [-200.0, 1340.0])
-        # A Rev.2：lift doc 行程明确 −200..1340（清单 −180 旧值作废）
-        self.assertEqual(sp["lift"]["doc_travel_mm"], [-200.0, 1340.0])
+        self.assertEqual(sp["lift"]["travel_mm"], [-210.0, 1340.0])
+        # Rev.2 放宽：−210..1340，覆盖 L1 落箱 −190 与叉唇让位位 −204（−180 旧值作废）
+        self.assertEqual(sp["lift"]["doc_travel_mm"], [-210.0, 1340.0])
         # A Rev.2：Fork_X 670 = 两级 390+280；限速按 Rev.2 Motion 3 s/670 重标
         self.assertEqual(sp["fork"]["travel_mm"], [0.0, 670.0])
         self.assertEqual(sp["fork"]["doc_travel_mm"], [0.0, 670.0])
@@ -543,15 +543,16 @@ class A04ActuatorTests(unittest.TestCase):
         self.assertEqual(sp["lift"]["max_speed_mps"], 0.3305)
         note = sp["lift"]["travel_note"]
         self.assertIn("L1 落箱位", note)
-        self.assertIn("−200", note)
+        self.assertIn("−210", note)
+        self.assertIn("−204", note)
         self.assertIn("−180", note)
         self.assertIn("Rev.2", note)
         # 全伸梯形用时 3.0 s 与 Rev.2 Motion FORK 段一致
         d, v, a = 0.670, sp["fork"]["max_speed_mps"], sp["fork"]["max_accel_mps2"]
         self.assertAlmostEqual(d / v + v / a, 3.0, delta=1e-6)
         fb = load_a04_actuator_spec(ROOT / "no_such_spec.json")
-        self.assertEqual(fb["lift"]["travel_mm"], [-200.0, 1340.0])
-        self.assertEqual(fb["lift"]["doc_travel_mm"], [-200.0, 1340.0])
+        self.assertEqual(fb["lift"]["travel_mm"], [-210.0, 1340.0])
+        self.assertEqual(fb["lift"]["doc_travel_mm"], [-210.0, 1340.0])
         self.assertEqual(fb["fork"]["travel_mm"], [0.0, 670.0])
         self.assertEqual(fb["fork"]["limit_switch_extended_mm"], 670.0)
         self.assertEqual(fb["fork"]["stages_mm"], [390.0, 280.0])
@@ -566,7 +567,7 @@ class A04ActuatorTests(unittest.TestCase):
         self.assertFalse(st["anti_fall_brake"])
         self.assertFalse(st["estop"])
         self.assertTrue(st["in_travel"])
-        self.assertEqual(st["lift_travel_mm"], [-200.0, 1340.0])
+        self.assertEqual(st["lift_travel_mm"], [-210.0, 1340.0])
         self.assertEqual(st["fork_travel_mm"], [0.0, 670.0])
         self.assertEqual(st["fork_stroke_mm"], 670.0)
         self.assertTrue(st["limit_switches"]["fork_retracted"])
@@ -581,12 +582,12 @@ class A04ActuatorTests(unittest.TestCase):
         act = A04Actuator()
         res = None
         for _ in range(600):
-            res = act.command_lift(-300.0, 0.05)   # 超下限，应钳位到 −200
+            res = act.command_lift(-300.0, 0.05)   # 超下限，应钳位到 −210
             if res["limit_hit"]:
                 break
         self.assertEqual(res["limit_hit"], "lower")
         self.assertTrue(res["clamped"])
-        self.assertEqual(res["lift_mm"], -200.0)
+        self.assertEqual(res["lift_mm"], -210.0)
         self.assertTrue(res["limit_switches"]["lift_lower"])
         self.assertIn("limit_lift_lower", act.status()["faults"])
 
@@ -602,7 +603,7 @@ class A04ActuatorTests(unittest.TestCase):
         self.assertIn("limit_lift_upper", act2.status()["faults"])
 
     def test_l1_release_position_reachable(self):
-        # L1 落箱位 −190 mm 在 −200 行程内（B5 原文 −180 会拒绝，已在规格中标注）
+        # L1 落箱位 −190 mm 与叉唇让位位 −204 mm 都在 −210 行程内（B5 原文 −180 会拒绝）
         act = A04Actuator()
         for _ in range(200):
             res = act.command_lift(-190.0, 0.05)
@@ -612,6 +613,15 @@ class A04ActuatorTests(unittest.TestCase):
         self.assertFalse(res["clamped"])
         self.assertFalse(act.limit_switches()["lift_lower"])
         self.assertEqual(act.status()["faults"], [])
+        act2 = A04Actuator()
+        for _ in range(300):
+            res2 = act2.command_lift(-204.0, 0.05)
+            if abs(act2.lift_mm + 204.0) < 1e-9:
+                break
+        self.assertAlmostEqual(act2.lift_mm, -204.0)
+        self.assertFalse(res2["clamped"])
+        self.assertFalse(act2.limit_switches()["lift_lower"])
+        self.assertEqual(act2.status()["faults"], [])
 
     def test_fork_limits(self):
         act = A04Actuator()

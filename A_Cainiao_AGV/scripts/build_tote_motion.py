@@ -5,8 +5,8 @@
   RAISE  0.0–3.2 s  托台到料箱底 H+20；料箱Y随动
   IDENT  3.2–4.0 s  保持（QR内容校验由C/D状态机负责，本Motion不含识别）
   FORK   4.0–7.0 s  一级+390、二级相对+280，合计Fork_X=670；料箱X随动
-  LOWER  7.0–7.6 s  托台与料箱下降20 mm落箱
-  RETRACT 7.6–10.6 s 空叉收回；料箱X/Y不再随动，留在层板
+  LOWER  7.0–7.6 s  托台下降34 mm：20 mm 落箱（料箱随动到+20留在层板）+ 14 mm 到叉唇让位位（叉唇顶低于层板顶2 mm）
+  RETRACT 7.6–10.6 s 空叉收回（托台保持让位位）；料箱X/Y不再随动，留在层板
   RESET 10.6–14.0 s 托台回行驶位
 
 注意：
@@ -197,7 +197,7 @@ def main():
     dir_lift = b.pick_plane_face(sw, lift_parent, "MastFrame.SLDPRT", 1, +1, t.MAST_TOP_Y)
     load_lift = b.pick_plane_face(sw, lift_child, "LiftCarriage.SLDPRT", 1, +1, t.CARRIAGE_DECK_TOP_Y)
     motors.append(add_spline_linear_motor(
-        study, "Lift_Y_托台_升%s_降20_复位" % layer,
+        study, "Lift_Y_托台_升%s_降34让位_复位" % layer,
         dir_lift, load_lift, lift_parent, make_profile_csv("lift_y", layer, "lift_y"),
         {"joint": "Lift_Y", "parent": "MastFrame", "child": "LiftCarriage",
          "raise_mm": up, "lower_mm": low, "reset_mm": 0.0}))
@@ -375,7 +375,7 @@ def main():
             "qr_and_camera_calibration": "安装坐标是A侧几何接口；FOV/景深/俯仰/识别率由B标定。",
         },
         "notes": [
-            "本Motion是顺序运动学：升→保持/校验窗口→伸叉→降20→空叉退→托台复位，14 s / 141帧。",
+            "本Motion是顺序运动学：升→保持/校验窗口→伸叉→降34（20落箱+14让位）→空叉退→托台复位，14 s / 141帧。",
             "料箱已拆成独立Tote，Parcel锁定在Tote内；料箱不锁定在货叉。料箱随动由独立X/Y曲线重放，"
             "用于验证脱叉后的几何状态，不是接触/重力落箱求解。",
             "没有QR识别算法、力控、摩擦、碰撞求解、防坠制动或结构强度；没有第二次独立复算。",

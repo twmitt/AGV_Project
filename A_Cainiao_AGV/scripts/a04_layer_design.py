@@ -24,7 +24,7 @@ BASE_WIDTH_MM = 418.0
 MAST_HEIGHT_MM = 2136.0
 MAST_GUIDE_TOP_Y_MM = 2120.0
 CARRIAGE_DECK_TOP_Y_MM = 462.0
-LIFT_MIN_MM = -200.0
+LIFT_MIN_MM = -210.0
 LIFT_MAX_MM = 1340.0
 RADIUS_M = 0.40
 RADIUS_CELLS = 2
@@ -52,8 +52,17 @@ def raise_lift_mm(layer_height_mm: float) -> float:
 
 
 def lower_lift_mm(layer_height_mm: float) -> float:
-    """落箱后托台高度：料箱底 = H。"""
+    """落箱位托台高度：料箱底 = H（叉齿顶 = H，叉唇顶 = H+12 仍高出层板顶）。"""
     return float(layer_height_mm) - TOTE_BOTTOM_INITIAL_Y_MM
+
+
+def clear_lift_mm(layer_height_mm: float) -> float:
+    """叉唇让位位托台高度：落箱位再降 14 mm（叉唇高 12 + 余量 2），叉唇顶 = H − 2。
+
+    放箱空叉收回前、取货空叉伸入前必须先到此位，否则叉唇（顶 502）高出层板顶 12 mm，
+    会钩住层板上的料箱。料箱底仍在 H（料箱留在层板不动）。
+    """
+    return lower_lift_mm(layer_height_mm) - FORK_CLEAR_DROP_MM
 
 
 def reset_lift_mm() -> float:
@@ -133,6 +142,10 @@ FORK_LIP_LOCAL_X_MIN_MM = 208.0
 FORK_LIP_LOCAL_X_MAX_MM = 220.0
 FORK_LIP_Y_MIN_MM = 490.0
 FORK_LIP_Y_MAX_MM = 502.0
+# 叉唇高出叉齿顶（490）12 mm；水平动叉时叉唇顶须低于层板顶，故落箱位之后再降 唇高+余量
+FORK_LIP_HEIGHT_MM = FORK_LIP_Y_MAX_MM - TOTE_BOTTOM_INITIAL_Y_MM   # 12
+FORK_LIP_CLEAR_MARGIN_MM = 2.0
+FORK_CLEAR_DROP_MM = FORK_LIP_HEIGHT_MM + FORK_LIP_CLEAR_MARGIN_MM    # 14
 
 DOCK_ERROR_MM = 80.0
 
@@ -153,7 +166,7 @@ PHASES: Tuple[Tuple[str, float, float, str], ...] = (
     ("RAISE", 0.0, 3.2, "升到目标层扫码位（料箱底 H+20）"),
     ("IDENTIFY", 3.2, 4.0, "保持；目标码校验通过才允许伸叉"),
     ("FORK", 4.0, 7.0, "两级同步前伸，总行程 670 mm"),
-    ("LOWER", 7.0, 7.6, "托台下降 20 mm，料箱落到层板"),
+    ("LOWER", 7.0, 7.6, "托台下降 34 mm：20 mm 料箱落到层板，再 14 mm 至叉唇让位位（叉唇顶低于层板顶 2 mm）"),
     ("RETRACT", 7.6, 10.6, "空叉两级同步收回，料箱留在层板"),
     ("RESET", 10.6, 14.0, "托台降到行驶位"),
 )
@@ -192,9 +205,10 @@ def motion_keys(layer_name: str = LIFT_DEFAULT_LAYER) -> Dict[str, List[Tuple[fl
     h = LAYER_HEIGHTS_MM[LAYER_NAMES.index(layer_name)]
     up = raise_lift_mm(h)
     low = lower_lift_mm(h)
+    clr = clear_lift_mm(h)
     t_raise, t_ident_end, t_ext, t_low, t_ret, t_reset = 3.2, 4.0, 7.0, 7.6, 10.6, 14.0
     return {
-        "lift_y": [(0.0, 0.0), (t_raise, up), (t_ext, up), (t_low, low), (t_ret, low), (DURATION_S, 0.0)],
+        "lift_y": [(0.0, 0.0), (t_raise, up), (t_ext, up), (t_low, clr), (t_ret, clr), (DURATION_S, 0.0)],
         "stage1_x": [(0.0, 0.0), (t_ident_end, 0.0), (t_ext, FORK_STAGE1_STROKE_MM),
                      (t_low, FORK_STAGE1_STROKE_MM), (t_ret, 0.0), (DURATION_S, 0.0)],
         "stage2_x": [(0.0, 0.0), (t_ident_end, 0.0), (t_ext, FORK_STAGE2_STROKE_MM),
@@ -279,6 +293,15 @@ def tolerance_checks() -> Dict[str, float]:
         "tine_width_mm": TINE_WIDTH_MM,
         "tine_side_clearance_mm": (SLOT_WIDTH_MM - TINE_WIDTH_MM) / 2.0,
         "tote_support_width_mm": slot_solid_support_under_tote_mm(),
+        "tine_thickness_mm": TINE_HEIGHT_MM,
+        "fork_lip_top_initial_mm": FORK_LIP_Y_MAX_MM,
+        "fork_lip_height_above_tine_mm": FORK_LIP_HEIGHT_MM,
+        "fork_lip_clear_margin_mm": FORK_LIP_CLEAR_MARGIN_MM,
+        "fork_clear_drop_mm": FORK_CLEAR_DROP_MM,
+        "lip_top_above_shelf_at_release_mm": FORK_LIP_HEIGHT_MM,
+        "lip_top_above_shelf_at_clear_mm": -FORK_LIP_CLEAR_MARGIN_MM,
+        "lip_clear_ok": bool(FORK_LIP_HEIGHT_MM > 0.0 and FORK_LIP_CLEAR_MARGIN_MM > 0.0),
+        "lip_clear_note": "落箱位叉唇顶=H+12，会钩住层板上的料箱；放箱收回/取货伸入前须到让位位 lift_clear=H-504（再降14），叉唇顶=H-2",
     }
 
 
@@ -349,6 +372,7 @@ def layer_table() -> List[Dict[str, float]]:
     for name, h in zip(LAYER_NAMES, LAYER_HEIGHTS_MM):
         up = raise_lift_mm(h)
         low = lower_lift_mm(h)
+        clr = clear_lift_mm(h)
         lower_cam_raise = LOWER_CAMERA_MARKER_INITIAL_MM[1] + up
         top_cam_raise = TOP_CAMERA_MARKER_INITIAL_MM[1] + up
         rows.append({
@@ -356,9 +380,12 @@ def layer_table() -> List[Dict[str, float]]:
             "shelf_surface_y_mm": h,
             "raise_lift_mm": up,
             "lower_lift_mm": low,
+            "clear_lift_mm": clr,
             "reset_lift_mm": reset_lift_mm(),
             "tote_bottom_raised_y_mm": TOTE_BOTTOM_INITIAL_Y_MM + up,
             "tote_bottom_landed_y_mm": TOTE_BOTTOM_INITIAL_Y_MM + low,
+            "lip_top_y_at_release_mm": FORK_LIP_Y_MAX_MM + low,
+            "lip_top_y_at_clear_mm": FORK_LIP_Y_MAX_MM + clr,
             "fork_total_stroke_mm": FORK_TOTAL_STROKE_MM,
             "lower_camera_y_at_scan_mm": lower_cam_raise,
             "top_camera_y_at_scan_mm": top_cam_raise,
@@ -458,9 +485,14 @@ def as_handoff() -> Dict[str, object]:
         "lift": {
             "min_mm": LIFT_MIN_MM, "max_mm": LIFT_MAX_MM, "default_height_at_zero_mm": TOTE_BOTTOM_INITIAL_Y_MM,
             "raise_formula_mm": "H + 20 - 490", "lower_formula_mm": "H - 490",
+            "clear_formula_mm": "H - 490 - 14 = H - 504（落箱位再降：叉唇高12 + 余量2）",
             "raise_targets_mm": {n: raise_lift_mm(h) for n, h in zip(LAYER_NAMES, LAYER_HEIGHTS_MM)},
             "lower_targets_mm": {n: lower_lift_mm(h) for n, h in zip(LAYER_NAMES, LAYER_HEIGHTS_MM)},
-            "important_correction": "L1落箱到-190；A04清单与Rev.2统一机械下限-200，给10 mm余量。旧-180已作废。",
+            "clear_targets_mm": {n: clear_lift_mm(h) for n, h in zip(LAYER_NAMES, LAYER_HEIGHTS_MM)},
+            "fork_clear_drop_mm": FORK_CLEAR_DROP_MM,
+            "fork_lip_height_mm": FORK_LIP_HEIGHT_MM,
+            "fork_lip_clear_margin_mm": FORK_LIP_CLEAR_MARGIN_MM,
+            "important_correction": "L1落箱-190、让位-204；下限统一-210，给6 mm余量。旧-180、首版-200均作废。",
         },
         "fork": {
             "total_stroke_mm": FORK_TOTAL_STROKE_MM,
@@ -468,7 +500,10 @@ def as_handoff() -> Dict[str, object]:
             "tip_local_x_mm": FORK_TIP_LOCAL_X_MM,
             "crossbar_local_x_mm": [FORK_CROSSBAR_BACK_X_MM, FORK_CROSSBAR_FRONT_X_MM],
             "tine_z_mm": [TINE_Z_MIN_MM, TINE_Z_MAX_MM], "tine_width_mm": TINE_WIDTH_MM,
+            "tine_y_mm": [TOTE_BOTTOM_INITIAL_Y_MM - TINE_HEIGHT_MM, TOTE_BOTTOM_INITIAL_Y_MM],
+            "tine_height_mm": TINE_HEIGHT_MM,
             "lid_local_x_mm": [FORK_LIP_LOCAL_X_MIN_MM, FORK_LIP_LOCAL_X_MAX_MM],
+            "lip_y_mm": [FORK_LIP_Y_MIN_MM, FORK_LIP_Y_MAX_MM],
             "tote_local_x_mm": [TOTE_X_MIN_MM, TOTE_X_MAX_MM],
             "tote_full_extension_x_mm": [TOTE_FULL_EXT_X_MIN_MM, TOTE_FULL_EXT_X_MAX_MM],
             "tote_support": "两只货叉叉齿顶面 y=490 支承料箱底；叉唇内侧面 x=208 与料箱前面接触；无锁止",

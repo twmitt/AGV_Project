@@ -51,7 +51,7 @@
     "dock_face_tol_m": 0.08,
     "heading_tol_deg": 3.0,
     "lift_range_mm": [
-      -200.0,
+      -210.0,
       1340.0
     ],
     "rack_model": "6 组货架 2 排×3 组（A1/A2/A3/B1/B2/B3）；rack = shelf_id 去掉 RACK_ 前缀；layer_code = RACK-<rack>-L<层>（category=shelf，B4 伸叉前层口码，不作投递目标）"

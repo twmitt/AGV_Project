@@ -4,8 +4,10 @@
 （0.30~1.80 m）；仓储参数来自 ``A_Cainiao_AGV/parameters.json``。
 
 A04 机构核算口径（Rev.2，见 A_Cainiao_AGV/docs/AGV-A04L_货架分层存取改造说明.md）：
-- 料箱底初始 y=490 mm，落箱余量 δ=20 mm，故 ``lift = 层高 + 20 − 490``；
-- ``Lift_Y`` 行程 −200..+1340 mm，``Fork_X`` 行程 0..670 mm（两级 390+280）；
+- 料箱底初始 y=490 mm，落箱余量 δ=20 mm，故 ``lift_scan = 层高 + 20 − 490``、``lift_release = 层高 − 490``；
+- 叉唇高出叉齿顶 12 mm：落箱位叉唇顶 = 层高 + 12（会钩住层板上的料箱），水平动叉须再到
+  「叉唇让位位」``lift_clear = 层高 − 504``（再降 14 mm，叉唇顶低于层板顶 2 mm）；
+- ``Lift_Y`` 行程 −210..+1340 mm（覆盖 L1 让位位 −204），``Fork_X`` 行程 0..670 mm（两级 390+280）；
 - 层板深 500 mm（前缘 x=500 名义停靠），叉槽贯通 500 mm（中心 z=±80、宽 34）；
 - 料箱局部 x −68..208、叉齿局部 x −310..220（全伸叉尖 x=890）；
 - 货架按 3 格 = 600 mm 占位：每排向背面外扩 1 格（A 排向北、B 排向南），
@@ -32,7 +34,9 @@ A_PARAMS_FILE = ROOT / "A_Cainiao_AGV" / "parameters.json"
 A04_SPEC = {
     "tote_bottom_y0_mm": 490.0,
     "drop_clearance_mm": 20.0,
-    "lift_min_mm": -200.0,            # 与 C 侧 A04Structure 一致：L1 落箱位 -190 需下限 -200
+    "fork_lip_height_mm": 12.0,        # 叉唇高出叉齿顶 12 mm（490..502）
+    "fork_lip_clear_margin_mm": 2.0,   # 让位位再降 唇高+余量 = 14 mm
+    "lift_min_mm": -210.0,            # 与 C 侧 A04Structure 一致：L1 落箱位 -190、叉唇让位位 -204 需下限 -210
     "lift_max_mm": 1340.0,
     "fork_max_mm": 670.0,             # Rev.2：两级伸缩 390+280（旧 600 单级作废）
     "fork_stage1_mm": 390.0,

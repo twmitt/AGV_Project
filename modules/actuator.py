@@ -3,7 +3,7 @@
 - 轮式底盘接口 ``limit_velocity`` / ``velocity_to_wheels`` / ``wheels_to_velocity``
   保持 D2/D4 冻结口径不变；
 - AGV-A04 执行器按《A04 货架分层存取_分工改动清单》B5 落地：
-  ``Lift_Y`` 双向行程 −200..+1340 mm、``Fork_X`` 0..670 mm（两级 390+280 同步伸缩，
+  ``Lift_Y`` 双向行程 −210..+1340 mm、``Fork_X`` 0..670 mm（两级 390+280 同步伸缩，
   A Rev.2）的速度/加速度限幅、上下限位与伸缩限位、防坠制动与急停状态输出；
   参数统一读取 ``data/b_sensor_spec.json:a04.actuator``。
 
@@ -22,11 +22,11 @@ _SPEC_PATH = Path(__file__).resolve().parent.parent / "data" / "b_sensor_spec.js
 # 文件缺失时的内置基准（与 data/b_sensor_spec.json:a04.actuator 一致）
 _FALLBACK_A04_ACTUATOR = {
     "lift": {
-        "doc_travel_mm": [-200.0, 1340.0],
-        "travel_mm": [-200.0, 1340.0],
+        "doc_travel_mm": [-210.0, 1340.0],
+        "travel_mm": [-210.0, 1340.0],
         "max_speed_mps": 0.3305,
         "max_accel_mps2": 0.5,
-        "limit_switch_lower_mm": -200.0,
+        "limit_switch_lower_mm": -210.0,
         "limit_switch_upper_mm": 1340.0,
         "switch_tolerance_mm": 2.0,
     },
@@ -144,7 +144,7 @@ def _move_axis(position_mm, velocity_mps, target_mm, dt_s, low_mm, high_mm,
 class A04Actuator:
     """AGV-A04 两直线执行器模型（B5 交付 C/D 的限幅与限位状态接口）。
 
-    - ``Lift_Y``：双向行程 −200..+1340 mm（A Rev.2 明确 −200），
+    - ``Lift_Y``：双向行程 −210..+1340 mm（Rev.2 放宽，覆盖 L1 落箱 −190 与叉唇让位位 −204），
       速度上限 0.3305 m/s、加速度上限 0.50 m/s²；
     - ``Fork_X``：总行程 0..670 mm（A Rev.2 两级同步 390+280），速度上限 0.335 m/s、
       加速度上限 0.335 m/s²（0→670 梯形 3.0 s，对齐 Rev.2 Motion FORK 段）；

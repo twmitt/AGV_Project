@@ -71,7 +71,7 @@ def floor_side(dr, xmap, ymap, floor_px, world_x0, world_x1, y_px):
 
 
 def overview():
-    W, H = 2400, 1460
+    W, H = 2400, 1372
     im = Image.new("RGBA", (W, H), LANE); dr = ImageDraw.Draw(im)
     sheet_header(dr, "A 组｜结构与机构｜2026-12-31｜Rev.2",
                  "AGV-A04-L 高料箱分层存取车方案",
@@ -79,7 +79,7 @@ def overview():
     f.rounded_card(im, (55, 205, 1450, 1190), radius=26)
     f.rounded_card(im, (1485, 205, 2345, 1190), radius=26, fill="#0F2A44")
     dr = ImageDraw.Draw(im)
-    T(dr, (90, 222), "侧视几何（按参数比例，落箱后 / 空叉未收回）", 26, True, BLUE)
+    T(dr, (90, 222), "侧视几何（按参数比例，落箱后已让位 / 空叉未收回）", 26, True, BLUE)
     # ---- 统一比例尺：X、Y 同比例（mm -> px），不再是拉伸示意 ----
     S = 0.385
     pm = lambda x: 112 + S * (x + 440)
@@ -108,19 +108,28 @@ def overview():
     rrect(-320, 115, 320, 260, r=10, fill="#1E4F9C", outline=BLUE_D, width=3)
     rect(-200, 245, -100, 2136, fill=SILVER, outline="#647586")
     rrect(-245, 2090, -65, 2136, r=5, fill="#1E4F9C", outline=BLUE_D)
-    # 地面下视相机（车前固定）
+    T(dr, (150, 268), "车体·门架", 11, True, MUTED)
+    # 地面下视相机（固定车头）：支架从车体前上沿伸出，托住相机
+    rect(300, 260, 325, 330, fill="#8C9AAA", outline="#5B6B7C")
     rect(325, 300, 352, 334, fill="#222C36", outline=ORANGE)
-    # 升降托台：落箱后 lift=H-490=410 → 顶面 462+410=872（低于 L3 板顶 900）
-    lift_low = d.lower_lift_mm(900.0)
-    deck = d.CARRIAGE_DECK_TOP_Y_MM + lift_low          # 872
+    # 升降托台：落箱后已让位 lift=H-504=396 → 顶面 462+396=858；
+    # 叉齿顶 886、叉唇顶 898（低于 L3 板顶 900 2 mm），料箱留在层板 900 上
+    lift_low = d.clear_lift_mm(900.0)
+    deck = d.CARRIAGE_DECK_TOP_Y_MM + lift_low          # 858
+    tine_top = d.TOTE_BOTTOM_INITIAL_Y_MM + lift_low    # 886
+    tine_bot = tine_top - d.TINE_HEIGHT_MM              # 874
+    lip_top = d.FORK_LIP_Y_MAX_MM + lift_low            # 898
     rrect(-150, deck - 70, 300, deck, r=6, fill="#2D67B2", outline=BLUE_D)
-    # 两级伸缩货叉（Fork_X=670=390+280）：一级梁自托台伸出，叉齿 360..890 入槽
+    # 两级伸缩货叉（Fork_X=670=390+280）：一级梁自托台伸出，叉齿 360..890 在槽内，叉唇 878..890
     rect(150, deck + 2, 390, deck + 12, fill="#9EADBE", outline="#647586")
-    rect(360, 888, 890, 900, fill="#B7C4D2", outline="#647586")
-    rrect(360, 878, 390, 912, r=3, fill="#647586")
-    # 载货相机（随叉）与下层相机（随托台）
-    rect(390, 935, 407, 960, fill="#222C36", outline=ORANGE)
-    dr.ellipse((pm(210) - 4, hm(896) - 4, pm(210) + 4, hm(896) + 4), fill=GREEN)
+    rect(360, tine_bot, 890, tine_top, fill="#B7C4D2", outline="#647586")
+    rect(878, tine_top, 890, lip_top, fill="#9EADBE", outline="#647586")
+    rrect(360, tine_bot - 10, 390, tine_top + 12, r=3, fill="#647586")
+    # 载货相机（随叉，支架装在横梁顶）与下层相机（随托台，支架装在托台顶）
+    rect(381, tine_top + 12, 396, tine_top + 35, fill="#647586")
+    rect(390, tine_top + 35, 407, tine_top + 60, fill="#222C36", outline=ORANGE)
+    rect(207, deck, 213, deck + 21, fill="#647586")
+    dr.ellipse((pm(210) - 4, hm(deck + 24) - 4, pm(210) + 4, hm(deck + 24) + 4), fill=GREEN)
     # 层口码牌（L3，x=480 贴层板前缘）
     rect(472, 875, 488, 925, fill="#F2C58A", outline=ORANGE)
     # 解耦料箱（落箱后：底 900 在 L3 层板上，x=602..878）+ 内部包裹
@@ -133,20 +142,23 @@ def overview():
     arrow(dr, (pm(500), 1138), (pm(1000), 1138), BLUE, 2, 8)
     arrow(dr, (pm(1000), 1138), (pm(500), 1138), BLUE, 2, 8)
     T(dr, (pm(500), 1145), "层板深 500（贯通槽 500）", 14, True, BLUE)
-    T(dr, (112, 1150), "车体 640×418（含下视相机 670×418）", 13, False, MUTED)
-    # 部件引线（主图只放短标签，避免互相压字）
+    T(dr, (112, 1150), "车体 640×418（含车头下视相机总外廓 670×418）", 13, False, MUTED)
+    # 部件引线（主图只放短标签，直接标在部件旁）
     T(dr, (250, 846), "升降托台", 14, True, BLUE)
     arrow(dr, (292, 842), (pm(60), hm(802) + 2), BLUE, 2, 7)
     T(dr, (286, 726), "两级伸缩货叉", 14, True, MUTED)
     arrow(dr, (384, 748), (pm(360) - 2, hm(893)), "#647586", 2, 7)
     T(dr, (pm(618), 720), "料箱", 13, True, WHITE)
     T(dr, (pm(608), 740), "276×210", 11, False, "#E3EDF7")
-    T(dr, (392, 1090), "下视相机", 11, True, ORANGE)
+    T(dr, (318, 752), "下层相机", 11, True, GREEN)
+    arrow(dr, (354, 764), (362, 773), GREEN, 2, 5)
+    T(dr, (262, 986), "下视相机（固定车头）", 11, True, ORANGE)
+    arrow(dr, (396, 993), (417, 998), ORANGE, 2, 5)
 
-    # ---- 右侧：L3 对接区放大（同一几何，等比放大）----
-    S2 = 0.9
-    qx = lambda x: 742 + S2 * (x - 280)
-    qy = lambda y: 300 + S2 * (1180 - y)
+    # ---- 右上：L3 对接区放大（同一几何，等比放大）----
+    S2 = 0.98
+    qx = lambda x: 742 + S2 * (x - 350)
+    qy = lambda y: 320 + S2 * (1150 - y)
 
     def qrect(x0, y0, x1, y1, **kw):
         dr.rectangle((qx(x0), qy(y1), qx(x1), qy(y0)), **kw)
@@ -154,22 +166,23 @@ def overview():
     def qrrect(x0, y0, x1, y1, r=6, **kw):
         dr.rounded_rectangle((qx(x0), qy(y1), qx(x1), qy(y0)), radius=r, **kw)
 
-    T(dr, (742, 270), "L3 对接区放大（落箱完成，料箱底=层板顶 900）", 18, True, BLUE)
+    T(dr, (742, 232), "L3 对接区放大（落箱后已让位：料箱底=层板顶 900，叉唇顶 898）", 18, True, BLUE)
     # 立柱与 L3 层板
     qrect(485, 800, 500, 1180, fill="#7C8B9C")
     qrect(1000, 800, 1015, 1180, fill="#7C8B9C")
     qrect(500, 880, 1000, 900, fill="#C6D0DC", outline="#73879A")
-    T(dr, (qx(1004) - 6, qy(900) - 16), "L3", 13, True, MUTED)
-    # 托台前段（在放大窗左界外，仅示滑台上沿） → 省略；一级梁从 x=330 画到 390
+    T(dr, (qx(1000) - 36, qy(900) - 18), "L3", 13, True, MUTED)
+    # 一级梁从 x=330 画到 390；叉齿（在贯通槽内）与横梁
     qrect(330, deck + 2, 390, deck + 12, fill="#9EADBE", outline="#647586")
-    # 叉齿（在贯通槽内）与横梁
-    qrect(360, 888, 890, 900, fill="#B7C4D2", outline="#647586")
-    qrrect(360, 878, 390, 912, r=3, fill="#647586")
+    qrect(360, tine_bot, 890, tine_top, fill="#B7C4D2", outline="#647586")
+    qrect(878, tine_top, 890, lip_top, fill="#9EADBE", outline="#647586")
+    qrrect(360, tine_bot - 10, 390, tine_top + 12, r=3, fill="#647586")
     # 落箱前高度 920 虚线（δ=20）
     for xd in range(602, 878, 16):
         dr.line((qx(xd), qy(920), qx(min(878, xd + 8)), qy(920)), fill=RED, width=2)
-    # 载货相机、层口码牌
-    qrect(390, 935, 407, 960, fill="#222C36", outline=ORANGE)
+    # 载货相机（随叉，支架在横梁顶）、层口码牌
+    qrect(381, tine_top + 12, 396, tine_top + 35, fill="#647586")
+    qrect(390, tine_top + 35, 407, tine_top + 60, fill="#222C36", outline=ORANGE)
     qrect(472, 875, 488, 925, fill="#F2C58A", outline=ORANGE)
     # 解耦料箱与包裹
     qrrect(602, 900, 878, 1110, r=10, fill="#2D67B2", outline=BLUE_D, width=3)
@@ -187,43 +200,74 @@ def overview():
     qdim(602, 878, qy(1165), "料箱 276", INK)
     qdim(890, 1000, qy(1145), "叉尖余 110", RED)
     qdim(500, 1000, qy(820) + 30, "层板深 500 / 贯通槽 500", BLUE)
-    # 引线标注
-    T(dr, (750, 470), "载货相机 x=407", 13, True, ORANGE)
-    arrow(dr, (836, 488), (qx(407) + 2, qy(948)), ORANGE, 2, 6)
-    T(dr, (748, 596), "横梁 x=390（层前）", 13, True, MUTED)
-    arrow(dr, (qx(375), 604), (qx(375), qy(912) + 2), "#647586", 2, 6)
-    T(dr, (980, 585), "层口码牌 x=480", 13, True, ORANGE)
-    arrow(dr, (1000, 590), (qx(480), qy(925) + 2), ORANGE, 2, 6)
-    T(dr, (1150, 600), "叉齿（厚 12，槽内）→ 叉尖 890", 13, True, MUTED)
-    arrow(dr, (1200, 600), (qx(860), qy(900) + 2), "#647586", 2, 6)
-    T(dr, (748, 634), "红虚线 = 落箱前料箱底 920（δ=20）", 12, True, RED)
+    # 引线标注（直接标在图上）
+    T(dr, (742, 470), "载货相机（随叉）", 13, True, ORANGE)
+    arrow(dr, (800, 486), (qx(395) - 1, qy(952)), ORANGE, 2, 5)
+    # 镜头→箱后壁 195 mm
+    arrow(dr, (qx(407), 455), (qx(602), 455), MUTED, 2, 6)
+    arrow(dr, (qx(602), 455), (qx(407), 455), MUTED, 2, 6)
+    T(dr, (840, 433), "195", 12, True, MUTED)
+    T(dr, (894, 433), "镜头→箱后壁", 11, False, MUTED)
+    T(dr, (742, 600), "横梁 x=390（层前）", 13, True, MUTED)
+    arrow(dr, (788, 598), (qx(375), qy(912) + 2), "#647586", 2, 5)
+    T(dr, (898, 548), "层口码牌 x=480", 11, True, ORANGE)
+    arrow(dr, (898, 556), (qx(488) + 1, qy(905)), ORANGE, 2, 5)
+    T(dr, (1000, 584), "叉齿（厚 12，槽内）→ 叉尖 890", 13, True, MUTED)
+    arrow(dr, (1050, 582), (qx(860), qy(900) + 2), "#647586", 2, 5)
+    T(dr, (990, 612), "红虚线 = 落箱前料箱底 920（δ=20）", 12, True, RED)
+    T(dr, (990, 636), "叉唇顶 898 = 层板顶下 2 mm（让位位 396）", 12, True, "#647586")
+    arrow(dr, (985, 646), (qx(886), qy(892)), "#647586", 2, 5)
 
-    # ---- 右侧下方：读图说明 ----
-    T(dr, (742, 676), "读图：谁是谁", 18, True, BLUE)
-    legend = [
-        ("#1E4F9C", "深蓝：车体·门架（高 2136）——车上的“架子”"),
-        ("#2D67B2", "中蓝：升降滑台/托台（Lift_Y −200…+1340；落箱后顶 872）"),
-        ("#B7C4D2", "银灰：两级伸缩货叉 Fork_X=670=390+280（叉齿 360…890 入槽）"),
-        ("#B7865D", "蓝框棕心：解耦料箱（内为包裹；落箱后留在层板，与叉脱开）"),
-        ("#7C8B9C", "灰色：仓库货架（六层贯通槽，固定不随车；前立面 x=500）"),
-    ]
-    yy = 710
-    for col, txt in legend:
-        dr.rounded_rectangle((742, yy + 3, 760, yy + 21), radius=4, fill=col)
-        T(dr, (768, yy), txt, 15, False, INK)
-        yy += 36
-    T(dr, (742, yy + 8), "图中状态：升到 L3 → 伸叉 670 → 托台降 20 落箱（料箱底 900 落在层板上）", 15, True, INK)
-    T(dr, (742, yy + 38), "→ 空叉两级收回 670，料箱留在货架层板 → 托台复位到行驶位。", 15, True, INK)
-    T(dr, (742, yy + 74), "关键余量：入层 102（后溜 80 仍余 22）｜叉尖 x=890 距后板 110｜横梁 x=390 距层前缘 110", 14, False, MUTED)
-    T(dr, (742, yy + 102), "槽：层板深 = 贯通槽 500，槽中心 z=±80、槽宽 34（叉齿宽 28、厚 12）；中条支承料箱 126 mm", 14, False, MUTED)
-    T(dr, (742, yy + 130), "本图不是 CAD 截图：尺寸取自 a04_layer_design.py（Rev.2）参数，仅作结构说明。", 13, False, MUTED)
+    # ---- 右下：车头下视相机工作示意（等比，镜头朝下读地面 LMK-*）----
+    S3 = 1.15
+    xi = lambda x: 758 + S3 * (x - 150)
+    yi = lambda y: 1130 - S3 * y
+    T(dr, (742, 686), "车头下视相机（固定安装，镜头朝下）", 17, True, BLUE)
+    # 车体前段、支架、相机
+    dr.rounded_rectangle((xi(150), yi(260), xi(318), yi(115)), radius=10, fill="#1E4F9C", outline=BLUE_D, width=2)
+    T(dr, (xi(170), yi(175)), "车体（前段）", 13, True, WHITE)
+    dr.rectangle((xi(300), yi(330), xi(325), yi(260)), fill="#8C9AAA", outline="#5B6B7C")
+    dr.rectangle((xi(325), yi(334), xi(352), yi(300)), fill="#222C36", outline=ORANGE, width=2)
+    dr.ellipse((xi(338) - 3, yi(300) - 3, xi(338) + 3, yi(300) + 3), fill=ORANGE)
+    # 视场锥线与地面覆盖：全视场 x 180.5..495.5；车体挡住 x<304（灰），有效可见 x 304..495.5（橙）
+    dr.line((xi(338), yi(300), xi(180.5), yi(0)), fill="#B9C4CF", width=2)
+    dr.line((xi(338), yi(300), xi(304), yi(0)), fill=ORANGE, width=2)
+    dr.line((xi(338), yi(300), xi(495.5), yi(0)), fill=ORANGE, width=2)
+    # 被车体遮挡的地面段（灰底+斜线）；遮挡边界 x=304 为视线过前保险杠下沿 y=125 的极限
+    dr.rectangle((xi(180.5), yi(0) - 6, xi(304), yi(0) + 6), fill="#D9E0E8")
+    for _sx in range(int(xi(180.5)) + 4, int(xi(304)) - 3, 9):
+        dr.line((_sx, yi(0) + 6, _sx + 6, yi(0) - 6), fill="#8C9AAA", width=1)
+    dr.line((xi(304), yi(0) + 12, xi(304), yi(0) - 20), fill="#8C9AAA", width=2)
+    T(dr, (xi(304) - 24, yi(0) - 40), "304", 9, True, "#8C9AAA")
+    dr.line((xi(304), yi(0), xi(495.5), yi(0)), fill="#E58B2A", width=5)
+    # 地面地标码：必须落在有效可见区 x 304..495.5，码心建议 x≈407（138 码全在可见区）
+    cx0, cy0 = (xi(407), yi(0))
+    dr.rectangle((cx0 - 13, cy0 - 26, cx0 + 13, cy0), fill="#11161B", outline=ORANGE, width=2)
+    T(dr, (cx0 - 9, cy0 - 22), "LMK", 8, True, WHITE)
+    T(dr, (cx0 - 16, cy0 - 40), "x≈407", 9, True, ORANGE)
+    # 引线标注
+    T(dr, (1002, 718), "相机中心 (338,317)  镜头 (338,300)", 12, True, ORANGE)
+    arrow(dr, (1010, 736), (xi(352) - 2, yi(322)), ORANGE, 2, 5)
+    T(dr, (760, 792), "支架固定车体前上沿", 12, True, MUTED)
+    arrow(dr, (890, 798), (xi(306), yi(305)), "#647586", 2, 5)
+    # 工作距离 0.30 m
+    arrow(dr, (1200, yi(300) + 6), (1200, yi(0) - 4), ORANGE, 2, 7)
+    arrow(dr, (1200, yi(0) - 4), (1200, yi(300) + 6), ORANGE, 2, 7)
+    T(dr, (1208, 942), "0.30 m", 13, True, ORANGE)
+    T(dr, (1205, 986), "读地面地标码 LMK-*", 12, False, INK)
+    T(dr, (1205, 1012), "全视场 315×420 mm", 12, False, MUTED)
+    T(dr, (1205, 1038), "车体挡 x<304（灰）", 12, False, "#8C9AAA")
+    T(dr, (1205, 1064), "可用 x>304（橙），≈190×420", 12, True, "#C05A00")
+    T(dr, (1205, 1090), "LMK 码 138 放可见区，码心 x≈407", 12, False, INK)
+    T(dr, (1205, 1116), "固定，不随托台/叉动", 12, False, INK)
+    T(dr, (760, 1148), "地面 y=0｜全视场 x 180.5…495.5；被车体挡 x 180.5…304，有效可见 x 304…495.5；LMK 码须放有效区", 12, False, MUTED)
 
     # right key cards
     items = [
         ("640×418 mm", "底盘；静态R=2（0.40 m）", "带固定下视相机外廓670×418，半对角394.9 mm"),
-        ("-200…+1340 mm", "Lift_Y双向；L1落箱需-190", "清单A3/B5已统一-200，留10 mm余量"),
+        ("-210…+1340 mm", "Lift_Y双向；L1落箱-190/让位-204", "让位位=落箱位再降14；下限-210留6 mm"),
         ("670 mm = 390+280", "两级伸缩 Fork_X", "料箱 x=602..878；叉尖 x=890；横梁/相机随叉留在层前"),
-        ("H=300…1800 mm", "六层；落箱 δ=20 mm", "raise=H+20-490；lower=H-490"),
+        ("H=300…1800 mm", "六层；落箱δ=20 + 让位14", "raise=H+20-490；release=H-490；clear=H-504"),
         ("层板 500 mm", "槽中心 z=±80；槽宽34；贯通", "叉齿28 mm，两侧各3 mm；中间实体条126 mm"),
         ("±80 mm", "后溜后壁仍进22；前冲叉尖余30", "前冲时横梁余30、载货相机余13；横梁不再随料箱撞前缘"),
         ("0–14 s / 141帧", "升→保持→伸→降→退→复位", "两级同时伸出/收回各3.0 s；总峰值335 mm/s"),
@@ -234,14 +278,12 @@ def overview():
         T(dr, (1515, yy + 40), mid, 17, True, "#64CEFF")
         T(dr, (1515, yy + 65), small, 14, False, "#B6C8DA")
         yy += 128
-    # bottom
-    f.rounded_card(im, (55, 1220, 2345, 1415), radius=22, fill="#E1EAF5", outline="#CFDCEC")
+    # bottom：只列本方案采用的机构结构参数
+    f.rounded_card(im, (55, 1220, 2345, 1332), radius=22, fill="#E1EAF5", outline="#CFDCEC")
     dr = ImageDraw.Draw(im)
-    T(dr, (88, 1238), "本轮裁决", 25, True, BLUE)
-    T(dr, (250, 1238), "不用 600/400；改为 Fork_X=670、层板深500、贯通槽500（槽中心±80、槽宽34）。", 24, True, INK)
-    T(dr, (88, 1284), "D侧方向：两排前立面朝中央主通道——A1–A3朝南、B1–B3朝北；层板向背侧加厚：A北扩(y9..11)、B南扩(y19..21)。", 18, True, RED)
-    T(dr, (88, 1315), "官方A参数与主线raw图均已同步3格/600（原136+新增68=204格，R仍为2）；D只取前立面60，W/E端面不计。Rev.2 SLDASM/STEP已实机重生成，L3 Motion已求解14 s/141帧/5马达；本图不是CAD截图。", 17, False, MUTED)
-    T(dr, (88, 1352), "质量/质心、叉挠度、门架屈曲仅做了预算级初算；FEA、模态、制动/互锁和样机试验未完成。", 17, True, MUTED)
+    T(dr, (88, 1236), "采用参数", 25, True, BLUE)
+    T(dr, (250, 1236), "Fork_X=670（两级 390+280）、层板深 500、贯通槽 500（槽中心 ±80、槽宽 34）、料箱 276×210、落箱 δ=20、叉唇让位 14。", 24, True, INK)
+    T(dr, (88, 1284), "本图按 a04_layer_design.py（Rev.2）参数等比例绘制，不是 CAD 截图；质量/质心、叉挠度、门架屈曲仅预算级初算，FEA/样机试验未完成。", 16, False, MUTED)
     out = OUT / "A04L_overview.png"; OUT.mkdir(parents=True, exist_ok=True); im.convert("RGB").save(out, optimize=True); return out
 
 
@@ -337,7 +379,7 @@ def motion_sequence():
     W, H = 2400, 1510
     im = Image.new("RGBA", (W, H), LANE); dr = ImageDraw.Draw(im)
     sheet_header(dr, "A 组｜顺序运动学时间轴（默认 L3 示意）",
-                 "升 → 校验窗口 → 两级伸叉 → 降20落箱 → 空叉退 → 托台复位",
+                 "升 → 校验窗口 → 两级伸叉 → 降20落箱 + 降14让位 → 空叉退 → 托台复位",
                  "两级叉同时伸出/收回各3.0 s（非串行）；总峰值335 mm/s；14.0 s / 141帧 / 5马达。QR识别本身不在Motion内。")
     # timeline
     f.rounded_card(im, (55, 200, 2345, 373), radius=22)
@@ -353,13 +395,13 @@ def motion_sequence():
     for tv in range(15):
         px = x0 + tv / 14 * (x1 - x0)
         T(dr, (px - 8, 326), "%d" % tv, 14, False, MUTED)
-    T(dr, (90, 342), "料箱在4.0–7.0 s随伸叉前移；7.6 s后空叉收回、托台复位时，Tote x/y均保持不动。", 15, True, MUTED)
+    T(dr, (90, 342), "料箱在4.0–7.0 s随伸叉前移；7.6 s落箱后托台再降14 mm让位，空叉收回/托台复位时Tote x/y保持不动。", 15, True, MUTED)
     # charts
     rows = d.sample_schedule("L3", 0.05)
     ts = [r["t_s"] for r in rows]
     pb = [(a, b, n) for n, a, b, _ in d.PHASES]
     line_chart(dr, (55, 400, 1130, 790), ts, [r["lift_y"] for r in rows],
-               "Lift_Y / mm（L3：0→430→410→0）", -50, 500, "#2D67B2", pb)
+               "Lift_Y / mm（L3：0→430→396→0）", -50, 500, "#2D67B2", pb)
     line_chart(dr, (1165, 400, 2345, 790), ts, [r["fork_total_mm"] for r in rows],
                "Fork_X 两级合计 / mm（0→670→0）", -50, 720, "#F27A1A", pb)
     line_chart(dr, (55, 820, 1130, 1210), ts, [r["tote_x"] for r in rows],
@@ -371,17 +413,19 @@ def motion_sequence():
     dr = ImageDraw.Draw(im)
     T(dr, (88, 1258), "L1–L6 层位行程（mm）", 23, True, BLUE)
     colx = [600, 810, 970, 1130, 1290, 1450, 1610, 1770, 1930, 2090]
-    heads = ["层", "层高H", "RAISE lift", "LOWER lift", "料箱底升起", "落箱后", "相机扫码高", "Fork_X", "槽/板深", "状态"]
+    heads = ["层", "层高H", "RAISE lift", "落箱/让位", "料箱底升起", "落箱后", "相机扫码高", "Fork_X", "槽/板深", "状态"]
     for xx, hh in zip(colx, heads):
         T(dr, (xx, 1290), hh, 16, True, INK)
     for j, row in enumerate(d.layer_table()):
-        vals = [row["layer"], row["shelf_surface_y_mm"], row["raise_lift_mm"], row["lower_lift_mm"],
+        vals = [row["layer"], row["shelf_surface_y_mm"], row["raise_lift_mm"],
+                "%d/%d" % (row["lower_lift_mm"], row["clear_lift_mm"]),
                 row["tote_bottom_raised_y_mm"], row["tote_bottom_landed_y_mm"],
-                row["lower_camera_y_at_scan_mm"], "670", "500贯通", "通过" if -200 <= row["lower_lift_mm"] <= 1340 and row["raise_lift_mm"] <= 1340 else "超限"]
+                row["lower_camera_y_at_scan_mm"], "670", "500贯通",
+                "通过" if d.LIFT_MIN_MM <= row["clear_lift_mm"] <= d.LIFT_MAX_MM and row["raise_lift_mm"] <= 1340 else "超限"]
         yy = 1322 + j * 19
         for xx, vv in zip(colx, vals):
             T(dr, (xx, yy), str(vv), 15, j == 0, BLUE if j == 0 else INK)
-    T(dr, (88, 1438), "清单A3/B5的Lift下限已统一为-200（L1落箱需-190，留10 mm余量）。最高L6 RAISE+1330、LOWER+1310，均在-200..+1340内。", 16, True, RED)
+    T(dr, (88, 1438), "Lift下限统一为-210：L1落箱-190、叉唇让位-204（落箱位再降14，叉唇顶低于层板顶2 mm），余量6 mm；最高L6 RAISE+1330、落箱+1310、让位+1296。", 16, True, RED)
     out = OUT / "A04L_motion_sequence.png"; im.convert("RGB").save(out, optimize=True); return out
 
 
@@ -407,7 +451,7 @@ def sw_evidence():
     dr = ImageDraw.Draw(im)
     T(dr, (88, 1166), "Motion实测读数（{0}）".format("L3"), 25, True, BLUE)
     vals = [
-        ("430 → 410 → 0", "托台 Lift_Y/mm", "升到H+20，降20落箱，再复位"),
+        ("430 → 410 → 0", "托台 Lift_Y/mm", "首轮解（仅降20落箱）；让位14段待A重解"),
         ("+390 / +670", "一级 / 二级绝对/mm", "二级相对一级+280，合计+670"),
         ("+670 / +410", "空叉退出后Tote/mm", "托台复位时Tote仍保持，脱叉成立"),
         ("5 / 141 / 14", "重开马达 / 帧 / 秒", "5个AEMLinearMotor，保存重开读取成功"),
@@ -417,7 +461,7 @@ def sw_evidence():
         T(dr, (xx, 1207), big, 31, True, BLUE)
         T(dr, (xx, 1250), mid, 19, True, INK)
         T(dr, (xx, 1280), small, 15, False, MUTED)
-    T(dr, (92, 1332), "同一L3实例只求解一次；关键姿态/位移读取自SolidWorks求解结果。边界：Tote的X/Y为运动学重放，不是接触/重力/力控求解；未做QR算法、防坠制动或结构FEA。", 16, True, RED)
+    T(dr, (92, 1332), "上图为Rev.2首轮（LOWER仅20 mm）SolidWorks求解留档；叉唇让位14 mm段（410→396）尚未重解，曲线已更新到parameters_tote.json与a04_motion_schedule.csv。Motion无接触/重力/力控求解。", 16, True, RED)
     out = OUT / "A04L_SW_evidence.png"; im.convert("RGB").save(out, optimize=True); return out
 
 

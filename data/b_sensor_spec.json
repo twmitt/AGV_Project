@@ -897,25 +897,25 @@
       ]
     },
     "actuator": {
-      "basis": "A Rev.2 a04_handoff.json（lift −200..1340、fork 670=两级 390+280）+ a04_motion_schedule.csv（FORK 4.0–7.0 s = 3.0 s / 670 mm，峰值 334.9 mm/s）+ C 侧 A04Structure 行程口径",
+      "basis": "A Rev.2 a04_handoff.json（lift −210..1340、fork 670=两级 390+280）+ a04_motion_schedule.csv（FORK 4.0–7.0 s = 3.0 s / 670 mm，峰值 334.9 mm/s）+ C 侧 A04Structure 行程口径",
       "lift": {
         "axis": "Lift_Y",
         "doc_travel_mm": [
-          -200.0,
+          -210.0,
           1340.0
         ],
         "travel_mm": [
-          -200.0,
+          -210.0,
           1340.0
         ],
         "max_speed_mps": 0.3305,
         "max_accel_mps2": 0.5,
-        "limit_switch_lower_mm": -200.0,
+        "limit_switch_lower_mm": -210.0,
         "limit_switch_upper_mm": 1340.0,
         "switch_tolerance_mm": 2.0,
         "speed_basis": "沿用 A04 旧 solidworks_tote/motion_report.json 线性马达标称 330.5 mm/s（Rev.2 仅 L3 求解且无马达速度字段；Rev.2 RAISE 3.2 s 走 430 mm 反算峰值约 201.5 mm/s，B 上限保持 330.5 不复标，待 A 给 Lift 实测/加速度后重标）",
         "accel_basis": "设计假设（A04 Motion 为恒速求解，未给加速度）",
-        "travel_note": "A Rev.2 a04_handoff.json:lift.min_mm=−200 / max_mm=1340，L1 落箱位 −190 在行程内（余量 10 mm）；清单 A3/B5 旧值 −180 作废（−180 无法覆盖 −190）"
+        "travel_note": "A Rev.2 a04_handoff.json:lift.min_mm=−210 / max_mm=+1340；L1 落箱位 −190、叉唇让位位 −204（落箱位再降 14 mm，叉唇顶低于层板顶 2 mm）均在行程内；首版 −200 无法覆盖让位位，旧 −180 作废"
       },
       "fork": {
         "axis": "Fork_X",
