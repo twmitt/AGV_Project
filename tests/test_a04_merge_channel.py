@@ -17,7 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 class A04MergeChannelTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.grid, cls.res = load_world_map()
+        from modules.d_a04_docking import load_world_map_rev2
+        cls.grid, cls.res = load_world_map_rev2()
         cfg = json.loads((ROOT / "config/d_orders_30.json").read_text(encoding="utf-8-sig"))
         cls.cfg = cfg
         cls.cargo, cls.order = next((c, o) for c, o in cfg["orders"].items()
@@ -112,7 +113,7 @@ class A04MergeChannelTests(unittest.TestCase):
         from modules.d_a04_docking import enumerate_dock_cells, remap_orders
         docks = enumerate_dock_cells(self.grid, self.res)
         by_cell = {tuple(d["cell_image"]): d for d in docks}
-        self.assertEqual(len(docks), 136)
+        self.assertEqual(len(docks), 60)
         for cargo, order in self.cfg["orders"].items():
             dock = by_cell[tuple(order["goal_cell"])]
             rack = dock["shelf_id"].split("_", 1)[-1]
@@ -121,9 +122,14 @@ class A04MergeChannelTests(unittest.TestCase):
             self.assertEqual(order["layer_code"], expected, cargo)
             self.assertEqual(plate_code_for_order(order), expected, cargo)
             self.assertEqual(order["shelf_id"], dock["shelf_id"], cargo)
+            # Rev.2：对接格必须是货架正面（朝中央通道），不得落在背面
+            import math as _m
+            want = _m.pi / 2 if order["shelf_id"].startswith("RACK_A") else -_m.pi / 2
+            self.assertAlmostEqual(order["goal_theta_rad"], want, msg=cargo)
+            self.assertEqual(order["fork_x_mm"], 670.0, cargo)
         # 重映射可复现：对现订单表再跑 remap_orders，rack/layer_code 与既有值一致
         remapped, summary = remap_orders(self.cfg)
-        self.assertEqual(summary["dock_count"], 136)
+        self.assertEqual(summary["dock_count"], 60)
         for cargo, order in remapped["orders"].items():
             self.assertEqual(order["rack"], self.cfg["orders"][cargo]["rack"], cargo)
             self.assertEqual(order["layer_code"], self.cfg["orders"][cargo]["layer_code"], cargo)

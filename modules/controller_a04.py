@@ -713,6 +713,8 @@ class A04TaskController:
             "duration_s": round(total, 3),
             "peak_speed_mps": round(peak, 4),
             "limit_switches": dict(last["limit_switches"]),
+            "fork_stage_positions_mm": last.get("fork_stage_positions_mm"),
+            "fork_stage_limit_switches": last.get("fork_stage_limit_switches"),
             "faults": list(self.actuator.faults),
             "estop": bool(last["estop"]),
             "anti_fall_brake": bool(last["anti_fall_brake"]),

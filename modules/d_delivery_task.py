@@ -3,9 +3,9 @@ import math
 from functools import partial
 
 from .contracts import cell_to_pose
-from .d_a03_planning import (START, a03_image_cell_to_world, bfs_steps,
-                             load_world_map)
-from .d_a04_docking import make_a04_docking_auditor, make_pickplace_executor
+from .d_a03_planning import START, a03_image_cell_to_world, bfs_steps
+from .d_a04_docking import (load_world_map_rev2, make_a04_docking_auditor,
+                            make_pickplace_executor)
 from .d_body_safety import swept_circle_clear
 from .d_unified_report import build_summary, path_mask_rows, save_report, track_mask_rows
 from .d_visual_gate import (DELIVERY_TARGET_CATEGORY, height_allowed,
@@ -77,7 +77,7 @@ def run_delivery_task(cargo_image, arrival_image, config, report_dir=None,
         }
         # 异常在读取地图/派单前发生时也提供底图，便于统一报告出图。
         try:
-            grid, res = load_world_map()
+            grid, res = load_world_map_rev2()
             evidence["grid"] = grid
             evidence["inflated"] = map_inflate(grid, radius_cells)
             evidence["resolution_m"] = res
@@ -132,7 +132,7 @@ def run_delivery_task(cargo_image, arrival_image, config, report_dir=None,
     arrival_qr = decode_qr(arrival_image)
     arrival_verify = verify_qr(arrival_image, target_qr,
                               expected_category=expected_category)
-    grid, res = load_world_map()
+    grid, res = load_world_map_rev2()
     if abs(res - params["resolution_m"]) > 1e-9:
         return stopped("parameter_mismatch", cargo=cargo, height_m=height_m,
                        cargo_decode=cargo_qr, arrival_decode=arrival_qr,

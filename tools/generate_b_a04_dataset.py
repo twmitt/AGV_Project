@@ -5,7 +5,8 @@
 用 D 冻结的 decode_qr + B 的 verify_fork_code / verify_cargo_identity 核对结果：
 
 - 下层相机 lower_layer_camera：L1–L6 层口货架码 RACK-*，扫码位 lift=H−470（B1）；
-- 朝内货物相机 inward_cargo_camera：料箱正面货物码 AGV-BIN-*，叉 0 位 46.35° 斜视（B2①）；
+- 载货相机 inward_cargo_camera：A Rev.2 装在二级叉 (−263,537,0) 正对料箱后向码面 AGV-BIN-*，
+  距离 195 mm（B2①）；
 - 车头下视相机 front_down_camera：沿用 D6 data/qr_dataset_pose 100 帧（B2②，不重测）。
 
 固定 seed=42 可复现；输出 data/qr_dataset_a04/{frames,labels.csv,summary.json}。
@@ -220,7 +221,7 @@ def generate() -> dict:
         r["safe_stop_required"] for r in rows if r["task"] == "layer" and r["layer"] == L)]
 
     summary = {
-        "basis": "A04货架分层存取_分工改动清单.docx B1/B2；data/b_sensor_spec.json:a04",
+        "basis": "A04货架分层存取_分工改动清单.docx B1/B2 + A Rev.2 a04_handoff.json（A04-LAYER-REV2-2026.12.31）；data/b_sensor_spec.json:a04",
         "generator": "tools/generate_b_a04_dataset.py",
         "seed": SEED,
         "note": "识别率为本仿真投影 + D2 扰动模型经 OpenCV QRCodeDetector 的实测，不是实物相机实测；相机内参为设计标称基线",
@@ -266,6 +267,10 @@ def generate() -> dict:
                 "hfov_deg": 60.0,
                 "vfov_deg": a04["cameras"]["inward_cargo_camera"]["vfov_deg"],
                 "dof_m": a04["cameras"]["inward_cargo_camera"]["dof_m"],
+                "target_center_mm": cargo_geom["target_center_mm"],
+                "visible_y_mm": cargo_geom["visible_y_mm"],
+                "visible_fork_x_mm_range": cargo_geom["visible_fork_x_mm_range"],
+                "shelf_clearance_mm": cargo_geom["shelf_clearance_mm"],
             },
             "total_frames": cargo_total,
             "decode_ok": c_dec, "decode_rate": _rate(c_dec, cargo_total),
@@ -281,7 +286,10 @@ def generate() -> dict:
             "frames": 100,
             "decode_rate": 0.98,
             "pose_valid_rate": 0.98,
-            "note": "与 D6 位姿引导同一标称口径（h=0.32 m、fx=457.0074、HFOV 70°、数据区 0.10 m），沿用 100 帧带真值位姿集，本次未重测",
+            "lens_mm": a04["cameras"]["front_down_camera"]["lens_mm"],
+            "lens_height_m": a04["cameras"]["front_down_camera"]["lens_height_above_ground_m"],
+            "ground_cover_m": a04["cameras"]["front_down_camera"]["ground_cover_m"],
+            "note": "A Rev.2 安装位 (338,300,0)、h=0.30 m、fx=457.0074、HFOV 70°、数据区 0.10 m；识别率沿用 D6 h=0.32 m 的 100 帧带真值位姿集（未按 h=0.30 重采样重测）",
         },
         "overall_measured_frames": layer_total + cargo_total,
         "overall_content_match_ok": l_match + c_match,

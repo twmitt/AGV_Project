@@ -6,8 +6,9 @@ from pathlib import Path
 
 from modules.contracts import Pose, Velocity
 from modules.d_a04_docking import (A04_SPEC, docking_audit, enumerate_dock_cells,
-                                   lift_mm_for_layer, make_pickplace_executor)
-from modules.d_a03_planning import load_world_map
+                                   lift_mm_for_layer, load_world_map_rev2,
+                                   make_pickplace_executor, shelf_blocks_for_spec)
+from modules.d_a03_planning import GOAL, START, bfs_steps
 from modules.d_delivery_task import run_delivery_task
 from modules.vision_evaluation import standard_image
 
@@ -17,16 +18,45 @@ ROOT = Path(__file__).resolve().parents[1]
 class A04DockingTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.grid, cls.res = load_world_map()
+        cls.grid, cls.res = load_world_map_rev2()
         cls.docks = enumerate_dock_cells(cls.grid, cls.res)
         cls.cfg = json.loads((ROOT / "config/d_delivery_example.json").read_text(encoding="utf-8"))
 
     def test_dock_cells_are_enumerated_and_face_shelf(self):
-        self.assertEqual(len(self.docks), 136)
+        # Rev.2：只保留正面（朝中央通道）60 格：A1 13 / A2 11 / A3 6 / B1 13 / B2 11 / B3 6
+        self.assertEqual(len(self.docks), 60)
         self.assertEqual(len({d["shelf_id"] for d in self.docks}), 6)
+        per_shelf = {}
+        for d in self.docks:
+            per_shelf[d["shelf_id"]] = per_shelf.get(d["shelf_id"], 0) + 1
+        self.assertEqual(per_shelf, {"RACK_A1": 13, "RACK_A2": 11, "RACK_A3": 6,
+                                     "RACK_B1": 13, "RACK_B2": 11, "RACK_B3": 6})
+        import math as _m
         for d in self.docks:
             self.assertAlmostEqual(d["face_m"], 0.5, places=3)
             self.assertGreaterEqual(d["steps_from_start"], 0)
+            # A 排正面朝北（theta=+90°）、B 排正面朝南（theta=-90°），绝不取背面朝向
+            want = _m.pi / 2 if d["shelf_id"].startswith("RACK_A") else -_m.pi / 2
+            self.assertAlmostEqual(d["theta_rad"], want)
+        # 含背面时共 144 格（60 正面 + 84 背面），背面格被 front_only 剔除
+        every = enumerate_dock_cells(self.grid, self.res, front_only=False)
+        self.assertEqual(len(every), 144)
+
+    def test_shelf_occupancy_is_three_cells_on_back_side(self):
+        blocks, extra = shelf_blocks_for_spec()
+        self.assertEqual(len(extra), 68)
+        # A 排（世界 y 28..29）向背面 +y 扩到 30；B 排（y 19..20）向背面 -y 扩到 18
+        a1 = [b for b in blocks if b[4] == "RACK_A1"][0]
+        b1 = [b for b in blocks if b[4] == "RACK_B1"][0]
+        self.assertEqual((a1[2], a1[3]), (28, 30))
+        self.assertEqual((b1[2], b1[3]), (18, 20))
+        # 新增占用格写入 Rev.2 地图，且不改变起点→目标最短步数
+        self.assertEqual(self.grid[30][5], 1)
+        self.assertEqual(self.grid[18][5], 1)
+        self.assertEqual(bfs_steps(self.grid, START, GOAL), 52)
+        # 幂等：A 官方图将来改成 3 格后不会再向外多扩
+        _, again = shelf_blocks_for_spec(blocks=blocks)
+        self.assertEqual(len(again), 0)
 
     def test_layer_lift_table(self):
         expected = {0.3: -170.0, 0.6: 130.0, 0.9: 430.0,
@@ -40,31 +70,39 @@ class A04DockingTests(unittest.TestCase):
                     (dock["cell_world"][1] + 0.5) * self.res, dock["theta_rad"])
         ok, reason, detail = docking_audit(pose, dock["theta_rad"], 1.8)
         self.assertTrue(ok, reason)
-        self.assertEqual(detail["tote_in_mm"], [0.0, 276.0])
-        self.assertEqual(detail["tine_in_mm"], [-45.0, 320.0])
+        # Rev.2 名义停靠（面距 500）：料箱后壁进层口 102、叉尖进 390
+        self.assertEqual(detail["tote_in_mm"], [102.0, 378.0])
+        self.assertEqual(detail["tine_in_mm"], [-140.0, 390.0])
+        self.assertEqual(detail["tine_tip_margin_mm"], 110.0)
+        self.assertEqual(detail["tote_tip_margin_mm"], 122.0)
         self.assertEqual(detail["tine_bottom_extended_mm"], 8.0)
         self.assertEqual(detail["tine_bottom_after_lower_mm"], -12.0)
         self.assertEqual(detail["lip_bottom_after_lower_mm"], 0.0)
         self.assertEqual(detail["slot_side_margin_mm"], 3.0)
         self.assertEqual(len(detail["frames"]), 6)
 
-    def test_parking_overshoot_allowed_but_undershoot_rejected(self):
+    def test_parking_overshoot_and_rollback_within_tolerance(self):
         dock = self.docks[0]
         cx = (dock["cell_world"][0] + 0.5) * self.res
         cy = (dock["cell_world"][1] + 0.5) * self.res
         theta = dock["theta_rad"]
-        # 朝货架前冲 0.075 m（T2 到位误差内）仍可完整落板
+        # Rev.2 ±75 mm：前冲 75 叉尖仍有 35 mm 余量；后溜 75 料箱后壁仍进层口 27 mm
         forward = Pose(cx + 0.075 * __import__("math").cos(theta),
                        cy + 0.075 * __import__("math").sin(theta), theta)
         ok, reason, detail = docking_audit(forward, theta, 1.8)
         self.assertTrue(ok, reason)
-        self.assertGreaterEqual(detail["tine_tip_margin_mm"], 0)
-        # 后溜 0.075 m 时料箱后壁过不了层口，必须拒绝
+        self.assertEqual(detail["tine_tip_margin_mm"], 35.0)
         backward = Pose(cx - 0.075 * __import__("math").cos(theta),
                         cy - 0.075 * __import__("math").sin(theta), theta)
-        ok, reason, _ = docking_audit(backward, theta, 1.8)
+        ok, reason, detail = docking_audit(backward, theta, 1.8)
+        self.assertTrue(ok, reason)
+        self.assertEqual(detail["tote_in_mm"][0], 27.0)
+        # 超出 ±80 mm 到位公差：门控直接拒绝（面距超限）
+        far = Pose(cx - 0.10 * __import__("math").cos(theta),
+                   cy - 0.10 * __import__("math").sin(theta), theta)
+        ok, reason, _ = docking_audit(far, theta, 1.8)
         self.assertFalse(ok)
-        self.assertEqual(reason, "tote_not_fully_on_shelf")
+        self.assertEqual(reason, "dock_face_distance_out_of_range")
 
     def test_executor_rejects_moving_and_misaligned(self):
         dock = self.docks[0]
