@@ -25,7 +25,7 @@ def render_six_layer_shelves(params, path):
     # 卡片
     d.rounded_rectangle((60,204,910,1174),radius=26,fill="#FFFFFF",outline="#D5DEE9",width=2)
     d.rounded_rectangle((940,204,2340,1174),radius=26,fill="#FFFFFF",outline="#D5DEE9",width=2)
-    d.text((94,226),"① 驿站平面布置 ｜ 两排共六组",font=F(28,True),fill=INK)
+    d.text((94,226),"① 货架平面布置 ｜ 两排共六组",font=F(28,True),fill=INK)
     # 平面
     m=params["map"]; cw=m["width"]; ch=m["height"]; cell=15; ox=100; oy=296
     grid=[[0]*cw for _ in range(ch)]

@@ -34,7 +34,7 @@ from modules.sensor_model import (
 SEED = 42
 OUT = ROOT / "data" / "qr_dataset_a04"
 
-# D2 单因素梯度（与 docs/D2_成员B_参数与扰动方案.md 及 D 的 vision_evaluation 一致）
+# 单因素梯度（沿用 B 扰动梯度，与 D 的 vision_evaluation 一致）
 GRADIENTS = OrderedDict([
     ("clean", []),
     ("brightness", [0.55, 0.75, 1.0, 1.15, 1.35]),

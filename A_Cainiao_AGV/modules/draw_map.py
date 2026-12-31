@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""成员A｜把校园菜鸟驿站栅格地图画成可放进报告/PPT的标注图。
+"""成员A｜把 AGV-A04-L 六组六层货架存取场景栅格地图画成可放进报告/PPT的标注图。
 
 依赖 Pillow（仅用于出图）；地图建模与测试模块仍为零第三方依赖。
 坐标、障碍物名称、颜色均从 parameters.json 读取，避免“代码一套、图上另一套”。
@@ -89,7 +89,7 @@ def render_scene(params, base, inflated=None, path="map.png", mode="raw", stats=
 
     # 标题区
     d.text((left, 28), "项目B ｜ 成员A · 结构与机构", font=_font(20, True), fill="#2563C4")
-    title = "校园菜鸟驿站｜AGV 投递场景 · 原始栅格地图" if mode == "raw" else "校园菜鸟驿站｜AGV 投递场景 · 安全膨胀地图"
+    title = "AGV-A04-L｜六组六层货架存取场景 · 原始栅格地图" if mode == "raw" else "AGV-A04-L｜六组六层货架存取场景 · 安全膨胀地图"
     d.text((left, 60), title, font=_font(38, True), fill=INK)
     sub = "50 × 40 格  ·  0.20 m/格  ·  10.0 m × 8.0 m  ·  六层货架 2排6组  ·  x=列  y=行  ·  0/1 栅格"
     d.text((left, 116), sub, font=_font(19), fill=MUTED)

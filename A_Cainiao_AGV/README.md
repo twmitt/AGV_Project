@@ -3,7 +3,7 @@
 > **范围**：只完成 A｜结构与机构：场景与 50×40 栅格地图、安全膨胀、AGV-A04-L 结构/机构建模（固定门架 + 升降托台 + 两级伸缩货叉）、分层存取几何与 Motion 验证。
 > **不包含**：B 的传感/扰动/执行器、C 的跟踪控制/状态机/交接时序、D 的 A*/视觉/对接格枚举与订单。
 > **交付边界**：结构/接口方案与 SolidWorks 运动学证据，不是加工定型包；不安排实物加工，不引入 ROS/Gazebo/实体车。
-> **本轮清理**：旧 AGV-A03 / A03-R / A03-R2 关节臂方案文档、旧 300 mm 单级模型输出、旧地图产物与旧测试日志已移除，只保留 AGV-A04-L Rev.2、六组六层货架地图与取放流程相关内容。
+> **本轮清理**：旧 AGV-A03 / A03-R / A03-R2 关节臂方案文档、旧 300 mm 单级模型与说明输出、旧校园驿站 20×20/30×30 地图文档、旧地图产物与旧测试日志已移除，只保留 AGV-A04-L Rev.2、六组六层货架地图与取放流程相关内容。
 
 ## 当前主线口径
 
@@ -24,7 +24,6 @@
 ## 先看这些（Rev.2 证据入口）
 
 - [AGV-A04-L 货架分层存取改造说明（Rev.2）](docs/AGV-A04L_货架分层存取改造说明.md) · [同内容 DOCX](docs/AGV-A04L_货架分层存取改造说明.docx)
-- [AGV-A04 高料箱升降与前伸定位移动机器人说明](docs/AGV-A04_高料箱存取车说明.md)
 - [交付状态说明](outputs/solidworks_tote_v2/README_交付状态.md)
 - 方案图：[总览](outputs/solidworks_tote_v2/A04L_overview.png) · [±80 mm 容差包络](outputs/solidworks_tote_v2/A04L_tolerance_envelope.png) · [L3 动作序列](outputs/solidworks_tote_v2/A04L_motion_sequence.png) · [SolidWorks 实机证据](outputs/solidworks_tote_v2/A04L_SW_evidence.png)
 - 模型：[Rev.2 总装 SLDASM](outputs/solidworks_tote_v2/AGV_Cainiao_Tote_A04L.SLDASM) · [STEP](outputs/solidworks_tote_v2/AGV_Cainiao_Tote_A04L.step) · [L3 Motion GIF](outputs/solidworks_tote_v2/AGV_Tote_A04L_Motion_L3.gif)
@@ -54,7 +53,7 @@ A_Cainiao_AGV/
 ├── requirements.txt
 ├── parameters.json                  ← 官方地图/货架/起点终点参数源（已同步 3 格占位）
 ├── parameters_tote.json             ← AGV-A04-L Rev.2 结构与接口参数
-├── parameters_A03R2_cameras.json    ← 相机标称内参（B 的 D6 位姿引导数据集仍引用，保留）
+├── parameters_A03R2_cameras.json    ← 历史兼容：B 的位姿引导数据集仍引用（非 A04 结构参数）
 ├── modules/
 │   ├── map_model.py                 ← 纯标准库；map_inflate(map, R) 等冻结接口
 │   ├── draw_map.py                  ← 地图 / 敏感性图

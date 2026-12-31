@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""成员A｜一键生成校园菜鸟驿站地图、膨胀安全图、校验数据与敏感性分析。
+"""成员A｜一键生成 AGV-A04-L 六组六层货架存取场景地图、膨胀安全图、校验数据与敏感性分析。
 
 运行：
     python scripts/run_map.py
@@ -43,17 +43,7 @@ def main():
     os.makedirs(out, exist_ok=True)
 
     p = load_parameters(os.path.abspath(args.config))
-    # 图中车体外廓用当前AGV-A04-L Rev.2；parameters.json的robot段仍保留A03历史结构参数，
-    # 这里只覆盖地图展示字段，不改变栅格、R=2或任何导航参数。
-    p["robot"].update({
-        "id": "AGV-A04-L",
-        "overall_length_m": 0.670,
-        "overall_width_m": 0.418,
-        "overall_height_m": 2.136,
-        "half_diagonal_m": 0.3949,
-        "radius_m": 0.40,
-        "radius_cells": 2,
-    })
+    # parameters.json 的 robot 段已是 AGV-A04-L Rev.2 当前结构，不再在绘图前覆盖。
     W, H = grid_shape(p)
     res = float(p["map"]["resolution_m_per_cell"])
     R = int(p["robot"]["radius_cells"])

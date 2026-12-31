@@ -18,7 +18,7 @@ from modules.pedestrian_avoidance import Pedestrian, PedestrianFleet
 from modules.simulation import run_mission
 
 ROOT = Path(__file__).resolve().parents[1]
-QR = str(ROOT / "data" / "qr_dataset" / "base.png")
+QR = str(ROOT / "data" / "qr_base.png")
 RES = A04_SPEC.resolution_m
 
 

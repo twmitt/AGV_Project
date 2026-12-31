@@ -14,7 +14,7 @@
     "_r2_note": "distance_min/max 为 D2 通用识别口径；R2 定稿双相机的实际工作距离、地面覆盖与前倾上限见 pose_guidance.r2_working_distance_boundary"
   },
   "d2_evaluation": {
-    "source": "docs/D2_成员B_参数与扰动方案.md",
+    "source": "B 传感器扰动方案（原 D2 文档已随旧校园场景清理删除，梯度保留在 d2_evaluation 与 tools/generate_b_a04_dataset.py）",
     "width_px": 300,
     "height_px": 300,
     "brightness_min": 0.55,
@@ -120,7 +120,7 @@
       "height_note": "随臂运动，2.105m 仅为展开高位基准，非恒定安装高度"
     },
     "r2_working_distance_boundary": {
-      "basis": "A_Cainiao_AGV/docs/AGV-A03R2_相机标称参数_腕部与下视.md 与 parameters_A03R2_cameras.json(optical_axis.allowed_forward_tilt_from_vertical_down_deg)；B 侧据此定稿工作距离与前倾上限，替代 D2 通用 0.15-0.50m 粗口径",
+      "basis": "A_Cainiao_AGV/parameters_A03R2_cameras.json（历史兼容保留）(optical_axis.allowed_forward_tilt_from_vertical_down_deg)；旧 A03-R2 相机说明文档已随旧方案删除；B 侧据此定稿工作距离与前倾上限，替代 D2 通用 0.15-0.50m 粗口径",
       "general_distance_range_m": [
         0.15,
         0.5
@@ -154,7 +154,7 @@
     }
   },
   "a04": {
-    "basis": "A04货架分层存取_分工改动清单.docx §0.1–§0.4、B1–B5；A_Cainiao_AGV/parameters_tote.json、outputs/solidworks_tote/motion_report.json；modules/controller_a04.py A04Structure；AGV-A04_高料箱存取车说明.md",
+    "basis": "A04货架分层存取_分工改动清单.docx §0.1–§0.4、B1–B5；A_Cainiao_AGV/parameters_tote.json、outputs/solidworks_tote_v2/motion_report.json；modules/controller_a04.py A04Structure；AGV-A04_高料箱存取车说明.md",
     "robot": "AGV-A04",
     "status": "design_nominal_baseline_not_measured",
     "frame_note": "车体坐标（mm）：x 前向、y 向上、z 侧向，原点为车体中心地面投影；停靠时车中心到货架前立面 x=+500 mm，层口牌/层口码中心 x=+480 mm（凸出层口 20 mm）。单位除注明外为 mm。",
@@ -913,7 +913,7 @@
         "limit_switch_lower_mm": -210.0,
         "limit_switch_upper_mm": 1340.0,
         "switch_tolerance_mm": 2.0,
-        "speed_basis": "沿用 A04 旧 solidworks_tote/motion_report.json 线性马达标称 330.5 mm/s（Rev.2 仅 L3 求解且无马达速度字段；Rev.2 RAISE 3.2 s 走 430 mm 反算峰值约 201.5 mm/s，B 上限保持 330.5 不复标，待 A 给 Lift 实测/加速度后重标）",
+        "speed_basis": "沿用 A04 旧 solidworks_tote/motion_report.json 线性马达标称 330.5 mm/s（历史口径；Rev.2 见 solidworks_tote_v2）（Rev.2 仅 L3 求解且无马达速度字段；Rev.2 RAISE 3.2 s 走 430 mm 反算峰值约 201.5 mm/s，B 上限保持 330.5 不复标，待 A 给 Lift 实测/加速度后重标）",
         "accel_basis": "设计假设（A04 Motion 为恒速求解，未给加速度）",
         "travel_note": "A Rev.2 a04_handoff.json:lift.min_mm=−210 / max_mm=+1340；L1 落箱位 −190、叉唇让位位 −204（落箱位再降 14 mm，叉唇顶低于层板顶 2 mm）均在行程内；首版 −200 无法覆盖让位位，旧 −180 作废"
       },
@@ -1027,7 +1027,7 @@
       "synced": [
         "Fork_X 600→670（两级 390+280 同步）",
         "层板深 400→500、叉槽贯通 500",
-        "lift 行程 −200..+1340（A Rev.2 明确 −200，取消清单 −180 旧值）",
+        "lift 行程 −210..+1340（A Rev.2 含叉唇让位位：L1 落箱 −190、让位 −204，旧 −180 与首版 −200 作废）",
         "载货相机改到二级叉 (−280,537,0)/镜头 (−263,537,0)，正对料箱后向码面 195 mm",
         "地面下视相机改到 (338,300,0)、h=0.30 m，车体含相机外廓 670×418",
         "对接门控容差 100→80 mm、5→3°（与 D 侧 dock_face_tol_m=0.08 / heading_tol_deg=3.0 统一）",

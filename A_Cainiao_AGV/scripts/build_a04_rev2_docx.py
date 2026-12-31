@@ -396,7 +396,7 @@ def build():
         ["A5", "相机安装位与支架", "保留下层/顶部；新增随二级叉载货相机和固定地面下视相机位；外廓重算", "B需标定FOV/景深/俯仰、贴码；相机外伸使车长670；码面可达性待试"],
         ["A6", "Motion重算", "首轮已在SolidWorks实机重算L3：14s顺序、141帧、5马达；托台+430→+410→0、Fork_X+670、空叉退后Tote保持+670/+410；报告和GIF已生成", "仅L3实际求解；L1/L2/L4–L6未逐层求解；让位14段(410→396)曲线已更新但未重解；Tote脱叉为运动学重放，无第二次独立复算"],
         ["A7", "力学与结构校核", "质量预算、倾覆、Euler屈曲、货叉挠度初算及边界", "非实测；无FEA/模态/防坠制动/限位/机械互锁设计或试验"],
-        ["A8", "参数依据与文档", "parameters_tote.json、本说明、方案图、交接JSON、层位/时序CSV、旧说明加替代提示；官方A parameters与主线config/a03_map_raw的6组shelf障碍均已同步最终3格；已补SolidWorks实机证据图", "contracts.py/README/main等未改；D 已只保留前立面 60 格并完成 30 单重映射回填"],
+        ["A8", "参数依据与文档", "parameters_tote.json、本说明、方案图、交接JSON、层位/时序CSV；旧300 mm说明已删除；官方A parameters与主线config/a03_map_raw的6组shelf障碍均已同步最终3格；已补SolidWorks实机证据图", "contracts.py/README/main等未改；D 已只保留前立面 60 格并完成 30 单重映射回填"],
     ], widths=[1.2, 3.0, 7.5, 5.3], size=7.9)
 
     heading("7. 给D/B/C的交接与复现", 1)
@@ -423,7 +423,7 @@ def build():
         par.paragraph_format.left_indent = Cm(0.5)
         r = par.add_run(command)
         set_font(r, name="Consolas", size=9.5, color=BLUE)
-    p("前两条本环境已跑过；后两条本次已在SolidWorks 2022实机运行（CAD生成、L3 Motion求解）。重跑会写入outputs/solidworks_tote_v2，先确保目录没有需要保留的Rev.2总装/运动特征。旧outputs/solidworks_tote已在清理提交中移除，仅docs/AGV-A04_高料箱存取车说明.md保留300 mm方案历史说明。", size=9)
+    p("前两条本环境已跑过；后两条本次已在SolidWorks 2022实机运行（CAD生成、L3 Motion求解）。重跑会写入outputs/solidworks_tote_v2，先确保目录没有需要保留的Rev.2总装/运动特征。旧outputs/solidworks_tote与旧300 mm方案说明文档均已在清理提交中移除。", size=9)
 
     heading("8. 未完成与风险清单", 1)
     for i, s in enumerate([

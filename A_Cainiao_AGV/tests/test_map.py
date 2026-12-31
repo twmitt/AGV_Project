@@ -106,7 +106,7 @@ class T1NarrowAndDeadEndTests(unittest.TestCase):
         self.assertIsNone(bfs_shortest_path(grid, (0, 0), (3, 3)))
 
 
-class StationMapTests(unittest.TestCase):
+class ShelfMapTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.p = load_parameters(os.path.join(ROOT, "parameters.json"))
@@ -123,87 +123,31 @@ class StationMapTests(unittest.TestCase):
 
     def test_robot_envelope_matches_radius_rounding(self):
         r = self.p["robot"]
-        self.assertEqual(r["id"], "AGV-A03")
-        # 抓取式升级后的机器人本体实测（不含货箱/低位取货台）
-        self.assertEqual((r["overall_length_m"], r["overall_width_m"], r["overall_height_m"]), (0.64374, 0.44, 0.83601))
+        self.assertEqual(r["id"], "AGV-A04-L")
+        # A04-L Rev.2 收拢外廓：含车头下视相机 670×418×2136 mm
+        self.assertEqual((r["overall_length_m"], r["overall_width_m"], r["overall_height_m"]), (0.670, 0.418, 2.136))
         half_diag = (r["overall_length_m"] ** 2 + r["overall_width_m"] ** 2) ** 0.5 / 2.0
-        self.assertAlmostEqual(half_diag, 0.3899, places=4)
+        self.assertAlmostEqual(half_diag, 0.39485, places=4)
         self.assertLessEqual(half_diag, r["radius_m"])
         self.assertEqual(r["radius_m"], 0.40)
         self.assertEqual(r["radius_cells"], 2)
         self.assertAlmostEqual(r["radius_cells"] * self.p["map"]["resolution_m_per_cell"], r["radius_m"])
-        self.assertLessEqual(r["curb_mass_kg"] + r["payload_kg"], r["gross_mass_kg"] + 1e-9)
-        self.assertAlmostEqual(r["curb_mass_kg"] + r["payload_kg"], r["gross_mass_kg"])
-        self.assertNotIn("screw_drive", r)
-        self.assertEqual(r["drive_type"], "四轮麦克纳姆轮独立驱动（全向，概念）")
+        self.assertEqual(r["drive_type"], "四轮麦克纳姆轮独立驱动（全向）")
         self.assertEqual(r["wheel_count"], 4)
-        self.assertEqual(r["arm"]["configuration"], "四轮麦克纳姆全向底盘 + 一体式三级电动升降躯干 + 四自由度关节臂（回转台+肩/肘/腕俯仰）+ 两节腕部伸缩臂 + 独立开合两指夹爪 + 腕部近距相机")
-        self.assertEqual(r["arm"]["dof_arm"], 4)
-        self.assertEqual(r["arm"]["actuated_in_motion"], 3)
-        self.assertEqual(len(r["arm"]["joint_names"]), 4)
-        lengths = r["arm"]["link_lengths_m"]
-        self.assertEqual((lengths["shoulder_to_elbow"], lengths["elbow_to_wrist"]), (0.3, 0.27))
-        self.assertEqual((lengths["telescope_stage_count"], lengths["telescope_stroke_per_stage"], lengths["telescope_stroke"]), (2, 0.06, 0.12))
-        self.assertEqual((lengths["wrist_to_grasp_center_retracted"], lengths["wrist_to_grasp_center_extended"]), (0.204, 0.324))
-        self.assertEqual(r["arm"]["rated_payload_kg"], 3.0)
-        self.assertEqual((r["arm"]["gripper_opening_m"], r["arm"]["gripper_open_span_m"], r["arm"]["gripper_closed_span_m"]), (0.10, 0.164, 0.10))
-        self.assertEqual(r["arm"]["jaw_stroke_m"], 0.032)
-        self.assertEqual(r["arm"]["parcel_size_m"], [0.14, 0.09, 0.10])
-        self.assertEqual(r["arm"]["grasp_center_deployed_retracted_m"], [0.498, 1.845, 0.0])
-        self.assertEqual(r["arm"]["grasp_center_deployed_extended_m"], [0.618, 1.845, 0.0])
-        self.assertEqual(len(r["arm"]["motion_relative_rotations_deg"]), 3)
-        self.assertEqual(r["arm"]["shoulder_pivot_xy_m"], [0.035, 0.51])
-        self.assertEqual(r["arm"]["shoulder_pivot_lifted_xy_m"], [0.035, 1.41])
-        self.assertEqual((r["arm"]["stow_angles_deg"][2], r["arm"]["deployed_arm_angles_deg"][2]), (0.0, 0.0))
-        self.assertEqual(r["top_shelf_layer_m"], 1.8)
-        self.assertEqual(r["top_shelf_tool_target_xy_m"], [0.498, 1.845])
-        lift = r["lift"]
-        self.assertEqual(lift["stage_count"], 3)
-        self.assertEqual(lift["stroke_per_stage_m"], 0.3)
-        self.assertEqual(lift["total_stroke_m"], 0.9)
-        self.assertEqual(lift["absolute_stage_lifts_m"], [0.3, 0.6, 0.9])
-        self.assertEqual(lift["motion_duration_s"], 2.15)
-        cam = r["vision_camera"]
-        self.assertIn("固定车头", cam["mount"])
-        self.assertIn("不随机械臂/升降躯干运动", cam["mount"])
-        self.assertIn("投递点/格口", cam["qr_target"])
-        self.assertIn("START→PLAN→DRIVE→IDENTIFY→DROP→DONE", cam["team_workflow"])
-        self.assertEqual(cam["body_bbox_mm_xyz"], [282.0, 221.0, -48.0, 320.0, 347.0, 48.0])
-        wc = cam["wrist_camera"]
-        self.assertTrue(wc["enabled_in_model"])
-        self.assertEqual(wc["lens_center_initial_mm"], [226.943, 667.548, 0.0])
-        self.assertEqual(wc["lens_center_deployed_mm"], [387.2, 1923.0, 0.0])
-        self.assertIn("不随伸缩段平移", wc["mount"])
-        self.assertIn("FOV", wc["limitation"])
-        up = self.p["a03_grasp_upgrade"]
-        self.assertEqual((up["wrist_telescope_stages"], up["wrist_telescope_stroke_mm"], up["jaw_stroke_each_mm"]), (2, 120.0, 32.0))
-        self.assertEqual((up["jaw_open_mm"], up["jaw_closed_mm"]), (164.0, 100.0))
-        self.assertEqual((up["motion_duration_s"], up["motion_frame_count"], up["motion_motors"]), (5.0, 51, 10))
-        self.assertIn("Lock", up["grasp_mode"])
-        self.assertEqual(r["curb_mass_kg"], 33.3)
-        self.assertEqual(r["gross_mass_kg"], 36.3)
-        self.assertIn("折叠", r["radius_semantics"])
-        self.assertLessEqual(r["stowed_height_m"], r["overall_height_m"])
-        self.assertGreater(r["deployed_height_m"], r["stowed_height_m"])
-        self.assertGreater(r["deployed_max_length_m"], r["overall_length_m"])
-        self.assertIn("FrontCarrierBeam/RearCarrierBeam", r["bumper_mount"])
-        self.assertIn("33实体", r["bumper_mount"])
-        self.assertIn("甲板立臂", r["wheel_mount"])
-        self.assertEqual(r["wheel_axis_y_m"], 0.06117)
-        budget = r["mass_budget_kg"]
-        self.assertAlmostEqual(sum(v for k, v in budget.items() if k != "payload"), r["curb_mass_kg"])
-        self.assertAlmostEqual(sum(budget.values()), r["gross_mass_kg"])
-        arm_keys = ("arm_turret", "upper_arm", "forearm", "wrist_gripper")
-        self.assertAlmostEqual(r["arm"]["arm_moving_mass_kg"], sum(budget[k] for k in arm_keys))
-        self.assertEqual(budget["lift_system"], 3.0)
-        self.assertEqual(budget["vision_camera"], 0.3)
+        self.assertEqual(r["axle_spacing_m"], 0.37)
+        self.assertEqual(r["lift_range_mm"], [-210.0, 1340.0])
+        self.assertEqual(r["fork_x_range_mm"], [0.0, 670.0])
+        self.assertEqual(r["fork_stage_strokes_mm"], [390.0, 280.0])
+        self.assertEqual(r["tote_mm"], [276.0, 184.0, 210.0])
+        self.assertNotIn("arm", r)
+        self.assertNotIn("a03_grasp_upgrade", self.p)
+        self.assertNotIn("a03r2_landed_model", self.p)
 
     def test_raw_counts(self):
         c = count_values(self.base)
         self.assertEqual(c["total"], 2000)
         # Rev.2: A排北扩1格、B排南扩1格，原136格货架 → 204格（净增68格）。
         self.assertEqual(c["blocked"], 483)
-        self.assertEqual(self.p["robot"]["payload_kg"], 3.0)
 
     def test_wall_and_south_entrance(self):
         checks = verify_wall_and_entrance(self.base, self.p)
@@ -272,7 +216,7 @@ class StationMapTests(unittest.TestCase):
         self.assertEqual(ss["layer_levels_m"], sorted(ss["layer_levels_m"]))
         for a, b in zip(ss["layer_levels_m"], ss["layer_levels_m"][1:]):
             self.assertAlmostEqual(b - a, ss["layer_pitch_m"])
-        self.assertGreaterEqual(ss["layer_clear_height_m"], self.p["robot"]["parcel_limit_m"][2])
+        self.assertGreaterEqual(ss["layer_clear_height_m"], self.p["robot"]["tote_mm"][2] / 1000.0)
         shelves = [o for o in self.p["obstacles"] if o.get("type") == "shelf"]
         self.assertEqual(len(shelves), ss["groups"])
         self.assertTrue(all(o["layers"] == 6 for o in shelves))

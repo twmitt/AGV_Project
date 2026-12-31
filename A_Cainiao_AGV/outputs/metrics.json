@@ -1,6 +1,6 @@
 {
   "config": "D:\\AGV_Project\\A_Cainiao_AGV\\parameters.json",
-  "scene": "校园菜鸟驿站室内包裹投递场景",
+  "scene": "AGV-A04-L 六组六层货架分层存取场景",
   "width": 50,
   "height": 40,
   "resolution_m_per_cell": 0.2,

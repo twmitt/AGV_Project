@@ -32,7 +32,7 @@
 
 - 本次只实际运行了 **L3** 层位Motion；L1/L2/L4–L6的行程由参数表给出，未逐层在SolidWorks重新求解。
 - 官方`A_Cainiao_AGV/parameters.json`和主线`config/a03_map_raw.json`的6组shelf障碍均已同步A Rev.2最终3格/600占位（A y=9..11、B y=19..21；原136格+新增68格=204格），R仍为2格，主路径（至 B1 前对接位 (14,16)，主线演示与 B1 目标格）27步（5.4 m）；R=3 格（0.60 m）时该对接位（面距 0.50 m）会被膨胀带覆盖而失效。D的`load_world_map_rev2`实测幂等（新增0格）；C/B的`load_world_map`直接得到3格图。**D 已回填完成**：按指定前立面重枚举得 60 个合规对接格（13/11/6/13/11/6），30 单全部落在 60 格内（6 组各 5 单、L1–L6 覆盖），`tools/run_a04_layer_delivery.py` 放箱 30/30、取放往返 60/60、零碰撞（软件门控结果，非实物取放验证）。
-- 旧 300 mm 单级方案的 `outputs/solidworks_tote/` 已在清理提交中移除，仅 `docs/AGV-A04_高料箱存取车说明.md` 保留历史说明，不要与 Rev.2 混用。
+- 旧 300 mm 单级方案的 `outputs/solidworks_tote/` 与说明文档均已在清理提交中移除，不再与 Rev.2 混用。
 
 ## D接口回填（Rev.2，不改本目录CAD/Motion实物）
 

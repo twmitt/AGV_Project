@@ -2,7 +2,7 @@
 
 > **结论先行（2026-12-31）**：不沿用清单里的 **Fork_X=600 / 层板深400**。本方案改为 **Fork_X=670 mm（两级 390+280 mm）、层板深500 mm、两条贯通槽全长500 mm、槽中心 z=±80 mm、槽宽34 mm**。料箱从 `TransferFork` 拆成独立零件并前移到叉唇处；最终按 **±80 mm** 停靠误差校核：后溜时料箱后壁仍进层口 **22 mm**，前冲时叉尖距后板 **30 mm**、载货相机余 **13 mm**。
 
-> **交付状态（2026-12-31 20:16 更新）**：已在 **SolidWorks 2022 SP05** 实机重新生成 Rev.2 的 `AGV_Cainiao_Tote_A04L.SLDASM`、STEP和9类新/改零件，并实际求解 **L3 顺序放箱 Motion**：14.0 s、10 fps、141帧，保存重开后读到5个`AEMLinearMotor`。托台实测位移0→+430→+410→0 mm，一级叉+390 mm、二级叉绝对+670 mm，空叉退出后Tote保持x=+670、y=+410 mm。`outputs/solidworks_tote/` 下的旧文件仍是 2026-12-30 的 **300 mm单级、无货架**方案，不能当作Rev.2证据；新输出在 `outputs/solidworks_tote_v2/`。
+> **交付状态（2026-12-31 20:16 更新）**：已在 **SolidWorks 2022 SP05** 实机重新生成 Rev.2 的 `AGV_Cainiao_Tote_A04L.SLDASM`、STEP和9类新/改零件，并实际求解 **L3 顺序放箱 Motion**：14.0 s、10 fps、141帧，保存重开后读到5个`AEMLinearMotor`。托台实测位移0→+430→+410→0 mm，一级叉+390 mm、二级叉绝对+670 mm，空叉退出后Tote保持x=+670、y=+410 mm。旧 300 mm 单级、无货架方案的 `outputs/solidworks_tote/` 与旧说明文档已随清理提交删除，不能当作 Rev.2 证据；Rev.2 输出在 `outputs/solidworks_tote_v2/`。
 
 ![方案总览](../outputs/solidworks_tote_v2/A04L_overview.png)
 
@@ -222,7 +222,7 @@ Lift机械范围 **-210..+1340**，L6顶部相机最高约2116 mm（max lift场�
 | A5 | 相机安装位与支架 | 保留下层/顶部相机；新增载货相机随二级叉；新增固定地面下视相机位；外廓/半对角已重算 | B需标定FOV/景深/俯仰、贴码；朝内相机看Tote后贴码，需确认物体码可贴/可读；相机外伸使车长670 |
 | A6 | Motion重算 | **首轮已在SolidWorks实机重算L3**：14 s顺序、141帧、5个线性马达、重开读到5个；托台+430→+410→0、Fork_X+670、空叉退后Tote保持+670/+410；报告和GIF已生成 | 仅L3实际求解，L1/L2/L4–L6未逐层求解；**叉唇让位14 mm段（410→396）曲线已更新到参数/Motion表但尚未在SolidWorks重解**；Tote脱叉为运动学重放，不是接触/重力求解；无第二次独立复算 |
 | A7 | 力学与结构校核 | 已有质量预算、倾覆、Euler屈曲、货叉挠度初算及边界 | 质量非实测；无FEA/模态/防坠制动/限位/机械互锁设计或试验 |
-| A8 | 参数依据表与文档 | 更新parameters_tote.json、本说明、方案图、交接JSON、层位/时序CSV、旧说明加替代提示；官方A_Cainiao_AGV/parameters.json的6组shelf障碍已同步最终3格；已补SolidWorks实机证据图 | contracts.py/README/main等公共接口未改；D 已只保留前立面 60 格并完成 30 单重映射回填 |
+| A8 | 参数依据表与文档 | 更新parameters_tote.json、本说明、方案图、交接JSON、层位/时序CSV；旧300 mm说明已删除；官方A_Cainiao_AGV/parameters.json的6组shelf障碍已同步最终3格；已补SolidWorks实机证据图 | contracts.py/README/main等公共接口未改；D 已只保留前立面 60 格并完成 30 单重映射回填 |
 
 ## 6. D/B/C交接（可直接回填）
 

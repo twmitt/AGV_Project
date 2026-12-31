@@ -489,7 +489,7 @@ def render_a04_result(result, out_png, grid=None, inflated=None, params=None,
     draw.rectangle([0, 0, W, 88], fill=(30, 58, 95))
     _text(draw, (28, 15), "AGV-A04 升降托台 + 伸缩货叉 · 分层放箱/取箱交接与运行验证", 26, _CARD, True)
     _text(draw, (28, 55),
-          "收拢 670×418 mm · R=2 原地图可达 · Lift_Y −200..+1340 mm · Fork_X 670 mm（390+280）· "
+          "收拢 670×418 mm · R=2 原地图可达 · Lift_Y −210..+1340 mm（含叉唇让位位） · Fork_X 670 mm（390+280）· "
           "降 20 落箱/空叉收叉 · 麦轮横移精对准 ≤±3 mm · LiDAR 19 射线",
           13, (203, 213, 225))
     _text(draw, (W - 28, 34), "C 控制模块 · 对齐 A04 分工改动清单 §0.3/§0.4/C1–C5", 14, (203, 213, 225), anchor="rm")

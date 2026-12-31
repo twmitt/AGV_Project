@@ -92,7 +92,7 @@ class CategoryWiringTests(unittest.TestCase):
         grid, res = load_world_map()
         params = active_params()
         result = run_mission(
-            grid, START, GOAL, str(ROOT / "data/qr_dataset/base.png"), params,
+            grid, START, GOAL, str(ROOT / "data/qr_base.png"), params,
             expected_payload="AGV-BIN-001", identify_validator=validator,
             arm_enabled=True)
         self.assertEqual(result["state"], "DONE")

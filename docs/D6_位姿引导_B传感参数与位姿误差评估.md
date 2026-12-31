@@ -91,7 +91,7 @@ fx=fy=381.3611、cx=320、cy=240（A HFOV 80°），随臂读 `AGV-BIN-` 与 `RA
 ## 5. 工作距离与前倾上限边界（按 R2 定稿双相机重算）
 
 B 侧 D2 规格原 `distance_min/max = 0.15–0.50 m` 为通用识别粗口径；按 A 的
-`AGV-A03-R2 相机标称参数_腕部与下视.md` 与 `parameters_A03R2_cameras.json`
+`parameters_A03R2_cameras.json`（旧 A03-R2 相机说明文档已删除，本文件作为历史兼容保留）
 （`allowed_forward_tilt_from_vertical_down_deg = [0°, 10°]`）定稿双相机边界，
 已同步写入 `b_sensor_spec.json:pose_guidance.r2_working_distance_boundary`。
 

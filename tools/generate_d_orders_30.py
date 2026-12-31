@@ -90,7 +90,7 @@ def generate(count=30, seed=20261229):
                         "待组长与 A 确认；随机的是测试订单，不代表真实货物目的地。"
                         "到站目标码按 B 的 D6 规范统一为货物码 AGV-BIN-（cargo）；"
                         "height_m 的六层层高 0.30~1.80 m 依据 A_Cainiao_AGV/parameters.json"
-                        " 的 shelf_system.layer_levels_m，A04-L Lift_Y 行程 -200..+1340 mm 可达 >=1.80 m；"
+                        " 的 shelf_system.layer_levels_m，A04-L Lift_Y 行程 -210..+1340 mm（含叉唇让位位）可达 >=1.80 m；"
                         "无真实单据与货物，仅作仿真测试。"),
         "scope": "simulation_only",
         "seed": seed,

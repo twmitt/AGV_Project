@@ -1,6 +1,6 @@
 """单次任务编排（C 负责）。A/C 完成各自接口后即可调用。
 
-D4 接口冻结口径（见 docs/D4_接口冻结公示.md）：
+四项冻结接口与状态流口径（contracts.py；旧 D4 公示文档已删除）：
 - 状态流：START→PLAN→DRIVE→IDENTIFY→DROP→DONE，异常统一入 SAFE_STOP；
 - 规划失败、碰撞/超时、二维码连续识别失败均触发 SAFE_STOP；
 - 输出 mission.json 字段 state/path/track/logs，track.csv 与 state_log.csv 由 main.py 写出；
@@ -358,7 +358,7 @@ if __name__ == "__main__":
     out = root / "outputs"
     grid, _ = load_world_map()
     inflated = map_inflate(grid, spec.inflation_radius_cells)
-    qr = root / "data" / "qr_dataset" / "base.png"
+    qr = root / "data" / "qr_base.png"
     if not qr.is_file():
         raise FileNotFoundError("未找到 AGV-A04 标准二维码")
 

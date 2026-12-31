@@ -78,7 +78,7 @@ def run_a04_mission(pedestrians=None, config=None, out_dir=None,
     grid, _ = load_world_map()  # 官方 A 地图，世界坐标（+y 向上）
     inflated = map_inflate(grid, spec.inflation_radius_cells)
     start, goal = START, GOAL
-    qr = root / "data" / "qr_dataset" / "base.png"
+    qr = root / "data" / "qr_base.png"
     if not qr.is_file():
         raise FileNotFoundError(f"未找到标准二维码：{qr}")
 

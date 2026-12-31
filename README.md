@@ -64,8 +64,8 @@ python tools/validate_integration.py
 
 |成员|主要文件|当前状态|
 |---|---|---|
-|A 结构与机构|`A_Cainiao_AGV/`（`modules/map_model.py`、`scripts/a04_layer_design.py`、`parameters.json`、`config/a03_map_raw.json`、`outputs/solidworks_tote_v2/`）|六组六层 3 格货架地图（483 障碍、R=2、至 B1 前对接位 27 步）与 AGV-A04-L Rev.2 结构/两级伸缩叉模型（Fork 670、层板/槽 500、±80 门控、Lift −200..+1340）已落盘|
-|B 传感与驱动|`modules/sensor_model.py`、`modules/image_disturbance.py`、`modules/actuator.py`、`data/b_sensor_spec.json`、`docs/D2_*`、`docs/D6_*`|虚拟激光、图像扰动、限幅与 D6 三类二维码规范已实现；相机安装位置与贴码位置待确认|
+|A 结构与机构|`A_Cainiao_AGV/`（`modules/map_model.py`、`scripts/a04_layer_design.py`、`parameters.json`、`config/a03_map_raw.json`、`outputs/solidworks_tote_v2/`）|六组六层 3 格货架地图（483 障碍、R=2、至 B1 前对接位 27 步）与 AGV-A04-L Rev.2 结构/两级伸缩叉模型（Fork 670、层板/槽 500、±80 门控、Lift −210..+1340）已落盘|
+|B 传感与驱动|`modules/sensor_model.py`、`modules/image_disturbance.py`、`modules/actuator.py`、`data/b_sensor_spec.json`、`docs/D6_*`|虚拟激光、图像扰动、限幅与 D6 三类二维码规范已实现；相机安装位置与贴码位置待确认|
 |C 控制系统|`modules/controller.py`、`controller_a03.py`、`controller_a04.py`、`controller_a04_mission.py`、`state_machine.py`、`simulation.py`、`pedestrian_avoidance.py`|跟踪、状态机、闭环仿真与 A04-L 七相位交接（RAISE→IDENTIFY→ALIGN→FORK→PICKUP/LOWER→RETRACT→RESET）已实现，A04 动态避障已接入|
 |D 软件算法|`modules/astar.py`、`vision.py`、`evaluate_vision.py`、`d_*.py`、`tools/validate_*.py`、`tools/run_a04_layer_delivery.py`、`tests/test_*.py`|A*、二维码识别、统一报告、30 单回归、视觉误差、半径敏感性、类别校验、坐标统一与 D6 `estimate_pose()` 位姿引导；A04 正面 60 对接格枚举/重映射、实际到位几何门控（±80 mm / ±3° / 横向 ≤3 mm）已接入 C 七相位并回归通过|
 
@@ -150,6 +150,6 @@ git pull --ff-only origin main
 
 ## 参数来源
 
-当前主线运动与地图参数统一读取根目录 `parameters.json`（AGV-A04-L 口径：50×40 格、0.20 m/格、膨胀 2 格=0.40 m、轴距 0.37 m、轮距 0.35 m、线速度上限 0.50 m/s、角速度上限 1.0 rad/s、设计加速度 0.30 m/s²、周期 0.05 s、二维码重试 3 次、目标识别率 0.90），依据成员 A 的 AGV-A04-L Rev.2 改造说明（`A_Cainiao_AGV/docs/AGV-A04L_货架分层存取改造说明.md`）与 `A_Cainiao_AGV/parameters_tote.json`；虚拟激光沿用成员 B 的 [D2 方案](docs/D2_成员B_参数与扰动方案.md)（0.60 m、9 射线、±60°、安全距离 0.20 m），相机规格和 D2 评测范围位于 `data/b_sensor_spec.json`。
+当前主线运动与地图参数统一读取根目录 `parameters.json`（AGV-A04-L 口径：50×40 格、0.20 m/格、膨胀 2 格=0.40 m、轴距 0.37 m、轮距 0.35 m、线速度上限 0.50 m/s、角速度上限 1.0 rad/s、设计加速度 0.30 m/s²、周期 0.05 s、二维码重试 3 次、目标识别率 0.90），依据成员 A 的 AGV-A04-L Rev.2 改造说明（`A_Cainiao_AGV/docs/AGV-A04L_货架分层存取改造说明.md`）与 `A_Cainiao_AGV/parameters_tote.json`；虚拟激光沿用成员 B 的扰动与传感口径（0.60 m、9 射线、±60°、安全距离 0.20 m），相机规格和 D2 评测范围位于 `data/b_sensor_spec.json`。
 
-运行彩色路径演示使用 `python demo_astar.py`。视觉评测默认调用 B 的扰动函数，使用 D2 范围。可用 `python evaluate_vision.py --source reference` 运行保留的历史参考实现。
+运行彩色路径演示使用 `python demo_astar.py`。视觉评测默认调用 B 的扰动函数，使用 B 侧单因素扰动范围。可用 `python evaluate_vision.py --source reference` 运行保留的历史参考实现。

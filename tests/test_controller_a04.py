@@ -425,7 +425,7 @@ class A04MissionTests(unittest.TestCase):
         params = a04_params(A04_SPEC)
         ctrl = A04TaskController(layer="L6", expected_qr="AGV-BIN-001")
         result = run_mission(grid, START, GOAL,
-                             str(ROOT / "data" / "qr_dataset" / "base.png"),
+                             str(ROOT / "data" / "qr_base.png"),
                              params, goal_theta_rad=0.0,
                              expected_payload="AGV-BIN-999",
                              a04_enabled=True, a04_controller=ctrl)
