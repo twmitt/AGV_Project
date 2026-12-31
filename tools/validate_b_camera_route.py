@@ -45,7 +45,8 @@ def build_camera_to_categories():
     }
 
 
-def validate():
+def validate(write_output=True):
+    """分相机路由验证。write_output=False 时只返回统计、不写盘（单元测试用）。"""
     cam_cats = build_camera_to_categories()
     # 按 camera_roles() 的声明顺序与 codes 顺序生成，避免 set 迭代顺序导致落盘 JSON 键序漂移
     cat_to_cam = {}
@@ -104,8 +105,9 @@ def validate():
             for cam, v in sorted(stats.items())
         },
     }
-    with open(OUT, "w", encoding="utf-8") as f:
-        json.dump(result, f, ensure_ascii=False, indent=2)
+    if write_output:
+        with open(OUT, "w", encoding="utf-8") as f:
+            json.dump(result, f, ensure_ascii=False, indent=2)
     return result
 
 

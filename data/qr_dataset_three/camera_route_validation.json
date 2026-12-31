@@ -1,5 +1,5 @@
 {
-  "basis": "modules/controller_a03_r2.py camera_roles() + modules.vision.classify_qr",
+  "basis": "modules/controller_a03_r2.py camera_roles()（历史路由数据集口径）+ modules.vision.classify_qr",
   "source": "data/qr_dataset_three/labels.csv",
   "seed": 42,
   "total_frames": 162,

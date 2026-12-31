@@ -1,5 +1,4 @@
 """分相机类别路由验证（B 侧，对齐 A03-R2 camera_roles）。"""
-import json
 import sys
 import unittest
 from pathlib import Path
@@ -39,18 +38,19 @@ class CameraRouteTests(unittest.TestCase):
             self.assertIn(cat, cam_cats[cam])
 
     def test_dataset_route_validation_all_pass(self):
-        res = validate()
+        # 不写盘：validate() 只做内存统计，单元测试不刷新 data/qr_dataset_three/camera_route_validation.json
+        res = validate(write_output=False)
         self.assertEqual(res["total_frames"], 162)
         self.assertEqual(res["overall"]["route_ok"], 162)
         self.assertEqual(res["overall"]["route_ok_rate"], 1.0)
+        self.assertEqual(res["overall"]["decode_ok"], 162)
+        self.assertEqual(res["overall"]["class_ok"], 162)
         self.assertEqual(res["overall"]["cross_camera_frames"], 0)
         self.assertEqual(res["by_camera"]["WristCameraHead"]["frames"], 108)
         self.assertEqual(res["by_camera"]["DownCamera"]["frames"], 54)
-        # 结果文件已落盘
-        saved = json.loads(
-            (ROOT / "data" / "qr_dataset_three" / "camera_route_validation.json")
-            .read_text(encoding="utf-8"))
-        self.assertEqual(saved["overall"]["route_ok_rate"], 1.0)
+        self.assertEqual(res["category_to_camera"],
+                         {"cargo": "WristCameraHead", "shelf": "WristCameraHead",
+                          "landmark": "DownCamera"})
 
 
 if __name__ == "__main__":
