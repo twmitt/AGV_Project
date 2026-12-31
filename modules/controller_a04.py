@@ -1,28 +1,32 @@
 """C 控制模块：AGV-A04 货架分层存取控制适配层（改后方案 / 含放箱与取箱交接）。
 
 依据《A04货架分层存取_分工改动清单.docx》§0.3/§0.4/C1–C5 与 A 包落地模型口径：
-- 收拢地面投影 640×418 mm，半对角线 382.35 mm < 0.40 m -> 0.20 m/格下 R=2 覆盖，
-  50×40 官方地图不变、A* 仍 52 步；固定门架高 2136 mm；
+- 收拢地面投影 670×418 mm（含车前固定地面下视相机外廓），半对角线 394.85 mm
+  < 0.40 m -> 0.20 m/格下 R=2 覆盖不变，50×40 官方地图不变、A* 仍 52 步；
+  固定门架高 2136 mm；
 - 改后行程：Lift_Y 双向 −200..+1340 mm（清单 A3 写 −180..+1340，但 L1 落箱需
-  −190 mm，故控制侧下限取 −200 mm 以保证 L1 闭环）；Fork_X 0..600 mm；
+  −190 mm，故控制侧下限取 −200 mm 以保证 L1 闭环）；Fork_X 0..670 mm
+  （A Rev.2 两级同步前伸 390+280，Motion FORK 段 4.0–7.0 s）；
 - 逐层几何（清单 §0.3，料箱底初始高 490 mm，落箱余量 δ=20 mm）：
   伸叉扫码位 lift_scan = H + 20 − 490 = H − 470，料箱底 = H + 20，叉齿底 = H + 8；
   落箱位     lift_release = lift_scan − 20 = H − 490，料箱底 = H（落在层板），
   叉齿穿槽 12 mm、叉唇底与层板顶齐平，空叉沿槽收回；
   L1..L6 扫码位 −170/+130/+430/+730/+1030/+1330 mm，落箱位再减 20 mm；
-- 叉槽断面：叉齿 z=±66..94（宽 28 mm），槽中心 z=±80、宽 ≥34 mm、长 400 mm
-  （与 D 侧 slot_length_min_mm=400 对齐，贯通层板），单侧余量 3 mm，料箱底宽
-  184 mm 跨两槽、实心支承 116 mm，叉齿进架 320 mm、料箱进架 276 mm（层深 400 mm）；
+- 叉槽断面：叉齿 z=±66..94（宽 28 mm），槽中心 z=±80、宽 ≥34 mm、长 500 mm
+  （A Rev.2 层板深 500 mm，叉槽贯通），单侧余量 3 mm，料箱底宽 184 mm 跨两槽、
+  实心支承 116 mm，叉齿进架 390 mm（叉尖 x=890 − 前立面 500）、料箱进架 102 mm
+  （料箱后壁 x=602 − 前立面 500）；
 - 作业时序（清单 §0.4）：
-  放箱 START→PLAN→DRIVE→RAISE→IDENTIFY→ALIGN→FORK(600)→LOWER(降20落箱)
+  放箱 START→PLAN→DRIVE→RAISE→IDENTIFY→ALIGN→FORK(670=390+280)→LOWER(降20落箱)
        →RETRACT(空叉收叉)→RESET(回行驶位)→DONE
   取货为逆过程：RAISE(扫码位 lift=H−470)→IDENTIFY(层口码内容+位置校验)
        →ALIGN→FORK(先降 20 mm 至入槽位 H−490 再空叉入槽)
        →PICKUP(升 20 mm 至 H−470 托起)→RETRACT(带箱收回)→RESET→DONE
-  ALIGN 为 C 侧补清单 C3 的麦轮 z 向横移精对准（≤±3 mm），弥补 ±5° 停靠航向
-  在 500 mm 面距上约 43.7 mm 的横偏缺口；允许初始横偏 ≤100 mm，按
+  ALIGN 为 C 侧补清单 C3 的麦轮 z 向横移精对准（≤±3 mm），弥补 ±3° 停靠航向
+  在 500 mm 面距上约 26.2 mm 的横偏缺口；允许初始横偏 ≤100 mm，按
   err_n = err × 0.05^n 迭代收敛到 ≤3 mm 或达到步数上限（默认 6 步）；
-- C3 门控：停靠面距 500±80 mm（与 D 侧 dock_face_tol_m=0.08 一致）、车头正对货架面、
+- C3 门控：停靠面距 500±80 mm（与 D 侧 dock_face_tol_m=0.08 一致）、车头航向
+  偏差 ≤3°（与 D 侧 heading_tol_deg=3.0 一致）、
   目标层 lift 在行程内、门架顶不超高、叉齿/叉槽/层板包络无碰撞、错码重试 ≤3，
   失败输出原因码并 SAFE_STOP；
 - C5 异常回退：落箱/取箱失败、卡叉、超行程、错码超时进 SAFE_STOP，
@@ -64,12 +68,13 @@ class A04Structure:
     map_height_cells: int = 40
     resolution_m: float = 0.20
     inflation_radius_cells: int = 2
-    design_radius_m: float = 0.40          # 半对角线 382.35 mm 向上取整
-    # 外形包络（收拢；Fork_X=600 时前伸最前端 x=820 mm，保守总长 940 mm）
-    stowed_length_mm: float = 640.0
+    design_radius_m: float = 0.40          # 半对角线 394.85 mm 向上取整，R=2 不变
+    # 外形包络（收拢 670 含车前固定地面下视相机外廓；Fork_X=670 时叉尖 x=890 mm，
+    # 按旧口径 820+120 同式重算保守总长 890+120=1010 mm）
+    stowed_length_mm: float = 670.0
     stowed_width_mm: float = 418.0
     mast_height_mm: float = 2136.0
-    extended_length_mm: float = 940.0
+    extended_length_mm: float = 1010.0
     # 托台升降（清单 A3：−180..+1340；控制侧取 −200 覆盖 L1 落箱 −190）
     lift_stroke_mm: float = 1322.0         # A 原始 Motion 单向实测行程（仅历史标定）
     lift_min_mm: float = -200.0
@@ -81,24 +86,26 @@ class A04Structure:
     tote_bottom_initial_mm: float = 490.0  # 料箱底初始高度（清单 §0.3 基准）
     motion_component_min_y_mm: float = 1780.0  # 右侧叉滑套，避障净空按此值
     lift_speed_mps: float = 0.3305
-    # 货叉前伸（清单 A4：300 → 600 mm）
-    fork_stroke_mm: float = 600.0
-    fork_speed_mps: float = 0.075
-    motion_duration_s: float = 4.0         # A 原 300 mm Motion 4.0 s / 41 帧；600 mm 需重算
-    # 对接与交接几何（清单 §0.3）
+    # 货叉前伸（A Rev.2：Fork_X 0..670，两级同步前伸 390+280）
+    fork_stroke_mm: float = 670.0
+    fork_stage1_mm: float = 390.0
+    fork_stage2_mm: float = 280.0
+    fork_speed_mps: float = 0.335          # A Rev.2 货叉线速度 0.335 m/s -> 670 mm 走 2.0 s
+    motion_duration_s: float = 670.0 / 1000.0 / 0.335  # 670 mm / 0.335 m/s = 2.0 s
+    # 对接与交接几何（清单 §0.3 + A Rev.2 参数）
     docking_face_distance_mm: float = 500.0     # (R+0.5)×0.20 m
     docking_distance_tol_mm: float = 80.0       # 与 D 侧 dock_face_tol_m=0.08 对齐（覆盖 T2 ±0.10 m 前冲误差）
-    docking_heading_tol_deg: float = 5.0
+    docking_heading_tol_deg: float = 3.0        # 与 D 侧 heading_tol_deg=3.0 一致
     drop_clearance_mm: float = 20.0             # 落箱下降余量 δ
     fork_above_shelf_mm: float = 8.0            # 伸叉位叉齿底高于层板
-    fork_penetration_mm: float = 320.0          # 叉齿进架深度
-    tote_penetration_mm: float = 276.0          # 料箱进架深度
-    shelf_depth_mm: float = 400.0               # 货架深 2 格
+    fork_penetration_mm: float = 390.0          # 叉齿进架深度（叉尖 890 − 前立面 500）
+    tote_penetration_mm: float = 102.0          # 料箱进架深度（料箱后壁 602 − 前立面 500）
+    shelf_depth_mm: float = 500.0               # A Rev.2 层板深 500
     fork_tooth_width_mm: float = 28.0           # 叉齿 z=±66..94
     fork_tooth_z_mm: float = 80.0
     slot_center_z_mm: float = 80.0              # 槽中心 z=±80
     slot_width_mm: float = 34.0                 # 槽宽 ≥34 mm -> 单侧余量 3 mm
-    slot_length_mm: float = 400.0               # 层板深 400 mm：叉槽贯通（与 D 侧 slot_length_min_mm=400 一致）
+    slot_length_mm: float = 500.0               # 层板深 500 mm：叉槽贯通（A Rev.2 slot_length_mm=500）
     tote_base_width_mm: float = 184.0           # 料箱底宽 z=−92..92
     shelf_support_mm: float = 116.0             # 料箱底实心支承
     # 相机（随托台升降）
@@ -151,7 +158,7 @@ A04_DEPLOY_PHASES = ("RAISE", "FORK", "LOWER", "RETRACT", "RESET")
 # C3 门控失败原因码
 A04_REASON_CODES = {
     "E_FACE_DIST": "停靠面距偏离 500 mm 超过停靠误差",
-    "E_HEADING": "车头未正对货架面（航向误差超 5°）",
+    "E_HEADING": "车头未正对货架面（航向误差超 3°）",
     "E_LIFT_RANGE": "目标层举升行程越界",
     "E_MAST_HEIGHT": "托台/顶部相机超出门架 2136 mm",
     "E_SLOT_GEOM": "叉齿/叉槽/层板包络干涉或支承不足",
@@ -216,7 +223,7 @@ def lift_duration_s(lift_mm: float, spec: A04Structure = A04_SPEC) -> float:
 
 
 def fork_duration_s(fork_mm: float = None, spec: A04Structure = A04_SPEC) -> float:
-    """按 A04 货叉速度估算伸/收叉时间（s）；600 mm 约 8.0 s。"""
+    """按 A04 Rev.2 货叉速度估算伸/收叉时间（s）；670 mm / 0.335 m/s = 2.0 s。"""
     return (spec.fork_stroke_mm if fork_mm is None else abs(fork_mm)) / 1000.0 / spec.fork_speed_mps
 
 
@@ -231,6 +238,8 @@ def handoff_geometry_audit(spec: A04Structure = A04_SPEC) -> dict:
     slot_length_needed = max(spec.fork_penetration_mm,
                              spec.fork_penetration_mm + spec.docking_distance_tol_mm,
                              spec.shelf_depth_mm)
+    fork_tip_x_mm = spec.docking_face_distance_mm + spec.fork_penetration_mm
+    tote_rear_x_mm = spec.docking_face_distance_mm + spec.tote_penetration_mm
     return {
         "slot_center_z_mm": spec.slot_center_z_mm,
         "slot_width_mm": spec.slot_width_mm,
@@ -242,16 +251,22 @@ def handoff_geometry_audit(spec: A04Structure = A04_SPEC) -> dict:
         "single_side_margin_mm": round(side_margin, 3),
         "slot_clear": (side_margin >= 0.0
                        and spec.slot_length_mm >= slot_length_needed - 1e-9),
+        "fork_stroke_mm": spec.fork_stroke_mm,
+        "stage1_mm": spec.fork_stage1_mm,
+        "stage2_mm": spec.fork_stage2_mm,
         "fork_penetration_mm": spec.fork_penetration_mm,
         "tote_penetration_mm": spec.tote_penetration_mm,
         "shelf_depth_mm": spec.shelf_depth_mm,
+        "fork_tip_x_mm": round(fork_tip_x_mm, 3),
+        "tote_rear_x_mm": round(tote_rear_x_mm, 3),
         "tote_inside_shelf": 0.0 <= spec.tote_penetration_mm <= spec.shelf_depth_mm,
         "tote_base_width_mm": spec.tote_base_width_mm,
         "shelf_support_mm": spec.shelf_support_mm,
         "support_ok": spec.shelf_support_mm > 0.0,
         "drop_clearance_mm": spec.drop_clearance_mm,
         "fork_above_shelf_mm": spec.fork_above_shelf_mm,
-        "note": "C 侧按清单 §0.3 数值做解析包络校核；槽长 400 与 D 侧 slot_length_min_mm 一致；A 侧层板叉槽实体尚未建模",
+        "note": "C 侧按 A Rev.2 数值做解析包络校核：层深/槽长 500 贯通、叉尖 x=890、"
+                "料箱后壁 x=602；A 侧层板叉槽实体已按 Rev.2 建模，D 侧需同步 Rev.2 参数",
     }
 
 
@@ -488,7 +503,7 @@ def a04_motion_guard(prev_omega: float, cmd_omega: float, dt_s: float,
 
 
 def a04_avoidance_config(spec: A04Structure = A04_SPEC) -> AvoidanceConfig:
-    """A04 行驶圆 0.40 m 的动态避障口径（与 A04 半对角线 382.35 mm 对齐）。"""
+    """A04 行驶圆 0.40 m 的动态避障口径（与 A04 Rev.2 半对角线 394.85 mm 对齐）。"""
     return replace(a03_avoidance_config(A03_SPEC),
                    robot_radius_m=spec.design_radius_m)
 
@@ -571,7 +586,23 @@ class A04TaskController:
             from .sensor_model import ForkContentGate
             self.layer_gate = ForkContentGate(self.layer_code, expected_category="shelf")
         from .actuator import A04Actuator
-        self.actuator = actuator if actuator is not None else A04Actuator()
+        if actuator is not None:
+            self.actuator = actuator
+        else:
+            # C 侧按 A04Structure（A Rev.2）覆盖 B5 执行器的 Fork_X 行程/限速/限位，
+            # 避免 B 侧旧 600 mm / 0.075 m/s 配置把 670 mm 伸叉钳位并误报限位故障
+            import copy
+            from .actuator import a04_actuator_spec
+            cfg = copy.deepcopy(a04_actuator_spec())
+            fork_cfg = cfg["fork"]
+            fork_cfg["doc_travel_mm"] = [0.0, float(self.spec.fork_stroke_mm)]
+            fork_cfg["travel_mm"] = [0.0, float(self.spec.fork_stroke_mm)]
+            fork_cfg["max_speed_mps"] = float(self.spec.fork_speed_mps)
+            fork_cfg["max_accel_mps2"] = float(self.spec.fork_speed_mps)
+            fork_cfg["limit_switch_extended_mm"] = float(self.spec.fork_stroke_mm)
+            fork_cfg["speed_basis"] = "A Rev.2 Motion：Fork_X 峰值 335 mm/s（两级 390+280 同时动作）"
+            fork_cfg["accel_basis"] = "C 侧按峰值 0.335 m/s / 0.335 m/s² 梯形曲线，670 mm 约 3.0 s"
+            self.actuator = A04Actuator(config=cfg)
 
     @property
     def phases(self) -> tuple:
@@ -924,6 +955,8 @@ class A04TaskController:
                 self.tote_on_fork = True
             detail = {
                 "stroke_mm": spec.fork_stroke_mm,
+                "stage1_mm": spec.fork_stage1_mm,
+                "stage2_mm": spec.fork_stage2_mm,
                 "speed_mps": spec.fork_speed_mps,
                 "duration_s": round(fork_duration_s(spec.fork_stroke_mm, spec), 3),
                 "lift_before_fork_mm": round(lift_before, 3),
@@ -1017,7 +1050,7 @@ class A04TaskController:
         if p == "RETRACT":
             if self.mode == "deposit":
                 ok = (not self.tote_on_fork and self.tote_on_shelf)
-                reason = ("空叉沿叉槽收回至 0 mm，料箱留在层板" if ok
+                reason = ("空叉沿叉槽收回 670 mm（两级 390+280）至 0 mm，料箱留在层板" if ok
                           else "禁止带箱收叉或落箱未完成，拒绝收叉")
             else:
                 ok = bool(self.tote_on_fork)
@@ -1027,7 +1060,11 @@ class A04TaskController:
                 reached, act = self._drive_fork(0.0, gate_open=True)   # 收叉方向不受 gate_open 限制
                 ok = bool(reached)
             detail = {"fork_extended_mm": self.fork_extended_mm,
+                      "stroke_mm": spec.fork_stroke_mm,
+                      "stage1_mm": spec.fork_stage1_mm,
+                      "stage2_mm": spec.fork_stage2_mm,
                       "speed_mps": spec.fork_speed_mps,
+                      "duration_s": round(fork_duration_s(spec.fork_stroke_mm, spec), 3),
                       "tote_on_fork": self.tote_on_fork,
                       "tote_on_shelf": self.tote_on_shelf,
                       "actuator": act}
@@ -1077,7 +1114,7 @@ class A04TaskController:
         handoff_ok = (self.tote_on_shelf if self.mode == "deposit" else self.tote_on_fork)
         return {
             "robot": "AGV-A04",
-            "source": "A04货架分层存取_分工改动清单.docx §0.3/§0.4/C1–C5 + A_Cainiao_AGV/parameters_tote.json",
+            "source": "A04货架分层存取_分工改动清单.docx §0.3/§0.4/C1–C5 + A_Cainiao_AGV/parameters_tote.json (A Rev.2)",
             "mode": self.mode,
             "phases": list(self.phases),
             "layer": self.layer,
@@ -1086,6 +1123,11 @@ class A04TaskController:
             "target_lift_release_mm": round(self.target_lift_release_mm, 3),
             "lift_range_mm": [self.spec.lift_min_mm, self.spec.lift_max_mm],
             "fork_stroke_mm": self.spec.fork_stroke_mm,
+            "stage1_mm": self.spec.fork_stage1_mm,
+            "stage2_mm": self.spec.fork_stage2_mm,
+            "fork_speed_mps": self.spec.fork_speed_mps,
+            "fork_duration_s": round(fork_duration_s(self.spec.fork_stroke_mm, self.spec), 3),
+            "docking_heading_tol_deg": self.spec.docking_heading_tol_deg,
             "docking": self.docking_detail,
             "actual_docking": self.actual_docking,
             "position_checked": bool(self.position_checked),
@@ -1142,7 +1184,8 @@ class A04TaskController:
             },
             "actuator": self.actuator.status(),
             "boundaries": [
-                "C 侧按清单实现放箱/取箱交接时序与门控；A 侧料箱实体解耦、层板叉槽、顺序 Motion 重算尚未落地",
+                "C 侧按清单与 A Rev.2 参数实现放箱/取箱交接时序与解析门控；"
+                "A 侧 Rev.2 已给料箱解耦、层板叉槽与 Motion 参数，D 侧需同步 Rev.2 参数重跑 30 单",
                 "无质量/质心、门架屈曲、货叉挠度、防坠制动与整机倾覆校核",
                 "相机帧与识别率为 B 侧投影仿真口径（data/b_sensor_spec.json:a04、data/qr_dataset_a04），非实物相机实测",
                 "软件门控与解析包络校核不等于实物交接验证或安全认证",
@@ -1170,8 +1213,22 @@ if __name__ == "__main__":
               f"落箱 lift={release:.0f} mm, 举升 {lift_duration_s(scan):.2f} s")
     assert lift_to_scan_mm("L6") == 1330.0 and lift_to_release_mm("L6") == 1310.0
     assert lift_to_scan_mm("L1") == -170.0 and lift_to_release_mm("L1") == -190.0
-    assert A04_SPEC.slot_length_mm == 400.0 and A04_SPEC.docking_distance_tol_mm == 80.0
+    assert A04_SPEC.slot_length_mm == 500.0 and A04_SPEC.shelf_depth_mm == 500.0
+    assert A04_SPEC.docking_distance_tol_mm == 80.0
+    assert A04_SPEC.docking_heading_tol_deg == 3.0
     assert A04_SPEC.lateral_max_error_mm == 100.0
+    assert A04_SPEC.fork_stroke_mm == 670.0
+    assert A04_SPEC.fork_stage1_mm + A04_SPEC.fork_stage2_mm == A04_SPEC.fork_stroke_mm
+    assert A04_SPEC.fork_penetration_mm == 390.0 and A04_SPEC.tote_penetration_mm == 102.0
+    assert A04_SPEC.stowed_length_mm == 670.0 and A04_SPEC.extended_length_mm == 1010.0
+    assert abs(audit["half_diagonal_mm"] - 394.85) < 0.01
+    assert abs(fork_duration_s() - 2.0) < 1e-6
+    assert abs(A04_SPEC.fork_speed_mps - 0.335) < 1e-9
+    assert A04_SPEC.shelf_depth_mm == 500.0 and A04_SPEC.slot_length_mm == 500.0
+    assert A04_SPEC.docking_heading_tol_deg == 3.0
+    print(f"Fork_X 0..{A04_SPEC.fork_stroke_mm:.0f} mm（390+280），"
+          f"v={A04_SPEC.fork_speed_mps:.4f} m/s，全程 {fork_duration_s():.3f} s；"
+          f"航向门控 ±{A04_SPEC.docking_heading_tol_deg:.0f}°")
     align = lateral_align_solve(100.0)
     assert align["converged"] and align["iterations"] == 2
     print(f"横移迭代 err×0.05^n：100 -> {align['trace_mm']}，{align['iterations']} 步收敛 ≤3 mm")
@@ -1193,6 +1250,9 @@ if __name__ == "__main__":
         raise_ev = rep["timeline"][0]["detail"]
         assert raise_ev["target_lift_mm"] == rep["target_lift_scan_mm"]
         fork_ev = [t["detail"] for t in rep["timeline"] if t["phase"] == "FORK"][0]
+        assert fork_ev["stage1_mm"] == 390.0 and fork_ev["stage2_mm"] == 280.0
+        retract_ev = [t["detail"] for t in rep["timeline"] if t["phase"] == "RETRACT"][0]
+        assert retract_ev["stage1_mm"] == 390.0 and retract_ev["stage2_mm"] == 280.0
         if mode == "retrieve":
             assert fork_ev["fork_lift_mm"] == rep["target_lift_release_mm"]
             assert fork_ev["approach_lower_mm"] == 20.0

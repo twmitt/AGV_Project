@@ -110,14 +110,29 @@ def shelf_blocks_for_spec(blocks=None, spec=A04_SPEC):
     return out, added
 
 
-def load_world_map_rev2(spec=A04_SPEC, path=None):
-    """D 侧 Rev.2 地图：A 包 50×40 栅格 + 货架背面按 3 格占位补 1 格障碍。
+def shelf_occupied_cells(blocks):
+    """货架块覆盖的全部栅格（世界坐标）集合。"""
+    cells = set()
+    for (x0, x1, y0, y1, _sid) in blocks:
+        for x in range(int(x0), int(x1) + 1):
+            for y in range(int(y0), int(y1) + 1):
+                cells.add((x, y))
+    return cells
 
-    主路线（52 步）不受影响；货架背后新增占用格不再可驶入，避免撞 500 mm 实体层板。
+
+def load_world_map_rev2(spec=A04_SPEC, path=None):
+    """D 侧 Rev.2 地图：A 包 50×40 栅格 + 按货架块实际占位（3 格）标障碍。
+
+    统一按 ``shelf_blocks_for_spec`` 的 3 格占位结果标记货架覆盖格：
+    - A 包 ``parameters.json`` 仍是 2 格/400 投影时：背面补 1 格（68 格）；
+    - A 包已改成 3 格/600 而主线栅格 ``config/a03_map_raw.json`` 仍 2 格时：
+      同样把这 68 个背面格标成障碍（避免漏标）。
+    主路线（52 步）不受影响；货架占用格不再可驶入，避免撞 500 mm 实体层板。
     """
     grid, res = load_world_map(path) if path is not None else load_world_map()
     grid = [row[:] for row in grid]
-    for (x, y) in sorted(shelf_blocks_for_spec(spec=spec)[1]):
+    blocks = shelf_blocks_for_spec(spec=spec)[0]
+    for (x, y) in sorted(shelf_occupied_cells(blocks)):
         if 0 <= y < len(grid) and 0 <= x < len(grid[0]):
             grid[y][x] = 1
     return grid, res
