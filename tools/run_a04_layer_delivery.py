@@ -39,15 +39,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--orders", type=Path, default=ROOT / "config/d_orders_30.json")
     parser.add_argument("--output", type=Path, default=ROOT / "outputs/a04_layer_delivery")
+    parser.add_argument("--cargo", default=None,
+                        help="只执行指定货物码的 1 单（单次取放演示），例如 AGV-BIN-006")
     args = parser.parse_args()
     cfg = json.loads(args.orders.read_text(encoding="utf-8-sig"))
     grid, res = load_world_map()
     if not isinstance(cfg.get("a04_shelf_access"), dict) or not cfg["a04_shelf_access"].get("enabled"):
         raise SystemExit("订单配置未启用 a04_shelf_access，请先按 A04 对接格重映射")
+    orders = cfg["orders"]
+    if args.cargo:
+        if args.cargo not in orders:
+            raise SystemExit(f"订单配置中不存在货物码：{args.cargo}")
+        orders = {args.cargo: orders[args.cargo]}
     args.output.mkdir(parents=True, exist_ok=True)
 
     all_frames, waypoints, missions = [], [], []
-    for cargo, order in cfg["orders"].items():
+    for idx_order, (cargo, order) in enumerate(orders.items(), start=1):
         cargo_img, _ = standard_image(cargo)
         arrival_img, _ = standard_image(order["target_qr"])
         result = run_delivery_task(cargo_img, arrival_img, cfg)
@@ -112,14 +119,19 @@ def main():
         missions.append({"cargo": cargo, "state": result["state"],
                          "reason": result.get("reason"),
                          "deploy_check": deploy, "pickplace_execution": pp})
-        print(f"[{len(waypoints):2d}/{len(cfg['orders'])}] {cargo} L{order.get('layer')} "
+        print(f"[{idx_order:2d}/{len(orders)}] {cargo} L{order.get('layer')} "
               f"{order.get('shelf_id')} {result['state']} "
               f"face={audit.get('face_m')}m lift={order.get('lift_mm')}mm "
               f"{'PASS' if passed else 'FAIL'}", flush=True)
 
+    try:  # --orders 可能是相对当前目录的路径，不能直接 relative_to(ROOT)
+        orders_file = str(args.orders.resolve().relative_to(ROOT)).replace("\\", "/")
+    except ValueError:
+        orders_file = str(args.orders).replace("\\", "/")
     summary = {
         "scope": "A04 六层货架分层存取软件门控与几何校核（A04 三维机构待 A 落地）",
-        "orders_file": str(args.orders.relative_to(ROOT)).replace("\\", "/"),
+        "orders_file": orders_file,
+        "cargo_filter": args.cargo,
         "order_count": len(waypoints),
         "passed": sum(1 for w in waypoints if w["passed"]),
         "failed": sum(1 for w in waypoints if not w["passed"]),
