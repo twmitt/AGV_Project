@@ -126,8 +126,10 @@ class A04TaskControllerTests(unittest.TestCase):
     def test_deposit_seven_phase_handoff(self):
         """清单 §0.4 放箱闭环：降 20 落箱、空叉收叉、料箱留在层板。"""
         ctrl = self._controller(lateral_error_mm=42.0)
+        ev = {}
         for phase in A04_PHASES:
-            ok, _, _ = ctrl.step(phase)
+            ok, _, detail = ctrl.step(phase)
+            ev[phase] = detail
             self.assertTrue(ok, f"{phase} 门控拒绝")
         audit = ctrl.audit()
         self.assertTrue(audit["all_gates_pass"])
@@ -139,17 +141,54 @@ class A04TaskControllerTests(unittest.TestCase):
         self.assertFalse(audit["handoff"]["tote_on_fork"])
         self.assertEqual(audit["handoff"]["drop_clearance_mm"], 20.0)
         self.assertTrue(audit["geometry"]["radius_covers_body"])
+        # 放箱同样先停在扫码位，IDENIFY 记录位置校验
+        self.assertEqual(ev["RAISE"]["target_lift_mm"], 1330.0)
+        self.assertEqual(ev["RAISE"]["lift_kind"], "scan")
+        self.assertTrue(ev["IDENTIFY"]["position_checked"])
+        self.assertTrue(ev["IDENTIFY"]["scan_position_checked"])
+        self.assertEqual(ev["IDENTIFY"]["current_lift_mm"], 1330.0)
+        self.assertEqual(ev["FORK"]["fork_lift_mm"], 1330.0)
+        self.assertEqual(ev["FORK"]["approach_lower_mm"], 0.0)
+        self.assertEqual(ev["FORK"]["fork_lift_kind"], "scan")
 
     def test_retrieve_seven_phase_reverse(self):
-        """清单 §0.4 取货逆过程：空叉入槽 → 升 20 托起 → 载箱收叉 → 复位。"""
+        """清单 §0.4 取货逆过程：扫码位 H−470 校验 → 降 20 mm 入槽伸叉 → 升 20 mm 托起 → 载箱收叉 → 复位。"""
         ctrl = self._controller(mode="retrieve", lateral_error_mm=20.0)
+        ev = {}
         for phase in A04_RETRIEVE_PHASES:
-            ok, _, _ = ctrl.step(phase)
+            ok, _, detail = ctrl.step(phase)
+            ev[phase] = detail
             self.assertTrue(ok, f"{phase} 取货门控拒绝")
         audit = ctrl.audit()
         self.assertTrue(audit["all_gates_pass"])
         self.assertTrue(audit["handoff"]["tote_on_fork"])
         self.assertFalse(audit["handoff"]["tote_on_shelf"])
+        # 取货 RAISE 停扫码位 H−470（不是落箱位 H−490），位置校验可做
+        self.assertEqual(ev["RAISE"]["target_lift_mm"], 1330.0)
+        self.assertEqual(ev["RAISE"]["lift_kind"], "scan")
+        self.assertEqual(ev["IDENTIFY"]["current_lift_mm"], 1330.0)
+        self.assertTrue(ev["IDENTIFY"]["position_checked"])
+        self.assertTrue(ev["IDENTIFY"]["scan_position_checked"])
+        self.assertTrue(audit["position_checked"])
+        self.assertTrue(audit["scan_position_checked"])
+        # 伸叉前先降 20 mm 到入槽位 H−490，PICKUP 再升 20 mm 回 H−470 托起
+        self.assertEqual(ev["FORK"]["lift_before_fork_mm"], 1330.0)
+        self.assertEqual(ev["FORK"]["fork_lift_mm"], 1310.0)
+        self.assertEqual(ev["FORK"]["approach_lower_mm"], 20.0)
+        self.assertEqual(ev["FORK"]["fork_lift_kind"], "slot_insert")
+        self.assertEqual(ev["PICKUP"]["lift_before_mm"], 1310.0)
+        self.assertEqual(ev["PICKUP"]["lift_mm"], 1330.0)
+        self.assertEqual(ev["PICKUP"]["actual_rise_mm"], 20.0)
+
+    def test_identify_requires_scan_position(self):
+        """未到扫码位 H−470 时 IDENTIFY 不能做位置校验，报 E_SCAN_POS。"""
+        ctrl = self._controller(lateral_error_mm=0.0)
+        ok, reason, detail = ctrl.step("IDENTIFY")
+        self.assertFalse(ok)
+        self.assertEqual(ctrl.reason_code, "E_SCAN_POS")
+        self.assertFalse(detail["scan_position_checked"])
+        self.assertFalse(detail["position_checked"])
+        self.assertIn("扫码位", reason)
 
     def test_c3_docking_gate_reasons(self):
         _, _, detail = self._controller(face_distance_mm=650.0).docking_gate()
@@ -295,6 +334,13 @@ class A04MissionTests(unittest.TestCase):
         self.assertTrue(exec_audit["handoff"]["tote_on_fork"])
         self.assertFalse(exec_audit["handoff"]["tote_on_shelf"])
         self.assertEqual(len(exec_audit["timeline"]), 7)
+        self.assertTrue(exec_audit["position_checked"])
+        self.assertTrue(exec_audit["scan_position_checked"])
+        ev = {t["phase"]: t["detail"] for t in exec_audit["timeline"]}
+        self.assertEqual(ev["RAISE"]["target_lift_mm"], 1330.0)
+        self.assertEqual(ev["IDENTIFY"]["current_lift_mm"], 1330.0)
+        self.assertEqual(ev["FORK"]["fork_lift_mm"], 1310.0)
+        self.assertEqual(ev["PICKUP"]["lift_mm"], 1330.0)
 
     def test_wrong_qr_triggers_safe_stop(self):
         from modules.simulation import run_mission

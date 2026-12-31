@@ -16,8 +16,9 @@
 - 作业时序（清单 §0.4）：
   放箱 START→PLAN→DRIVE→RAISE→IDENTIFY→ALIGN→FORK(600)→LOWER(降20落箱)
        →RETRACT(空叉收叉)→RESET(回行驶位)→DONE
-  取货为逆过程：RAISE(空叉入槽位)→IDENTIFY→ALIGN→FORK(空叉入槽)
-       →PICKUP(升20托起)→RETRACT(带箱收回)→RESET→DONE
+  取货为逆过程：RAISE(扫码位 lift=H−470)→IDENTIFY(层口码内容+位置校验)
+       →ALIGN→FORK(先降 20 mm 至入槽位 H−490 再空叉入槽)
+       →PICKUP(升 20 mm 至 H−470 托起)→RETRACT(带箱收回)→RESET→DONE
   ALIGN 为 C 侧补清单 C3 的麦轮 z 向横移精对准（≤±3 mm），弥补 ±5° 停靠航向
   在 500 mm 面距上约 43.7 mm 的横偏缺口；允许初始横偏 ≤100 mm，按
   err_n = err × 0.05^n 迭代收敛到 ≤3 mm 或达到步数上限（默认 6 步）；
@@ -155,6 +156,7 @@ A04_REASON_CODES = {
     "E_MAST_HEIGHT": "托台/顶部相机超出门架 2136 mm",
     "E_SLOT_GEOM": "叉齿/叉槽/层板包络干涉或支承不足",
     "E_LATERAL": "叉槽横向对准超 ±3 mm",
+    "E_SCAN_POS": "识码时托台不在扫码位 H−470，无法校验层口码位置",
     "E_LIDAR": "LiDAR 前向扇区近距遮挡",
     "E_QR": "目标码未识别或内容不匹配",
     "E_HANDOFF": "交接状态不合法（带箱收叉或未脱叉）",
@@ -530,6 +532,8 @@ class A04TaskController:
         self.lateral_iterations = 0
         self.lateral_trace_mm = []
         self.lateral_converged = False
+        self.scan_position_checked = False
+        self.position_checked = False
         self.tote_on_fork = (self.mode == "deposit")
         self.tote_on_shelf = False
         self.timeline = []
@@ -627,8 +631,8 @@ class A04TaskController:
         p = str(phase).upper()
         spec = self.spec
         if p == "RAISE":
-            target = (self.target_lift_release_mm if self.mode == "retrieve"
-                      else self.target_lift_scan_mm)
+            # 放箱与取货都先停在扫码/伸叉位 lift_scan=H−470，保证层口码位置可校验
+            target = self.target_lift_scan_mm
             ok = (spec.lift_min_mm <= target <= spec.lift_max_mm
                   and spec.top_cam_y_initial_mm + target <= spec.mast_height_mm)
             self.lift_mm = target if ok else self.lift_mm
@@ -637,6 +641,7 @@ class A04TaskController:
                 "layer": self.layer,
                 "layer_height_mm": layer_height_mm(self.layer, spec),
                 "target_lift_mm": round(target, 3),
+                "lift_kind": "scan",
                 "duration_s": round(lift_duration_s(target, spec), 3),
                 "lower_camera_y_mm": round(spec.lower_cam_y_initial_mm + self.lift_mm, 1),
                 "fork_under_y_mm": round(spec.fork_under_initial_mm + self.lift_mm, 1),
@@ -644,21 +649,37 @@ class A04TaskController:
                 "top_camera_y_mm": round(spec.top_cam_y_initial_mm + self.lift_mm, 1),
             }
             return self._record(p, ok,
-                                "托台升至空叉入槽位" if self.mode == "retrieve" else "托台升至目标层扫码/伸叉位",
+                                "托台升至目标层扫码/伸叉位（lift_scan=H−470）",
                                 detail, "E_LIFT_RANGE" if not ok else None)
 
         if p == "IDENTIFY":
             dock_ok, dock_reason, dock_detail = self.docking_gate()
-            ok = bool(self.expected_qr) and dock_ok
-            code = "E_QR" if not self.expected_qr else dock_detail["reason_code"]
+            scan_ok = abs(self.lift_mm - self.target_lift_scan_mm) <= 1e-6
+            self.scan_position_checked = bool(scan_ok)
+            self.position_checked = bool(scan_ok)
+            ok = bool(self.expected_qr) and dock_ok and scan_ok
+            if not self.expected_qr:
+                code = "E_QR"
+            elif not scan_ok:
+                code = "E_SCAN_POS"
+            else:
+                code = dock_detail["reason_code"]
             detail = {
                 "expected_qr": self.expected_qr,
                 "policy": "success && content == expected_qr（expected_category='cargo'），错码重试 ≤3",
+                "scan_position_mm": round(self.target_lift_scan_mm, 3),
+                "current_lift_mm": round(self.lift_mm, 3),
+                "scan_position_checked": self.scan_position_checked,
+                "position_checked": self.position_checked,
                 "docking": dock_detail,
             }
-            return self._record(p, ok,
-                                "目标码内容校验通过且 C3 对接门控放行" if ok else f"识码/对接门控拒绝：{dock_reason}",
-                                detail, code)
+            if not scan_ok:
+                reason = (f"识码时托台 lift={self.lift_mm:.1f} mm 不在扫码位 "
+                          f"{self.target_lift_scan_mm:.1f} mm，无法校验层口码位置")
+            else:
+                reason = ("目标码内容与扫码位位置校验通过且 C3 对接门控放行" if ok
+                          else f"识码/对接门控拒绝：{dock_reason}")
+            return self._record(p, ok, reason, detail, code)
 
         if p == "ALIGN":
             err = abs(self.lateral_error_mm)
@@ -698,10 +719,14 @@ class A04TaskController:
 
         if p == "FORK":
             geom = handoff_geometry_audit(spec)
+            lift_before = self.lift_mm
             ok = (abs(self.lateral_residual_mm) <= spec.lateral_tolerance_mm
                   and (self.last_lidar is None or self.last_lidar["lidar_clear"])
                   and geom["slot_clear"] and geom["tote_inside_shelf"]
                   and (self.docking_detail is None or self.docking_detail["ok"]))
+            if ok and self.mode == "retrieve":
+                # 取货：伸叉前由扫码位 H−470 降 20 mm 到空叉入槽位 H−490（叉齿穿槽）
+                self.lift_mm = self.target_lift_release_mm
             self.fork_extended_mm = spec.fork_stroke_mm if ok else 0.0
             if ok and self.mode == "deposit":
                 self.tote_on_fork = True
@@ -709,13 +734,17 @@ class A04TaskController:
                 "stroke_mm": spec.fork_stroke_mm,
                 "speed_mps": spec.fork_speed_mps,
                 "duration_s": round(fork_duration_s(spec.fork_stroke_mm, spec), 3),
+                "lift_before_fork_mm": round(lift_before, 3),
+                "fork_lift_mm": round(self.lift_mm, 3),
+                "approach_lower_mm": round(lift_before - self.lift_mm, 3) if self.mode == "retrieve" else 0.0,
+                "fork_lift_kind": "slot_insert" if self.mode == "retrieve" else "scan",
                 "fork_under_y_mm": round(spec.fork_under_initial_mm + self.lift_mm, 1),
                 "tote_bottom_y_mm": round(spec.tote_bottom_initial_mm + self.lift_mm, 1),
                 "tote_on_fork": self.tote_on_fork,
                 "slot_clear": geom["slot_clear"],
                 "single_side_margin_mm": geom["single_side_margin_mm"],
             }
-            reason = ("货叉前伸 600 mm 到位（放箱载料箱 / 取货空叉入槽）" if ok
+            reason = ("货叉前伸 600 mm 到位（放箱载料箱 / 取货降至入槽位后空叉入槽）" if ok
                       else "横移未对准、LiDAR 遮挡或叉槽包络不满足，拒绝伸叉")
             return self._record(p, ok, reason, detail,
                                 "E_LIDAR" if (self.last_lidar and not self.last_lidar["lidar_clear"])
@@ -748,14 +777,18 @@ class A04TaskController:
             ok = (self.mode == "retrieve"
                   and abs(self.fork_extended_mm - spec.fork_stroke_mm) <= 1e-6
                   and not self.tote_on_fork)
+            lift_before = self.lift_mm
             if ok:
+                # 取货：由入槽位 H−490 升 20 mm 到托举/伸叉位 H−470，叉齿托起料箱
                 self.lift_mm = self.target_lift_scan_mm
                 self.tote_on_fork = True
                 self.tote_on_shelf = False
             detail = {
                 "mode": self.mode,
                 "lift_rise_mm": spec.drop_clearance_mm,
+                "lift_before_mm": round(lift_before, 3),
                 "lift_mm": round(self.lift_mm, 3),
+                "actual_rise_mm": round(self.lift_mm - lift_before, 3),
                 "tote_on_fork": self.tote_on_fork,
                 "tote_on_shelf": self.tote_on_shelf,
             }
@@ -818,6 +851,8 @@ class A04TaskController:
             "lift_range_mm": [self.spec.lift_min_mm, self.spec.lift_max_mm],
             "fork_stroke_mm": self.spec.fork_stroke_mm,
             "docking": self.docking_detail,
+            "position_checked": bool(self.position_checked),
+            "scan_position_checked": bool(self.scan_position_checked),
             "handoff": {
                 "mode": self.mode,
                 "layer": self.layer,
@@ -905,6 +940,13 @@ if __name__ == "__main__":
         rep = ctrl.audit()
         assert rep["all_gates_pass"] and rep["handoff"]["handoff_ok"]
         assert ctrl.lateral_residual_mm == 0.0
+        assert rep["scan_position_checked"] and rep["position_checked"]
+        raise_ev = rep["timeline"][0]["detail"]
+        assert raise_ev["target_lift_mm"] == rep["target_lift_scan_mm"]
+        fork_ev = [t["detail"] for t in rep["timeline"] if t["phase"] == "FORK"][0]
+        if mode == "retrieve":
+            assert fork_ev["fork_lift_mm"] == rep["target_lift_release_mm"]
+            assert fork_ev["approach_lower_mm"] == 20.0
     assert check_a04_stow(A04StowState())[0]
     assert not check_a04_stow(A04StowState(fork_extended_mm=100.0))[0]
     print("AGV-A04 货架分层放箱/取箱交接控制层自检通过")
