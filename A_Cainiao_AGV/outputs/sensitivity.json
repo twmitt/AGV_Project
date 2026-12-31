@@ -7,7 +7,7 @@
     "start_free": true,
     "goal_free": true,
     "reachable": true,
-    "bfs_steps": 52
+    "bfs_steps": 25
   },
   {
     "R": 2,
@@ -17,7 +17,7 @@
     "start_free": true,
     "goal_free": true,
     "reachable": true,
-    "bfs_steps": 52
+    "bfs_steps": 27
   },
   {
     "R": 3,
@@ -25,9 +25,9 @@
     "inf_free": 464,
     "inf_blocked": 1536,
     "start_free": true,
-    "goal_free": true,
-    "reachable": true,
-    "bfs_steps": 52
+    "goal_free": false,
+    "reachable": false,
+    "bfs_steps": null
   },
   {
     "R": 4,

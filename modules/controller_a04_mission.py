@@ -90,10 +90,10 @@ def run_a04_mission(pedestrians=None, config=None, out_dir=None,
         camera_feed = SyntheticA04CameraFeed(cargo_code=expected_qr,
                                              plate_code=layer_code, layer=layer)
     # 本独立入口默认按名义合规对接条件（面距 500±80 mm / 航向 ≤3°）演示，终点为 A 官方
-    # 正式终点 GOAL、航向 0°（默认行人相位围绕该路线标定，换对接格会破坏动态避障演示）。
+    # 正式终点 GOAL = B1 前对接位（世界格 (14,23)），车头朝南（-π/2）正对 B 排货架层板；
     # 需要 D 侧实际到位几何审计时，传入 docking_auditor（如 make_a04_docking_auditor(...)）；
     # D 侧 30 单主流程 d_delivery_task 已统一注入该审计器。
-    goal_theta = 0.0
+    goal_theta = -math.pi / 2
     ctrl = A04TaskController(layer=layer, expected_qr=expected_qr,
                              lateral_error_mm=lateral_error_mm, spec=spec,
                              mode=mode, face_distance_mm=face_distance_mm,

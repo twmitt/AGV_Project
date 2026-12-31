@@ -2,7 +2,7 @@
 
 依据《A04货架分层存取_分工改动清单.docx》§0.3/§0.4/C1–C5 与 A 包落地模型口径：
 - 收拢地面投影 670×418 mm（含车前固定地面下视相机外廓），半对角线 394.85 mm
-  < 0.40 m -> 0.20 m/格下 R=2 覆盖不变，50×40 官方地图不变、A* 仍 52 步；
+  < 0.40 m -> 0.20 m/格下 R=2 覆盖不变，50×40 官方地图不变、至 B1 前对接位 A* 27 步（5.40 m）；
   固定门架高 2136 mm；
 - 改后行程：Lift_Y 双向 −200..+1340 mm（清单 A3 写 −180..+1340，但 L1 落箱需
   −190 mm，故控制侧下限取 −200 mm 以保证 L1 闭环）；Fork_X 0..670 mm
@@ -136,7 +136,10 @@ class A04Structure:
     lidar_fov_deg: float = 180.0
     lidar_angle_step_deg: float = 10.0      # 19 射线
     lidar_max_range_m: float = 2.50
-    lidar_occlusion_range_m: float = 0.25
+    # 近距遮挡阈值：发射点前伸 0.32 m；A04 货架对接面距 500±80 mm，镜头到层板前立面
+    # 合法净空为 0.10..0.18 m（B1 对接位名义 0.18 m），原 0.25 m 会把合规对接位与 B 排
+    # 对接通道全部判为遮挡；按近距盲区口径取 0.10 m（1 格射线步进，实际触发 <0.15 m）。
+    lidar_occlusion_range_m: float = 0.10
     # 六层货架（A 包基线，层高 0.30 m、层净高 0.27 m）
     layers: tuple = ("L1", "L2", "L3", "L4", "L5", "L6")
     layer_height_mm: float = 300.0
@@ -538,11 +541,15 @@ def a04_avoidance_config(spec: A04Structure = A04_SPEC) -> AvoidanceConfig:
 
 
 def a04_default_pedestrians() -> list:
-    """A04 50×40 官方地图的动态行人（世界坐标，与既有主线一致）。"""
+    """A04 50×40 官方地图的动态行人（世界坐标，与既有主线一致）。
+
+    P2 走 A/B 排货架之间的通道北侧 y=25（世界格），避开主线终点 B1 前对接位
+    (14,23) 与车头正对 B 排货架时的对接包络；原 y=22 横穿 B 排对接通道。
+    """
     return [
         Pedestrian("P1", ((3, 10), (46, 10)), speed_mps=0.22, radius_m=0.12,
                    phase_s=16.0, mode="pingpong", yield_brake_only=True),
-        Pedestrian("P2", ((3, 22), (46, 22)), speed_mps=0.18, radius_m=0.12,
+        Pedestrian("P2", ((3, 25), (46, 25)), speed_mps=0.18, radius_m=0.12,
                    phase_s=1.0, mode="pingpong"),
     ]
 

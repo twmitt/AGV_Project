@@ -1,68 +1,68 @@
 [
   {
     "id": "T1",
-    "name": "自提柜中部投递位（主目标）",
+    "name": "货架B1前对接位（主目标）",
     "cell": [
-      37,
-      6
+      14,
+      16
     ],
     "reachable": true,
-    "bfs_steps": 52,
-    "distance_m": 10.4
+    "bfs_steps": 27,
+    "distance_m": 5.4
   },
   {
     "id": "T2",
-    "name": "自提柜西段投递位",
+    "name": "货架B2前对接位",
     "cell": [
-      30,
-      6
+      28,
+      16
     ],
     "reachable": true,
-    "bfs_steps": 45,
-    "distance_m": 9.0
+    "bfs_steps": 33,
+    "distance_m": 6.6
   },
   {
     "id": "T3",
-    "name": "自提柜东段投递位",
+    "name": "货架B3前对接位",
     "cell": [
       44,
-      6
+      16
     ],
     "reachable": true,
-    "bfs_steps": 59,
-    "distance_m": 11.8
+    "bfs_steps": 49,
+    "distance_m": 9.8
   },
   {
     "id": "T4",
-    "name": "人工服务台前交接位",
+    "name": "货架A1前对接位",
     "cell": [
-      11,
-      6
-    ],
-    "reachable": true,
-    "bfs_steps": 40,
-    "distance_m": 8.0
-  },
-  {
-    "id": "T5",
-    "name": "西主通道中段待命位",
-    "cell": [
-      19,
-      15
-    ],
-    "reachable": true,
-    "bfs_steps": 25,
-    "distance_m": 5.0
-  },
-  {
-    "id": "T6",
-    "name": "东主通道南段待命位",
-    "cell": [
-      37,
-      24
+      9,
+      14
     ],
     "reachable": true,
     "bfs_steps": 34,
     "distance_m": 6.8
+  },
+  {
+    "id": "T5",
+    "name": "货架A2前对接位",
+    "cell": [
+      28,
+      14
+    ],
+    "reachable": true,
+    "bfs_steps": 35,
+    "distance_m": 7.0
+  },
+  {
+    "id": "T6",
+    "name": "货架A3前对接位",
+    "cell": [
+      44,
+      14
+    ],
+    "reachable": true,
+    "bfs_steps": 51,
+    "distance_m": 10.2
   }
 ]

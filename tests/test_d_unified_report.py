@@ -187,9 +187,9 @@ class RadiusSensitivityTests(unittest.TestCase):
         high = analyze_radius(grid, res, start, goal, 0.80)
         self.assertTrue(low["reachable"] and design["reachable"])
         self.assertFalse(high["reachable"])
-        self.assertEqual(design["astar_steps"], 52)
-        self.assertEqual(design["bfs_steps"], 52)
-        self.assertEqual(design["path_length_m"], 10.4)
+        self.assertEqual(design["astar_steps"], 27)
+        self.assertEqual(design["bfs_steps"], 27)
+        self.assertEqual(design["path_length_m"], 5.4)
         self.assertTrue(design["body_clear"])
         self.assertGreater(design["blocked_cells"], low["blocked_cells"])
 

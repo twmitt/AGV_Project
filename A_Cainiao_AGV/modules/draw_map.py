@@ -209,9 +209,10 @@ def render_scene(params, base, inflated=None, path="map.png", mode="raw", stats=
         d.rounded_rectangle((px, py, px + 35, py + 28), radius=5, fill=color, outline=edge or "#AEBBCB", width=1)
         d.text((px + 52, py + 1), text, font=_font(18), fill=INK)
         py += 43
-    # 起终点图例
+    # 起终点图例（名称取 parameters.json 的 landmarks，避免代码与参数两套口径）
+    goal_name = params.get("landmarks", {}).get("goal", {}).get("name") or "终点"
     for color, letter, text in ((START, "S", "起点：入库包裹暂存/装车位   " + str(tuple(params["start"]))),
-                                (GOAL, "G", "终点：自提柜投递位   " + str(tuple(params["goal"])))):
+                                (GOAL, "G", "终点：" + goal_name + "   " + str(tuple(params["goal"])))):
         d.ellipse((px + 3, py + 1, px + 31, py + 29), fill=color)
         _center_text(d, (px + 3, py + 1, px + 31, py + 29), letter, _font(15, True), "#FFFFFF")
         d.text((px + 52, py + 2), text, font=_font(17), fill=INK)
@@ -238,7 +239,7 @@ def render_scene(params, base, inflated=None, path="map.png", mode="raw", stats=
             ("原始障碍", "%d 格（含墙体）" % stats["raw_blocked"]),
             ("AGV 行驶包络", "%d×%d×%d mm" % (r["overall_length_m"] * 1000, r["overall_width_m"] * 1000, r["overall_height_m"] * 1000)),
             ("外包圆半径", "%.2f m（半对角线 %.4f m）" % (r["radius_m"], r["half_diagonal_m"])),
-            ("投递目标", "自提柜前 (37, 6)"),
+            ("作业目标", "%s %s" % (goal_name, tuple(params["goal"]))),
         ]
     else:
         rows = [

@@ -183,7 +183,7 @@ def main():
     for s in sens:
         lines.append("  R=%d（%.2f m）：安全可走 %d 格，起终点自由=%s/%s，连通=%s，最短步数=%s" % (
             s["R"], s["R_m"], s["inf_free"], s["start_free"], s["goal_free"], s["reachable"], s["bfs_steps"]))
-    lines += ["", "结论：设计值 R=2 格（0.40 m）时地图合法且目标全部可达；", "      R=3 格（0.60 m）仍可达，R=4 格（0.80 m）失效。", "      主通道净宽 1.40 m，对设计膨胀半径保留额外 0.20 m 余量。"]
+    lines += ["", "结论：设计值 R=2 格（0.40 m）时地图合法且目标全部可达；", "      R=3 格（0.60 m）时 B1 前对接位（面距 0.50 m）被膨胀带覆盖而失效，R=4 格（0.80 m）亦失效。", "      主通道净宽 1.40 m，对设计膨胀半径保留额外 0.20 m 余量。"]
     with open(os.path.join(out, "check_report.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
 

@@ -228,14 +228,14 @@ class StationMapTests(unittest.TestCase):
         pts = check_points(self.inf, self.p["start"], self.p["goal"])
         self.assertTrue(pts["start_free"])
         self.assertTrue(pts["goal_free"])
-        self.assertEqual(bfs_reachable(self.inf, self.p["start"], self.p["goal"]), (True, 52))
+        self.assertEqual(bfs_reachable(self.inf, self.p["start"], self.p["goal"]), (True, 27))
 
     def test_bfs_path_is_inside_safe_mask(self):
         path = bfs_shortest_path(self.inf, self.p["start"], self.p["goal"])
         self.assertIsNotNone(path)
         self.assertEqual(path[0], self.p["start"])
         self.assertEqual(path[-1], self.p["goal"])
-        self.assertEqual(len(path), 53)
+        self.assertEqual(len(path), 28)
         for x, y in path:
             self.assertEqual(self.inf[y][x], 0)
         for (x0, y0), (x1, y1) in zip(path, path[1:]):
@@ -250,13 +250,16 @@ class StationMapTests(unittest.TestCase):
                 self.assertEqual(self.inf[t["cell"][1]][t["cell"][0]], 0)
                 self.assertGreater(steps, 0)
 
-    def test_sensitivity_r1_r2_r3_reachable_r4_fails(self):
-        for R in (1, 2, 3):
+    def test_sensitivity_r1_r2_reachable_r3_blocked_by_dock_face(self):
+        """B1前对接位面距0.50 m：R=1/2(0.20/0.40 m)可达，R=3(0.60 m)起目标格被膨胀覆盖。"""
+        for R in (1, 2):
             with self.subTest(R=R):
                 g = map_inflate(self.base, R)
                 self.assertTrue(bfs_reachable(g, self.p["start"], self.p["goal"])[0])
-        g4 = map_inflate(self.base, 4)
-        self.assertFalse(bfs_reachable(g4, self.p["start"], self.p["goal"])[0])
+        for R in (3, 4):
+            with self.subTest(R=R):
+                g = map_inflate(self.base, R)
+                self.assertFalse(bfs_reachable(g, self.p["start"], self.p["goal"])[0])
 
     def test_shelves_are_two_rows_six_groups_six_layers(self):
         ss = self.p["shelf_system"]

@@ -474,7 +474,10 @@ def render_a04_result(result, out_png, grid=None, inflated=None, params=None,
     goal_pose = cell_to_pose(goal, res)
     last = track[-1] if track else {"x_m": 0.0, "y_m": 0.0, "theta_rad": 0.0}
     p_err = math.hypot(last["x_m"] - goal_pose.x_m, last["y_m"] - goal_pose.y_m)
-    h_err = abs(math.degrees(_wrap_angle(last["theta_rad"])))
+    # 终点航向取本次任务目标航向（B1 前对接位为 −π/2 朝南正对 B 排货架），缺省 0
+    goal_theta = float((result.get("a04_mission") or {}).get(
+        "goal_theta_rad", result.get("goal_theta_rad", 0.0)))
+    h_err = abs(math.degrees(_wrap_angle(last["theta_rad"] - goal_theta)))
     collisions = stats.get("total_collisions", sum(bool(r["collision"]) for r in track))
     ok = (result.get("state") == "DONE" and collisions == 0 and p_err <= 0.10
           and h_err <= 5.0 and bool(exec_audit.get("all_gates_pass"))

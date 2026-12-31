@@ -127,7 +127,7 @@ def load_world_map_rev2(spec=A04_SPEC, path=None):
     - A 包 ``parameters.json`` 仍是 2 格/400 投影时：背面补 1 格（68 格）；
     - A 包已改成 3 格/600 而主线栅格 ``config/a03_map_raw.json`` 仍 2 格时：
       同样把这 68 个背面格标成障碍（避免漏标）。
-    主路线（52 步）不受影响；货架占用格不再可驶入，避免撞 500 mm 实体层板。
+    主路线（至 B1 前对接位 27 步）不受影响；货架占用格不再可驶入，避免撞 500 mm 实体层板。
     """
     grid, res = load_world_map(path) if path is not None else load_world_map()
     grid = [row[:] for row in grid]

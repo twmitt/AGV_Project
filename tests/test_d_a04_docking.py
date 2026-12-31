@@ -57,7 +57,9 @@ class A04DockingTests(unittest.TestCase):
         self.assertEqual(self.grid[18][5], 1)
         raw, _ = load_world_map()
         self.assertEqual(self.grid, raw)
-        self.assertEqual(bfs_steps(self.grid, START, GOAL), 52)
+        # 原始栅格（未膨胀）四邻域最短路 23 步：曼哈顿 19 步 + 绕 B 排 3 格货架 4 步；
+        # 膨胀 R=2 后主线为 27 步（见 test_d_a03_planning）。
+        self.assertEqual(bfs_steps(self.grid, START, GOAL), 23)
         # 兼容旧2格块（400投影）：仍自动向背面补1格，共68格；对3格块幂等。
         two_cell = [(b[0], b[1], b[2], b[3] - 1, b[4]) if shelf_back_side(b[4]) > 0
                     else (b[0], b[1], b[2] + 1, b[3], b[4]) for b in blocks]

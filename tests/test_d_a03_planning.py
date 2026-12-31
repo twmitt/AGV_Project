@@ -15,11 +15,14 @@ class A03PlanningTests(unittest.TestCase):
         self.assertEqual((plan["path"][0], plan["path"][-1]), (START, GOAL))
         self.assertTrue(plan["analysis"]["valid"])
         self.assertTrue(plan["optimal_match"])
-        self.assertEqual(plan["steps"], 52)
-        self.assertAlmostEqual(plan["analysis"]["length_m"], 10.4)
+        # 主线终点为 B1 前对接位（图像 (14,16) / 世界 (14,23)）：R=2 下 27 步 = 5.4 m
+        self.assertEqual(plan["steps"], 27)
+        self.assertAlmostEqual(plan["analysis"]["length_m"], 5.4)
 
     def test_radius_boundary(self):
-        self.assertTrue(plan_a03(radius_m=0.6)["analysis"]["found"])
+        # B1 前对接位距货架前立面 0.50 m：R=0.40 m（2 格）可达，R=0.60 m（3 格）目标格被膨胀覆盖
+        self.assertTrue(plan_a03(radius_m=0.4)["analysis"]["found"])
+        self.assertFalse(plan_a03(radius_m=0.6)["analysis"]["found"])
         self.assertFalse(plan_a03(radius_m=0.8)["analysis"]["found"])
         self.assertIsNone(bfs_steps([[1]], (0, 0), (0, 0)))
         with self.assertRaises(ValueError):

@@ -32,6 +32,19 @@ python tools/validate_integration.py
 
 需指定订单配置与二维码图像时使用 `python main.py --config <json> --cargo-image <png> --arrival-image <png>`；`python main.py --demo` 等价默认 A04 教学演示。
 
+## 主线任务：起点、终点与取放流程
+
+主线 = `python main.py`（默认 `--channel a04`；`--demo` 即无参数默认行为），由 `modules/d_delivery_task.py:run_delivery_task(channel="a04")` 调 `run_mission(a04_enabled=True, a04_controller=A04TaskController(...))`，示例订单为 `config/d_delivery_example.json` 的 `AGV-BIN-001`：
+
+- **起点**：西南装车起点，A03 图像格 `(14,35)` = 世界格 `(14,4)`（`d_a03_planning.START_A03_IMAGE` / `START`）。
+- **终点**：B1 货架前对接位，图像格 `(14,16)` = 世界格 `(14,23)`（`GOAL_A03_IMAGE` / `GOAL`）；对接航向 `−π/2`（朝南正对 B 排货架前立面），面距 0.50 m（±80 mm）、航向容差 ±3°、横向余差 ≤3 mm。
+- **路径**：50×40 格、0.20 m/格、膨胀 R=2 格（0.40 m）下 A* 与 BFS 均为 **27 步 / 5.40 m**，零碰撞；R≥3 格（0.60 m）时 B1 对接位本身落入 B 排货架膨胀带不可达（见 D7）。
+- **放箱七相位**（`A04_PHASES`）：`RAISE`（升至扫码位 lift=H−470）→ `IDENTIFY`（朝内货物相机校验货物码 `AGV-BIN-*`，cargo）→ `ALIGN`（麦轮横移精对准叉槽 ≤±3 mm）→ `FORK`（伸叉前下层相机校验层口牌 `RACK-<排><组>-L<层>`，shelf；两级前伸 670=390+280）→ `LOWER`（降 20 mm 落箱）→ `RETRACT`（空叉收回）→ `RESET`（回行驶位）→ `DONE`。
+- **取货七相位**（`A04_RETRIEVE_PHASES`）：`RAISE`（同停扫码位 H−470，含内容+位置校验）→ `IDENTIFY` → `ALIGN` → `FORK`（先降 20 mm 至入槽位 H−490，空叉前伸 670）→ `PICKUP`（升 20 mm 托起料箱）→ `RETRACT`（带箱收回）→ `RESET` → `DONE`。
+- **行人/LiDAR 归属**：主线 `run_delivery_task` 不启行人、不接 C 的 LiDAR 近距门控；行人与 LiDAR 扇区门控只存在于 C 独立演示 `python -m modules.controller_a04_mission` 与 `tests/test_dynamic_avoidance.py`（默认行人 P1 走世界 y=10、P2 走 A/B 排之间通道 y=25，避开 B1 对接通道；LiDAR 近距遮挡阈值 0.10 m，与对接面净空 0.10~0.18 m 对齐）。
+
+> 主线与"仅分析验证"的区分：真正构成运行链路的是 `python main.py`（单任务）、`python tools/run_a04_layer_delivery.py`（30 单取/放回归，同一 `d_delivery_task` 链路）与 C 独立演示 `python -m modules.controller_a04_mission`。其余 `evaluate_vision.py`（二维码识别评测）、`tools/validate_d_visual_error.py`（图像层视觉误差）、`tools/validate_d_pose_guidance.py`（D6 位姿引导）、`tools/validate_d_radius_sensitivity.py`（D7 敏感性）、`tools/validate_d_qr_routes.py`、`tools/validate_d_a03_planning.py`、`tools/benchmark_astar.py`、`tools/validate_d_multi_order.py`、`tools/validate_integration.py`、`tools/validate_b_camera_route.py` 只做分析/验收，不进入主线运行路径。
+
 ## D 侧专项验收与回归
 
 | 入口 | 作用 | 产物 / 结论 |
@@ -39,7 +52,7 @@ python tools/validate_integration.py
 | `python main.py` | A04-L 教学演示统一入口（默认 `a04` 通道） | `outputs/unified_delivery/`：`route_map.png`、`trajectory.png`、`path.csv`、`track.csv`（逐点障碍掩码与车身包络）、`state_log.csv`、`summary.json`、`report.md` |
 | `python tools/validate_d_multi_order.py` | 30 个教学假设订单回归（随机的是测试订单，不代表真实货物目的地）+ 5 类异常注入 | `outputs/d_multi_order/`，30/30 与 5/5 通过 |
 | `python tools/validate_d_visual_error.py` | 36 个图像层偏差用例（左右/上下偏移、旋转、遮挡、错误码），不含物理距离与方向估计 | `outputs/d_visual_error/`，安全不变量 0 违规 |
-| `python tools/validate_d_radius_sensitivity.py` | 车身膨胀半径 0.20 / 0.40 / 0.60 / 0.80 / 1.00 m 单因素敏感性 | [D7 车身膨胀半径敏感性分析](docs/D7_车身膨胀半径敏感性分析.md)，3 格货架图下 0.20~0.60 m 可达（52 步）、0.80/1.00 m 不可达；R=0.40 m 为主线冻结基线（A04-L 半对角 394.85 mm） |
+| `python tools/validate_d_radius_sensitivity.py` | 车身膨胀半径 0.20 / 0.40 / 0.60 / 0.80 / 1.00 m 单因素敏感性 | [D7 车身膨胀半径敏感性分析](docs/D7_车身膨胀半径敏感性分析.md)：3 格货架图下起点 (14,4) → B1 前对接位 (14,23)，R=0.20/0.40 m 可达（25/27 步，5.00/5.40 m），R≥0.60 m 目标格被 B 排货架膨胀带覆盖不可达（对接位距前立面仅 0.50 m）；30 单可达率 R≤0.40 m 为 30/30、R≥0.60 m 为 0/30；R=0.40 m 为主线冻结基线（A04-L 半对角 394.85 mm） |
 | `python tools/validate_integration.py` | 地图/A*/控制/视觉集成验证（正式 1 次 + 30 个随机目标 + 空白二维码） | `outputs/integration_review.json`，`formal=DONE, samples=30, passed=30, blank=SAFE_STOP` |
 | `python tools/validate_d_qr_routes.py`、`python tools/validate_d_a03_planning.py`、`python tools/benchmark_astar.py` | 二维码路由、A03 规划与 A* 重复搜索计时 / BFS 核算 | `outputs/d_a03_planning/`、`outputs/astar_benchmark/` |
 | `python tools/validate_d_pose_guidance.py` | D6 位姿引导：`modules/d_pose_guidance.estimate_pose()` 对 B 100 帧带真值位姿集回归 | `outputs/d_pose_guidance/`，98/100 解码与位姿有效、最大位置误差 0.0022 m、最大角度误差 3.522°、与 B 标签逐帧一致 |
@@ -50,7 +63,7 @@ python tools/validate_integration.py
 
 |成员|主要文件|当前状态|
 |---|---|---|
-|A 结构与机构|`A_Cainiao_AGV/`（`modules/map_model.py`、`scripts/a04_layer_design.py`、`parameters.json`、`config/a03_map_raw.json`、`outputs/solidworks_tote_v2/`）|六组六层 3 格货架地图（483 障碍、R=2、52 步）与 AGV-A04-L Rev.2 结构/两级伸缩叉模型（Fork 670、层板/槽 500、±80 门控、Lift −200..+1340）已落盘|
+|A 结构与机构|`A_Cainiao_AGV/`（`modules/map_model.py`、`scripts/a04_layer_design.py`、`parameters.json`、`config/a03_map_raw.json`、`outputs/solidworks_tote_v2/`）|六组六层 3 格货架地图（483 障碍、R=2、至 B1 前对接位 27 步）与 AGV-A04-L Rev.2 结构/两级伸缩叉模型（Fork 670、层板/槽 500、±80 门控、Lift −200..+1340）已落盘|
 |B 传感与驱动|`modules/sensor_model.py`、`modules/image_disturbance.py`、`modules/actuator.py`、`data/b_sensor_spec.json`、`docs/D2_*`、`docs/D6_*`|虚拟激光、图像扰动、限幅与 D6 三类二维码规范已实现；相机安装位置与贴码位置待确认|
 |C 控制系统|`modules/controller.py`、`controller_a03.py`、`controller_a04.py`、`controller_a04_mission.py`、`state_machine.py`、`simulation.py`、`pedestrian_avoidance.py`|跟踪、状态机、闭环仿真与 A04-L 七相位交接（RAISE→IDENTIFY→ALIGN→FORK→PICKUP/LOWER→RETRACT→RESET）已实现，A04 动态避障已接入|
 |D 软件算法|`modules/astar.py`、`vision.py`、`evaluate_vision.py`、`d_*.py`、`tools/validate_*.py`、`tools/run_a04_layer_delivery.py`、`tests/test_*.py`|A*、二维码识别、统一报告、30 单回归、视觉误差、半径敏感性、类别校验、坐标统一与 D6 `estimate_pose()` 位姿引导；A04 正面 60 对接格枚举/重映射、实际到位几何门控（±80 mm / ±3° / 横向 ≤3 mm）已接入 C 七相位并回归通过|

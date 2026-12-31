@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class CoordinateUnityTests(unittest.TestCase):
     def test_conversion_is_involutive_and_matches_image_convention(self):
         self.assertEqual(A03_IMAGE_HEIGHT, 40)
-        for cell in ((0, 0), (14, 35), (37, 6), (49, 39), (23, 20)):
+        for cell in ((0, 0), (14, 35), (14, 16), (49, 39), (23, 20)):
             world = a03_image_cell_to_world(cell)
             self.assertEqual(a03_world_cell_to_image(world), cell)
             self.assertEqual(world[0], cell[0])
@@ -25,7 +25,7 @@ class CoordinateUnityTests(unittest.TestCase):
 
     def test_start_goal_constants_are_world_coordinates(self):
         self.assertEqual(START, (14, 4))
-        self.assertEqual(GOAL, (37, 33))
+        self.assertEqual(GOAL, (14, 23))
         self.assertEqual(START, a03_image_cell_to_world(START_A03_IMAGE))
         self.assertEqual(GOAL, a03_image_cell_to_world(GOAL_A03_IMAGE))
 
@@ -44,7 +44,7 @@ class CoordinateUnityTests(unittest.TestCase):
         plan = plan_a03()
         self.assertEqual(plan["path"][0], START)
         self.assertEqual(plan["path"][-1], GOAL)
-        self.assertEqual(len(plan["path"]) - 1, 52)
+        self.assertEqual(len(plan["path"]) - 1, 27)
         pose = cell_to_pose(GOAL, plan["resolution_m"])
         self.assertAlmostEqual(pose.x_m, (GOAL[0] + 0.5) * plan["resolution_m"])
         self.assertAlmostEqual(pose.y_m, (GOAL[1] + 0.5) * plan["resolution_m"])

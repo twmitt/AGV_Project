@@ -287,7 +287,7 @@ def build():
     p("槽中心z=±80、槽宽34，形成两条槽：z=-97..-63和z=63..97。叉齿z=±66..94（宽28），两侧各3 mm间隙。料箱底宽184（z=-92..+92），真正压在实体上的中间条为z=-63..+63，宽126 mm。旧验收文字中的116 mm是把两槽全宽68 mm都从184 mm中扣除；它偏保守，但不符合真实接触宽度。验收可保留“≥116 mm”作为底线，同时注明真实值126 mm。", size=10)
     heading("2.4 D侧必须复核的物理占位", 2)
     p("D 已按 Rev.2 最终地图完成回填。官方A_Cainiao_AGV/parameters.json与主线config/a03_map_raw.json的6组shelf障碍均已同步最终3格/600占位；层板实体深500 mm，比旧2格/400投影多100 mm，按0.2 m栅格向上取整多出的100 mm是保守占位。", size=10, bold=True, color=RED)
-    p("官方/主线最终3格地图在R=2下仍为主路径52步；货架总格204（原136+新增68）。D的load_world_map_rev2实测幂等（新增0格），C/B的load_world_map直接得到3格图；D 已只保留指定前立面重枚举得 60 个对接格（13/11/6/13/11/6），30 单全部落在 60 格内并完成重映射，tools/run_a04_layer_delivery.py 放箱 30/30、取放往返 60/60、零碰撞。", size=9.5)
+    p("官方/主线最终3格地图在R=2下到B1前对接位为27步（5.4 m）；货架总格204（原136+新增68）；四种3格扩展方向中南扩/center_out可达、北扩与A/B相向会盖住B1前对接位而不可达，最终取center_out。D的load_world_map_rev2实测幂等（新增0格），C/B的load_world_map直接得到3格图；D 已只保留指定前立面重枚举得 60 个对接格（13/11/6/13/11/6），30 单全部落在 60 格内并完成重映射，tools/run_a04_layer_delivery.py 放箱 30/30、取放往返 60/60、零碰撞。", size=9.5)
     p("对应数据：a04_geometry_checks.json → map_sensitivity。官方parameters.json与config/a03_map_raw.json均已写入最终3格占位，R仍为2；旧400只在内存重建用于追溯。", size=9, color=MUTED)
     heading("2.5 六组货架最终方向与坐标（D回填）", 2)
     p("方向选定center_out：A1–A3前立面朝南，B1–B3前立面朝北，全部面向中央1.40 m主通道；500 mm层板向背侧延伸，A障向北扩到图像y=9..11，B障向南扩到图像y=19..21。仅指定前立面是层口对接面；W/E端面和背面不是层口，不得混入对接格。", size=9.5, bold=True, color=RED)

@@ -36,7 +36,8 @@ class A04GeometryTests(unittest.TestCase):
         self.assertLessEqual(audit["half_diagonal_mm"], A04_SPEC.design_radius_m * 1000)
         self.assertTrue(audit["geometry_covered"])
         self.assertTrue(audit["reachable"])
-        self.assertEqual(audit["astar_steps"], 52)
+        # 主线终点 B1 前对接位（世界 (14,23)）：R=2 下 A* 27 步
+        self.assertEqual(audit["astar_steps"], 27)
 
     def test_layer_lift_and_handoff_range(self):
         """清单 §0.3：lift_scan=H+20−490，lift_release=lift_scan−20。"""

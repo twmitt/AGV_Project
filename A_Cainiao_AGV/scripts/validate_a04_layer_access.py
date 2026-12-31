@@ -110,7 +110,8 @@ def map_sensitivity() -> dict:
     out["final_direction"] = "center_out"
     out["final_direction_meaning"] = "A1–A3前立面朝南、层板向北背侧扩；B1–B3前立面朝北、层板向南背侧扩；两排都朝中央主通道。"
     out["conclusion"] = ("官方A_Cainiao_AGV/parameters.json已按Rev.2最终center_out更新为3格/600占位"
-                         "（原货架136格+新增68格=204格）；R仍为2、主路径仍52步。D的400投影136对接格是旧基线；"
+                         "（原货架136格+新增68格=204格）；R仍为2、主路径（至B1前对接位）"
+                         + str(final_steps) + "步。D的400投影136对接格是旧基线；"
                          "136（400投影）→3格定稿后D回填。仅指定前立面为层口对接面，"
                          "A预检候选60（A1/A2/A3=13/11/6，B1/B2/B3=13/11/6），W/E端面不得混入。")
     return out

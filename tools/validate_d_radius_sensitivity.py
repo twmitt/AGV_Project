@@ -47,6 +47,7 @@ def analyze_radius(grid, res, start, goal, radius):
         "blocked_cells": sum(map(sum, inflated)),
         "free_cells": sum(v == 0 for row in inflated for v in row),
         "reachable": bool(path),
+        "goal_blocked": bool(inflated[goal[1]][goal[0]]),
         "astar_steps": steps,
         "bfs_steps": shortest,
         "optimal_match": steps is not None and steps == shortest,
@@ -113,7 +114,7 @@ def render_markdown(rows, start, goal, res, order_stats):
         "> 范围：基于 A 官方原始地图 `config/a03_map_raw.json`（50×40 格、0.20 m/格、10.0 m × 8.0 m，"
         "已含 A04 Rev.2 货架 3 格占位）的静态栅格规划单因素分析；不代替叉槽/货架三维干涉或实车动力学验证。",
         "",
-        f"- 起点（世界格）`{list(start)}` → 正式终点（世界格）`{list(goal)}`",
+        f"- 起点（世界格）`{list(start)}` → 主线终点 B1 前对接位（世界格）`{list(goal)}`",
         "- 膨胀方式：`map_inflate` 对角方形核，膨胀格数 `ceil(半径 / 0.20)`；"
         "路径车身包络用 `swept_circle_clear` 对每段逐格核验。",
         "",
@@ -135,14 +136,20 @@ def render_markdown(rows, start, goal, res, order_stats):
     reach = [r for r in rows if r["reachable"]]
     fail = [r for r in rows if not r["reachable"]]
     if reach:
-        lines.append(f"- 在 {reach[0]['radius_m']:.2f} m 与 {reach[-1]['radius_m']:.2f} m 之间，"
-                     f"正式起终点均可达；A* 步数与 BFS 最短步数完全一致，路径长度 "
+        lines.append(f"- R={reach[0]['radius_m']:.2f} m ~ {reach[-1]['radius_m']:.2f} m 时主线起终点均可达，"
+                     f"A* 与 BFS 最短步数完全一致，路径长度 "
                      f"{min(r['path_length_m'] for r in reach):.2f}~"
-                     f"{max(r['path_length_m'] for r in reach):.2f} m。")
+                     f"{max(r['path_length_m'] for r in reach):.2f} m"
+                     f"（R=0.40 m 冻结基线 {reach[-1]['astar_steps']} 步 / {reach[-1]['path_length_m']:.2f} m）。")
     if fail:
         lines.append("- 半径增大到 " + " / ".join(f"{r['radius_m']:.2f} m" for r in fail)
-                     + " 时，主通道被膨胀带封堵，正式起终点不可达，"
-                     "需增大通道净宽或缩小车体折叠包络。")
+                     + " 时主线起终点不可达。")
+        blocked = [r for r in fail if r.get("goal_blocked")]
+        if blocked:
+            lines.append(f"  其中 " + " / ".join(f"R={r['radius_m']:.2f} m" for r in blocked)
+                         + " 是目标格（B1 前对接位）本身落入 B 排货架膨胀带：对接位距货架前立面仅 "
+                         "0.50 m，R≥3 格（0.60 m）即覆盖目标格；这是对接面距决定的几何上限，"
+                         "不是主通道封堵。")
     lines.append("- AGV-A04 Rev.2 收拢包络 670×418 mm（含车前地面下视相机外廓），半对角线 "
                  "394.85 mm 向上取整为 2 格（R=0.40 m），落在可达区间且规划路径逐段车身包络"
                  "检查无碰撞；与 A `parameters_tote.json` 的 `radius_cells=2`、C `A04Structure` "
@@ -159,8 +166,11 @@ def render_markdown(rows, start, goal, res, order_stats):
         "- **冻结基线 R=0.40 m（2 格 @0.20 m/格）**：A04 Rev.2 收拢外廓 670×418 mm 半对角线 "
         "394.85 mm < 400 mm，向上取整 2 格；`A_Cainiao_AGV/parameters_tote.json`、D 侧 "
         "`d_a04_docking.A04_SPEC.shelf_occupy_cells=3` 的货架占位与 C 侧 `A04Structure` "
-        "均按此口径，50×40 官方地图（含 3 格货架占位）A* 52 步可达。",
-        "- **R=0.80 m / 1.00 m 不可达**：膨胀带封堵主通道，仅作敏感性上界；A04 收拢态不需要"
+        "均按此口径，50×40 官方地图（含 3 格货架占位）至 B1 前对接位 A* 27 步（5.40 m）可达。",
+        "- **R=0.60 m 起不可达（仅指 B1 前对接位）**：B1 前对接位距 B 排货架前立面 0.50 m，"
+        "目标格中心在 R=3 格（0.60 m）时被膨胀带覆盖；A04 收拢态半对角 394.85 mm 取 R=2 格，"
+        "仍在可达区间。",
+        "- **R=0.80 m / 1.00 m 不可达**：膨胀带封堵主通道与目标格，仅作敏感性上界；A04 收拢态不需要"
         "该半径（旧 A03-R 关节臂方案已随仓库清理移除，其 R2 后伸问题不再适用）。",
         "- 结论范围：仅静态栅格收拢行驶；A04 货架分层存取（放箱/取箱交接）门控与包络见 "
         "C 侧 `modules/controller_a04.py` 的 `inflation_audit()` 与 `handoff_geometry_audit()`，"

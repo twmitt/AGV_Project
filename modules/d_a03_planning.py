@@ -18,8 +18,8 @@ from .path_analysis import analyze_path
 
 MAP_FILE = Path(__file__).resolve().parents[1] / "config" / "a03_map_raw.json"
 A03_IMAGE_HEIGHT = 40          # 与 a03_map_raw.json 的 height 一致，读取时校验
-START_A03_IMAGE = (14, 35)     # A 设计说明口径（左上原点，列,行）
-GOAL_A03_IMAGE = (37, 6)
+START_A03_IMAGE = (14, 35)     # A 设计说明口径（左上原点，列,行）：西南装车起点
+GOAL_A03_IMAGE = (14, 16)      # 主线目标：B1 货架前对接位（原 (37,6) 自提柜为旧投递口径）
 DESIGN_RADIUS_M = 0.40
 
 
@@ -37,7 +37,7 @@ def a03_world_cell_to_image(cell, height=A03_IMAGE_HEIGHT):
 
 # 起终点一律以世界坐标对外（与 cell_to_pose / run_mission 同口径）。
 START = a03_image_cell_to_world(START_A03_IMAGE)   # (14, 4)
-GOAL = a03_image_cell_to_world(GOAL_A03_IMAGE)     # (37, 33)
+GOAL = a03_image_cell_to_world(GOAL_A03_IMAGE)     # (14, 23)
 
 
 def load_a03_map(path=MAP_FILE):
