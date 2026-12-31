@@ -79,54 +79,145 @@ def overview():
     f.rounded_card(im, (55, 205, 1450, 1190), radius=26)
     f.rounded_card(im, (1485, 205, 2345, 1190), radius=26, fill="#0F2A44")
     dr = ImageDraw.Draw(im)
-    T(dr, (90, 224), "侧视几何（示意，不按比例）", 28, True, BLUE)
-    # mapping
-    xmap = lambda x: 450 + 0.72 * x
-    ymap = lambda y: 1085 - 0.37 * y
-    floor = ymap(0)
-    dr.line((110, floor, 1390, floor), fill="#A9B5C3", width=3)
-    # shelf
-    for xx in (500, 1000):
-        dr.rounded_rectangle((xmap(xx) - 7, ymap(2000), xmap(xx) + 7, floor), radius=4, fill="#7C8B9C")
+    T(dr, (90, 222), "侧视几何（按参数比例，落箱后 / 空叉未收回）", 26, True, BLUE)
+    # ---- 统一比例尺：X、Y 同比例（mm -> px），不再是拉伸示意 ----
+    S = 0.385
+    pm = lambda x: 112 + S * (x + 440)
+    hm = lambda y: 1120 - S * y
+
+    def rect(x0, y0, x1, y1, **kw):
+        dr.rectangle((pm(x0), hm(y1), pm(x1), hm(y0)), **kw)
+
+    def rrect(x0, y0, x1, y1, r=6, **kw):
+        dr.rounded_rectangle((pm(x0), hm(y1), pm(x1), hm(y0)), radius=r, **kw)
+
+    # 地面
+    dr.line((pm(-430), hm(0), pm(1070), hm(0)), fill="#A9B5C3", width=3)
+    # 货架（仓库固定设施）：立柱在层板两端外侧，层板 500..1000（深 500）
+    for xx in (485, 1000):
+        rect(xx, 0, xx + 15, 2000, fill="#7C8B9C")
     for layer, h in zip(d.LAYER_NAMES, d.LAYER_HEIGHTS_MM):
-        dr.rectangle((xmap(500), ymap(h) - 5, xmap(1000), ymap(h) + 2), fill="#C6D0DC", outline="#73879A")
-        T(dr, (xmap(1014), ymap(h) - 12), "%s %d" % (layer, h), 15, True, MUTED)
-    T(dr, (xmap(745), floor + 18), "货架层板深500 mm，槽贯通500 mm", 18, True, MUTED)
-    # vehicle base
-    dr.rounded_rectangle((xmap(-318), ymap(260), xmap(318), ymap(115)), radius=22, fill="#1E4F9C", outline=BLUE_D, width=3)
+        rect(500, h - 20, 1000, h, fill="#C6D0DC", outline="#73879A")
+        T(dr, (pm(1016), hm(h) - 13), "%s %d" % (layer, h), 14, True, MUTED)
+    T(dr, (pm(520), 300), "仓库货架（固定）", 15, True, MUTED)
+    # 车体：轮（轴距 370）、底盘 640×418、门架立柱（高 2136）与顶梁
     for wx in (-190, 180):
-        cy = ymap(61.17)
-        dr.ellipse((xmap(wx) - 30, cy - 30, xmap(wx) + 30, cy + 30), fill="#11161B", outline=SILVER, width=4)
-        dr.ellipse((xmap(wx) - 10, cy - 10, xmap(wx) + 10, cy + 10), fill="#3168B8")
-    dr.rounded_rectangle((xmap(-255), ymap(350), xmap(-130), ymap(235)), radius=8, fill="#9EADBE", outline="#647586", width=2)
-    dr.rectangle((xmap(-200), ymap(2136), xmap(-100), ymap(245)), fill=SILVER, outline="#647586", width=2)
-    dr.rounded_rectangle((xmap(-245), ymap(2136), xmap(-65), ymap(2090)), radius=5, fill="#1E4F9C", outline=BLUE_D)
-    T(dr, (xmap(-400), ymap(1850)), "2136", 17, True, MUTED)
-    arrow(dr, (xmap(-430), ymap(0)), (xmap(-430), ymap(2136)), MUTED, 2, 10)
-    arrow(dr, (xmap(-430), ymap(2136)), (xmap(-430), ymap(0)), MUTED, 2, 10)
-    # carriage at L3 scan height
-    up = d.raise_lift_mm(900)
-    deck = 462 + up
-    dr.rounded_rectangle((xmap(-150), ymap(deck + 70), xmap(300), ymap(deck - 22)), radius=10, fill="#2D67B2", outline=BLUE_D, width=2)
-    T(dr, (xmap(-190), ymap(deck + 220)), "Lift_Y %+d @ L3" % up, 16, True, BLUE)
-    # fork second stage, tines, cargo camera, tote
-    dr.rectangle((xmap(360), ymap(deck) - 20, xmap(890), ymap(deck) - 11), fill=SILVER, outline="#647586", width=2)
-    dr.rectangle((xmap(360), ymap(deck - 4), xmap(390), ymap(deck + 35)), fill="#647586")
-    dr.rounded_rectangle((xmap(378), ymap(deck + 95), xmap(407), ymap(deck + 128)), radius=5, fill="#222C36", outline=ORANGE, width=2)
-    dr.rounded_rectangle((xmap(602), ymap(1130), xmap(878), ymap(920)), radius=10, fill="#2D67B2", outline=BLUE_D, width=3)
-    dr.rectangle((xmap(620), ymap(1080), xmap(860), ymap(950)), fill="#B7865D")
-    # cargo code/camera labels
-    arrow(dr, (xmap(890), ymap(deck + 150)), (xmap(878), ymap(deck + 130)), RED, 2, 10)
-    # dims shelf depth and tote length
-    hdim(dr, xmap(500), xmap(1000), floor - 25, "层板深 500（贯通槽=500）", BLUE)
-    hdim(dr, xmap(602), xmap(878), floor - 62, "276", MUTED)
-    # workspace camera marker lower/top
-    dr.ellipse((xmap(210) - 5, ymap(486 + up) - 5, xmap(210) + 5, ymap(486 + up) + 5), fill=GREEN)
-    dr.ellipse((xmap(210) - 5, ymap(776 + up) - 5, xmap(210) + 5, ymap(776 + up) + 5), fill=ORANGE)
-    T(dr, (xmap(240), ymap(776 + up) + 12), "下层相机", 14, True, GREEN)
-    # ground camera
-    dr.rectangle((xmap(325), ymap(334), xmap(352), ymap(300)), fill="#222C36", outline=ORANGE)
-    T(dr, (xmap(325), ymap(345) + 36), "下视相机", 14, True, ORANGE)
+        cx, cy, rr = pm(wx), hm(61), S * 61
+        dr.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill="#11161B", outline=SILVER, width=3)
+        dr.ellipse((cx - 4, cy - 4, cx + 4, cy + 4), fill="#3168B8")
+    rrect(-320, 115, 320, 260, r=10, fill="#1E4F9C", outline=BLUE_D, width=3)
+    rect(-200, 245, -100, 2136, fill=SILVER, outline="#647586")
+    rrect(-245, 2090, -65, 2136, r=5, fill="#1E4F9C", outline=BLUE_D)
+    # 地面下视相机（车前固定）
+    rect(325, 300, 352, 334, fill="#222C36", outline=ORANGE)
+    # 升降托台：落箱后 lift=H-490=410 → 顶面 462+410=872（低于 L3 板顶 900）
+    lift_low = d.lower_lift_mm(900.0)
+    deck = d.CARRIAGE_DECK_TOP_Y_MM + lift_low          # 872
+    rrect(-150, deck - 70, 300, deck, r=6, fill="#2D67B2", outline=BLUE_D)
+    # 两级伸缩货叉（Fork_X=670=390+280）：一级梁自托台伸出，叉齿 360..890 入槽
+    rect(150, deck + 2, 390, deck + 12, fill="#9EADBE", outline="#647586")
+    rect(360, 888, 890, 900, fill="#B7C4D2", outline="#647586")
+    rrect(360, 878, 390, 912, r=3, fill="#647586")
+    # 载货相机（随叉）与下层相机（随托台）
+    rect(390, 935, 407, 960, fill="#222C36", outline=ORANGE)
+    dr.ellipse((pm(210) - 4, hm(896) - 4, pm(210) + 4, hm(896) + 4), fill=GREEN)
+    # 层口码牌（L3，x=480 贴层板前缘）
+    rect(472, 875, 488, 925, fill="#F2C58A", outline=ORANGE)
+    # 解耦料箱（落箱后：底 900 在 L3 层板上，x=602..878）+ 内部包裹
+    rrect(602, 900, 878, 1110, r=8, fill="#2D67B2", outline=BLUE_D, width=3)
+    rect(620, 930, 860, 1080, fill="#B7865D")
+    # 主图尺寸与引线
+    arrow(dr, (pm(-360), hm(0)), (pm(-360), hm(2136)), MUTED, 2, 8)
+    arrow(dr, (pm(-360), hm(2136)), (pm(-360), hm(0)), MUTED, 2, 8)
+    T(dr, (94, 700), "2136", 15, True, MUTED)
+    arrow(dr, (pm(500), 1138), (pm(1000), 1138), BLUE, 2, 8)
+    arrow(dr, (pm(1000), 1138), (pm(500), 1138), BLUE, 2, 8)
+    T(dr, (pm(500), 1145), "层板深 500（贯通槽 500）", 14, True, BLUE)
+    T(dr, (112, 1150), "车体 640×418（含下视相机 670×418）", 13, False, MUTED)
+    # 部件引线（主图只放短标签，避免互相压字）
+    T(dr, (250, 846), "升降托台", 14, True, BLUE)
+    arrow(dr, (292, 842), (pm(60), hm(802) + 2), BLUE, 2, 7)
+    T(dr, (286, 726), "两级伸缩货叉", 14, True, MUTED)
+    arrow(dr, (384, 748), (pm(360) - 2, hm(893)), "#647586", 2, 7)
+    T(dr, (pm(618), 720), "料箱", 13, True, WHITE)
+    T(dr, (pm(608), 740), "276×210", 11, False, "#E3EDF7")
+    T(dr, (392, 1090), "下视相机", 11, True, ORANGE)
+
+    # ---- 右侧：L3 对接区放大（同一几何，等比放大）----
+    S2 = 0.9
+    qx = lambda x: 742 + S2 * (x - 280)
+    qy = lambda y: 300 + S2 * (1180 - y)
+
+    def qrect(x0, y0, x1, y1, **kw):
+        dr.rectangle((qx(x0), qy(y1), qx(x1), qy(y0)), **kw)
+
+    def qrrect(x0, y0, x1, y1, r=6, **kw):
+        dr.rounded_rectangle((qx(x0), qy(y1), qx(x1), qy(y0)), radius=r, **kw)
+
+    T(dr, (742, 270), "L3 对接区放大（落箱完成，料箱底=层板顶 900）", 18, True, BLUE)
+    # 立柱与 L3 层板
+    qrect(485, 800, 500, 1180, fill="#7C8B9C")
+    qrect(1000, 800, 1015, 1180, fill="#7C8B9C")
+    qrect(500, 880, 1000, 900, fill="#C6D0DC", outline="#73879A")
+    T(dr, (qx(1004) - 6, qy(900) - 16), "L3", 13, True, MUTED)
+    # 托台前段（在放大窗左界外，仅示滑台上沿） → 省略；一级梁从 x=330 画到 390
+    qrect(330, deck + 2, 390, deck + 12, fill="#9EADBE", outline="#647586")
+    # 叉齿（在贯通槽内）与横梁
+    qrect(360, 888, 890, 900, fill="#B7C4D2", outline="#647586")
+    qrrect(360, 878, 390, 912, r=3, fill="#647586")
+    # 落箱前高度 920 虚线（δ=20）
+    for xd in range(602, 878, 16):
+        dr.line((qx(xd), qy(920), qx(min(878, xd + 8)), qy(920)), fill=RED, width=2)
+    # 载货相机、层口码牌
+    qrect(390, 935, 407, 960, fill="#222C36", outline=ORANGE)
+    qrect(472, 875, 488, 925, fill="#F2C58A", outline=ORANGE)
+    # 解耦料箱与包裹
+    qrrect(602, 900, 878, 1110, r=10, fill="#2D67B2", outline=BLUE_D, width=3)
+    qrect(620, 930, 860, 1080, fill="#B7865D")
+    T(dr, (qx(630), qy(1070)), "解耦料箱 276×184×210", 15, True, WHITE)
+    T(dr, (qx(652), qy(1020)), "（内为包裹）", 14, False, "#E3EDF7")
+
+    def qdim(x0, x1, py, label, fill=INK, size=14):
+        arrow(dr, (qx(x0), py), (qx(x1), py), fill, 2, 7)
+        arrow(dr, (qx(x1), py), (qx(x0), py), fill, 2, 7)
+        w = dr.textlength(label, font=f.font(size, False))
+        T(dr, ((qx(x0) + qx(x1)) / 2 - w / 2, py - size - 6), label, size, False, fill)
+
+    qdim(500, 602, qy(1145), "入层 102", INK)
+    qdim(602, 878, qy(1165), "料箱 276", INK)
+    qdim(890, 1000, qy(1145), "叉尖余 110", RED)
+    qdim(500, 1000, qy(820) + 30, "层板深 500 / 贯通槽 500", BLUE)
+    # 引线标注
+    T(dr, (750, 470), "载货相机 x=407", 13, True, ORANGE)
+    arrow(dr, (836, 488), (qx(407) + 2, qy(948)), ORANGE, 2, 6)
+    T(dr, (748, 596), "横梁 x=390（层前）", 13, True, MUTED)
+    arrow(dr, (qx(375), 604), (qx(375), qy(912) + 2), "#647586", 2, 6)
+    T(dr, (980, 585), "层口码牌 x=480", 13, True, ORANGE)
+    arrow(dr, (1000, 590), (qx(480), qy(925) + 2), ORANGE, 2, 6)
+    T(dr, (1150, 600), "叉齿（厚 12，槽内）→ 叉尖 890", 13, True, MUTED)
+    arrow(dr, (1200, 600), (qx(860), qy(900) + 2), "#647586", 2, 6)
+    T(dr, (748, 634), "红虚线 = 落箱前料箱底 920（δ=20）", 12, True, RED)
+
+    # ---- 右侧下方：读图说明 ----
+    T(dr, (742, 676), "读图：谁是谁", 18, True, BLUE)
+    legend = [
+        ("#1E4F9C", "深蓝：车体·门架（高 2136）——车上的“架子”"),
+        ("#2D67B2", "中蓝：升降滑台/托台（Lift_Y −200…+1340；落箱后顶 872）"),
+        ("#B7C4D2", "银灰：两级伸缩货叉 Fork_X=670=390+280（叉齿 360…890 入槽）"),
+        ("#B7865D", "蓝框棕心：解耦料箱（内为包裹；落箱后留在层板，与叉脱开）"),
+        ("#7C8B9C", "灰色：仓库货架（六层贯通槽，固定不随车；前立面 x=500）"),
+    ]
+    yy = 710
+    for col, txt in legend:
+        dr.rounded_rectangle((742, yy + 3, 760, yy + 21), radius=4, fill=col)
+        T(dr, (768, yy), txt, 15, False, INK)
+        yy += 36
+    T(dr, (742, yy + 8), "图中状态：升到 L3 → 伸叉 670 → 托台降 20 落箱（料箱底 900 落在层板上）", 15, True, INK)
+    T(dr, (742, yy + 38), "→ 空叉两级收回 670，料箱留在货架层板 → 托台复位到行驶位。", 15, True, INK)
+    T(dr, (742, yy + 74), "关键余量：入层 102（后溜 80 仍余 22）｜叉尖 x=890 距后板 110｜横梁 x=390 距层前缘 110", 14, False, MUTED)
+    T(dr, (742, yy + 102), "槽：层板深 = 贯通槽 500，槽中心 z=±80、槽宽 34（叉齿宽 28、厚 12）；中条支承料箱 126 mm", 14, False, MUTED)
+    T(dr, (742, yy + 130), "本图不是 CAD 截图：尺寸取自 a04_layer_design.py（Rev.2）参数，仅作结构说明。", 13, False, MUTED)
+
     # right key cards
     items = [
         ("640×418 mm", "底盘；静态R=2（0.40 m）", "带固定下视相机外廓670×418，半对角394.9 mm"),
