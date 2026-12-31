@@ -29,6 +29,10 @@ class A04GeometryTests(unittest.TestCase):
     def test_stowed_footprint_covered_by_r2(self):
         grid, _ = load_world_map()
         audit = inflation_audit(grid, A04_SPEC, START, GOAL)
+        # Rev.2：670×418（含车前地面下视相机外廓），半对角线 394.85 mm < 400，R=2 不变
+        self.assertEqual(A04_SPEC.stowed_length_mm, 670.0)
+        self.assertEqual(A04_SPEC.extended_length_mm, 1010.0)
+        self.assertAlmostEqual(audit["half_diagonal_mm"], 394.85, places=2)
         self.assertLessEqual(audit["half_diagonal_mm"], A04_SPEC.design_radius_m * 1000)
         self.assertTrue(audit["geometry_covered"])
         self.assertTrue(audit["reachable"])
@@ -45,22 +49,34 @@ class A04GeometryTests(unittest.TestCase):
         # 清单 A3 行程 −180..+1340 与 L1 落箱 −190 冲突，控制侧下限取 −200
         self.assertLessEqual(lift_to_release_mm("L1"), A04_SPEC.lift_min_mm + 10.0)
         self.assertAlmostEqual(lift_duration_s(1330.0), 4.023, places=2)
-        self.assertAlmostEqual(fork_duration_s(), 8.0, places=3)
+        # Rev.2：670 mm / 0.335 m/s = 2.0 s
+        self.assertAlmostEqual(A04_SPEC.fork_speed_mps, 0.335, places=6)
+        self.assertAlmostEqual(fork_duration_s(), 2.0, places=3)
+        self.assertAlmostEqual(fork_duration_s(670.0), 2.0, places=3)
         with self.assertRaises(ValueError):
             lift_to_scan_mm("L9")
 
     def test_handoff_slot_geometry(self):
         geom = handoff_geometry_audit()
-        self.assertEqual(geom["fork_stroke_mm"] if "fork_stroke_mm" in geom else A04_SPEC.fork_stroke_mm, 600.0)
+        self.assertEqual(geom["fork_stroke_mm"], 670.0)
+        self.assertEqual(geom["stage1_mm"], 390.0)
+        self.assertEqual(geom["stage2_mm"], 280.0)
+        self.assertEqual(geom["stage1_mm"] + geom["stage2_mm"], geom["fork_stroke_mm"])
         self.assertEqual(geom["single_side_margin_mm"], 3.0)
         self.assertTrue(geom["slot_clear"] and geom["tote_inside_shelf"])
         self.assertEqual(geom["shelf_support_mm"], 116.0)
         self.assertEqual(geom["drop_clearance_mm"], 20.0)
-        # 槽长 400 与 D 侧 slot_length_min_mm 对齐：贯通层板并覆盖前冲最大伸入 320+80=400
-        self.assertEqual(geom["slot_length_mm"], 400.0)
-        self.assertEqual(geom["slot_length_needed_mm"], 400.0)
+        # Rev.2：层深/槽长 500 贯通；叉齿进架 890−500=390、料箱进架 602−500=102
+        self.assertEqual(geom["shelf_depth_mm"], 500.0)
+        self.assertEqual(geom["slot_length_mm"], 500.0)
+        self.assertEqual(geom["slot_length_needed_mm"], 500.0)
+        self.assertEqual(geom["fork_penetration_mm"], 390.0)
+        self.assertEqual(geom["tote_penetration_mm"], 102.0)
+        self.assertEqual(geom["fork_tip_x_mm"], 890.0)
+        self.assertEqual(geom["tote_rear_x_mm"], 602.0)
         self.assertTrue(geom["slot_through"])
         self.assertEqual(A04_SPEC.docking_distance_tol_mm, 80.0)
+        self.assertEqual(A04_SPEC.docking_heading_tol_deg, 3.0)
 
     def test_camera_roles_a04(self):
         from modules.controller_a04 import camera_roles
@@ -97,12 +113,12 @@ class A04ChassisAndGatesTests(unittest.TestCase):
         self.assertIsInstance(ok, bool)
 
     def test_motion_guard(self):
-        _, ok, _ = a04_motion_guard(0.0, 2.0, 0.05, lift_mm=1330.0, fork_mm=600.0)
+        _, ok, _ = a04_motion_guard(0.0, 2.0, 0.05, lift_mm=1330.0, fork_mm=670.0)
         self.assertTrue(ok)
         _, ok2, reason = a04_motion_guard(0.0, 2.0, 0.05, lift_mm=2000.0)
         self.assertFalse(ok2)
         self.assertIn("越界", reason)
-        _, ok3, reason3 = a04_motion_guard(0.0, 2.0, 0.05, fork_mm=650.0)
+        _, ok3, reason3 = a04_motion_guard(0.0, 2.0, 0.05, fork_mm=680.0)
         self.assertFalse(ok3)
         self.assertIn("货叉行程越界", reason3)
 
@@ -135,7 +151,9 @@ class A04TaskControllerTests(unittest.TestCase):
         self.assertTrue(audit["all_gates_pass"])
         self.assertEqual(audit["target_lift_scan_mm"], 1330.0)
         self.assertEqual(audit["target_lift_release_mm"], 1310.0)
-        self.assertEqual(audit["fork_stroke_mm"], 600.0)
+        self.assertEqual(audit["fork_stroke_mm"], 670.0)
+        self.assertEqual(audit["stage1_mm"], 390.0)
+        self.assertEqual(audit["stage2_mm"], 280.0)
         self.assertEqual(audit["lateral_residual_mm"], 0.0)
         self.assertTrue(audit["handoff"]["tote_on_shelf"])
         self.assertFalse(audit["handoff"]["tote_on_fork"])
@@ -150,6 +168,15 @@ class A04TaskControllerTests(unittest.TestCase):
         self.assertEqual(ev["FORK"]["fork_lift_mm"], 1330.0)
         self.assertEqual(ev["FORK"]["approach_lower_mm"], 0.0)
         self.assertEqual(ev["FORK"]["fork_lift_kind"], "scan")
+        # 两级货叉 390+280=670，FORK/RETRACT timeline detail 均记录 stage1/stage2
+        self.assertEqual(ev["FORK"]["stroke_mm"], 670.0)
+        self.assertEqual(ev["FORK"]["stage1_mm"], 390.0)
+        self.assertEqual(ev["FORK"]["stage2_mm"], 280.0)
+        self.assertEqual(ev["FORK"]["duration_s"], 2.0)
+        self.assertEqual(ev["RETRACT"]["stroke_mm"], 670.0)
+        self.assertEqual(ev["RETRACT"]["stage1_mm"], 390.0)
+        self.assertEqual(ev["RETRACT"]["stage2_mm"], 280.0)
+        self.assertEqual(ev["RETRACT"]["duration_s"], 2.0)
 
     def test_retrieve_seven_phase_reverse(self):
         """清单 §0.4 取货逆过程：扫码位 H−470 校验 → 降 20 mm 入槽伸叉 → 升 20 mm 托起 → 载箱收叉 → 复位。"""
@@ -179,6 +206,11 @@ class A04TaskControllerTests(unittest.TestCase):
         self.assertEqual(ev["PICKUP"]["lift_before_mm"], 1310.0)
         self.assertEqual(ev["PICKUP"]["lift_mm"], 1330.0)
         self.assertEqual(ev["PICKUP"]["actual_rise_mm"], 20.0)
+        self.assertEqual(ev["FORK"]["stroke_mm"], 670.0)
+        self.assertEqual(ev["FORK"]["stage1_mm"], 390.0)
+        self.assertEqual(ev["FORK"]["stage2_mm"], 280.0)
+        self.assertEqual(ev["RETRACT"]["stage1_mm"], 390.0)
+        self.assertEqual(ev["RETRACT"]["stage2_mm"], 280.0)
 
     def test_identify_requires_scan_position(self):
         """未到扫码位 H−470 时 IDENTIFY 不能做位置校验，报 E_SCAN_POS。"""
@@ -197,6 +229,15 @@ class A04TaskControllerTests(unittest.TestCase):
         self.assertEqual(detail["reason_code"], "E_HEADING")
         _, _, detail = self._controller(layer="L1").docking_gate()
         self.assertTrue(detail["ok"])
+
+    def test_c3_docking_heading_tolerance_3deg(self):
+        """航向门控与 D 侧 heading_tol_deg=3.0 对齐：±3° 放行，超出拒绝。"""
+        for heading in (-3.0, 0.0, 3.0):
+            self.assertTrue(self._controller(heading_error_deg=heading).docking_gate()[0], heading)
+        for heading in (-3.01, 3.01):
+            _, _, detail = self._controller(heading_error_deg=heading).docking_gate()
+            self.assertFalse(detail["ok"], heading)
+            self.assertEqual(detail["reason_code"], "E_HEADING")
 
     def test_c3_docking_face_tolerance_80mm(self):
         """面距容差与 D 侧 dock_face_tol_m=0.08 对齐：500±80 mm 放行，超出拒绝。"""
@@ -324,6 +365,14 @@ class A04MissionTests(unittest.TestCase):
         self.assertTrue(exec_audit["handoff"]["tote_on_shelf"])
         self.assertFalse(exec_audit["handoff"]["tote_on_fork"])
         self.assertGreater(result["avoidance"]["stats"]["replan_count"], 0)
+        # Rev.2 几何随端到端证据落盘
+        self.assertEqual(exec_audit["fork_stroke_mm"], 670.0)
+        geom = exec_audit["handoff"]["geometry"]
+        self.assertEqual(geom["shelf_depth_mm"], 500.0)
+        self.assertEqual(geom["slot_length_mm"], 500.0)
+        self.assertEqual(geom["fork_penetration_mm"], 390.0)
+        self.assertEqual(geom["tote_penetration_mm"], 102.0)
+        self.assertEqual(geom["fork_tip_x_mm"], 890.0)
 
     def test_end_to_end_retrieve_mission(self):
         from modules.controller_a04_mission import run_a04_mission
@@ -340,6 +389,8 @@ class A04MissionTests(unittest.TestCase):
         self.assertEqual(ev["RAISE"]["target_lift_mm"], 1330.0)
         self.assertEqual(ev["IDENTIFY"]["current_lift_mm"], 1330.0)
         self.assertEqual(ev["FORK"]["fork_lift_mm"], 1310.0)
+        self.assertEqual(ev["FORK"]["stage1_mm"], 390.0)
+        self.assertEqual(ev["FORK"]["stage2_mm"], 280.0)
         self.assertEqual(ev["PICKUP"]["lift_mm"], 1330.0)
 
     def test_wrong_qr_triggers_safe_stop(self):

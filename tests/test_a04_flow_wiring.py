@@ -66,8 +66,8 @@ class A04CodeGateWiringTests(unittest.TestCase):
         self.assertEqual(check["content"], "RACK-A1-L6")
         self.assertEqual(check["expected_category"], "shelf")
         self.assertTrue(check["in_scan_position"])
-        self.assertEqual(ctrl.fork_extended_mm, 600.0)
-        self.assertEqual(ctrl.actuator.fork_mm, 600.0)
+        self.assertEqual(ctrl.fork_extended_mm, 670.0)
+        self.assertEqual(ctrl.actuator.fork_mm, 670.0)
         self.assertEqual(feed.calls[-1]["camera"], "lower_layer_camera")
         self.assertEqual(feed.calls[-1]["lift_mm"], 1330.0)
 
