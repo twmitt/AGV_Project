@@ -48,7 +48,10 @@ class A04GeometryTests(unittest.TestCase):
         self.assertEqual(lift_to_release_mm("L6"), 1310.0)
         # 清单 A3 行程 −180..+1340 与 L1 落箱 −190 冲突，控制侧下限取 −200
         self.assertLessEqual(lift_to_release_mm("L1"), A04_SPEC.lift_min_mm + 10.0)
-        self.assertAlmostEqual(lift_duration_s(1330.0), 4.023, places=2)
+        # 举升与 B 执行器同一梯形口径：v=0.3305 m/s、a=0.50 m/s² -> 1330 mm = 4.685 s（执行器离散实测 4.75 s）
+        self.assertAlmostEqual(lift_duration_s(1330.0), 1.330 / 0.3305 + 0.3305 / 0.50, places=3)
+        self.assertAlmostEqual(lift_duration_s(100.0), 2.0 * (0.1 / 0.50) ** 0.5, places=3)
+        self.assertEqual(A04_SPEC.lift_accel_mps2, 0.50)
         # Rev.2：梯形曲线 670 mm / 0.335 m/s / 0.335 m/s² = 3.0 s（Motion 4.0–7.0 s）
         self.assertAlmostEqual(A04_SPEC.fork_speed_mps, 0.335, places=6)
         self.assertAlmostEqual(fork_duration_s(), 3.0, places=3)
@@ -413,6 +416,40 @@ class A04MissionTests(unittest.TestCase):
         result, _ = run_a04_mission(draw=False, face_distance_mm=650.0)
         self.assertEqual(result["state"], "SAFE_STOP")
         self.assertEqual(result["a04_check"]["reason_code"], "E_FACE_DIST")
+
+    def test_mission_optional_docking_auditor(self):
+        """独立入口默认名义门控；传入 D 侧 auditor 后按实际到位几何审计并写入证据。"""
+        import tempfile
+        from modules.controller_a04_mission import run_a04_mission
+
+        default_result, _ = run_a04_mission(draw=False, out_dir=tempfile.mkdtemp())
+        self.assertIn("nominal", default_result["a04_mission"]["docking_source"])
+        self.assertEqual(default_result["a04_execution"]["docking"]["docking_source"], "nominal")
+
+        calls = []
+
+        def ok_auditor(pose):
+            calls.append(pose)
+            return {"ok": True, "reason": "actual_docking_ok", "reason_code": None,
+                    "face_distance_mm": 500.0, "heading_error_deg": 0.0,
+                    "lateral_error_mm": 0.0}
+
+        result, _ = run_a04_mission(draw=False, out_dir=tempfile.mkdtemp(),
+                                    docking_auditor=ok_auditor)
+        self.assertEqual(result["state"], "DONE")
+        self.assertTrue(calls, "注入的 auditor 未被调用")
+        self.assertIn("actual_pose", result["a04_mission"]["docking_source"])
+        self.assertEqual(result["a04_execution"]["docking"]["docking_source"], "actual_pose")
+
+        def reject_auditor(pose):
+            return {"ok": False, "reason": "dock_face_distance_out_of_range",
+                    "reason_code": "E_FACE_DIST", "face_distance_mm": 610.0,
+                    "heading_error_deg": 0.0, "lateral_error_mm": 0.0}
+
+        rejected, _ = run_a04_mission(draw=False, out_dir=tempfile.mkdtemp(),
+                                      docking_auditor=reject_auditor)
+        self.assertEqual(rejected["state"], "SAFE_STOP")
+        self.assertEqual(rejected["a04_check"]["reason_code"], "E_FACE_DIST")
 
 
 if __name__ == "__main__":

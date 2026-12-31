@@ -110,8 +110,8 @@ def render_markdown(rows, start, goal, res, order_stats):
     lines = [
         "# D7 车身膨胀半径参数敏感性分析",
         "",
-        "> 范围：基于 A03 原始地图 `config/a03_map_raw.json`（50×40 格、0.20 m/格、10.0 m × 8.0 m）"
-        "的静态栅格规划单因素分析；不代替机械臂展开包络、三维干涉或实车动力学验证。",
+        "> 范围：基于 A 官方原始地图 `config/a03_map_raw.json`（50×40 格、0.20 m/格、10.0 m × 8.0 m，"
+        "已含 A04 Rev.2 货架 3 格占位）的静态栅格规划单因素分析；不代替叉槽/货架三维干涉或实车动力学验证。",
         "",
         f"- 起点（世界格）`{list(start)}` → 正式终点（世界格）`{list(goal)}`",
         "- 膨胀方式：`map_inflate` 对角方形核，膨胀格数 `ceil(半径 / 0.20)`；"
@@ -119,8 +119,8 @@ def render_markdown(rows, start, goal, res, order_stats):
         "",
         "## 结果对照",
         "",
-        "| 行驶半径 | 膨胀格数 | 不可通行格 | 通行格 | 起终点可达 | A* 步数 | 路径长度 | BFS 最短 | 最优一致 | 规划耗时 | 车身包络无碰 |",
-        "|---:|---:|---:|---:|---|---:|---:|---:|---|---:|---|",
+        "| 行驶半径 | 膨胀格数 | 不可通行格 | 通行格 | 起终点可达 | A* 步数 | 路径长度 | BFS 最短 | 最优一致 | 车身包络无碰 |",
+        "|---:|---:|---:|---:|---|---:|---:|---:|---|---|",
     ]
     for row in rows:
         lines.append(
@@ -128,7 +128,9 @@ def render_markdown(rows, start, goal, res, order_stats):
             f"{row['free_cells']} | {'是' if row['reachable'] else '否'} | "
             f"{row['astar_steps'] if row['reachable'] else '-'} | "
             f"{row['path_length_m']:.2f} m | {row['bfs_steps'] if row['bfs_steps'] is not None else '-'} | "
-            f"{row['optimal_match']} | {row['planning_time_ms']:.4f} ms | {row['body_clear']} |")
+            f"{row['optimal_match']} | {row['body_clear']} |")
+    lines += ["", "> 规划耗时随机器负载抖动，不写入本受控文档；逐次实测值见 "
+              "`outputs/d_radius_sensitivity/summary.json`。"]
     lines += ["", "## 结论", ""]
     reach = [r for r in rows if r["reachable"]]
     fail = [r for r in rows if not r["reachable"]]
@@ -141,33 +143,34 @@ def render_markdown(rows, start, goal, res, order_stats):
         lines.append("- 半径增大到 " + " / ".join(f"{r['radius_m']:.2f} m" for r in fail)
                      + " 时，主通道被膨胀带封堵，正式起终点不可达，"
                      "需增大通道净宽或缩小车体折叠包络。")
-    lines.append("- A03 主线设计行驶圆 R=0.40 m（半对角线 388.3 mm 向上取整为 2 格）"
-                 "落在可达区间，且规划路径逐段车身包络检查无碰撞；该值仅为主线冻结基线，"
-                 "A03-R2 实车保守半径口径见下节。")
+    lines.append("- AGV-A04 Rev.2 收拢包络 670×418 mm（含车前地面下视相机外廓），半对角线 "
+                 "394.85 mm 向上取整为 2 格（R=0.40 m），落在可达区间且规划路径逐段车身包络"
+                 "检查无碰撞；与 A `parameters_tote.json` 的 `radius_cells=2`、C `A04Structure` "
+                 "的 `design_radius_m=0.40` 一致。")
     if order_stats:
-        lines.append("- 30 个教学假设订单目标的可达率：" + "；".join(
-            f"R={r['radius_m']:.2f} m → {order_stats[r['radius_m']]['reachable']}/30"
+        total = next(iter(order_stats.values()))["total"]
+        lines.append(f"- {total} 个教学假设订单目标的可达率：" + "；".join(
+            f"R={r['radius_m']:.2f} m → {order_stats[r['radius_m']]['reachable']}/{total}"
             for r in rows) + "。")
     lines += [
         "",
-        "## 半径口径说明（A03 主线冻结 vs A03-R2 实车包络）",
+        "## 半径口径说明（AGV-A04 Rev.2）",
         "",
-        "- **主线冻结基线 R=0.40 m（2 格 @0.20 m/格）**：A03 设计行驶圆半对角线 "
-        "388.3 mm 向上取整为 2 格，是 `parameters.json` 与本 D7 单因素分析的冻结基线，"
-        "只代表主线仿真口径，不代表 A03-R2 实车保守半径。",
-        "- **A03-R2 实车保守值 R=1.00 m（5 格 @0.20 m/格；@0.10 m/格为 9 格=0.90 m）**："
-        "C 的 `modules/controller_a03_r2.inflation_audit()` 依据 A 的 R2 STOW 包络半对角线 "
-        "0.89478 m 向上取整给出（后沿 x=-857.70 mm，超后防撞梁 x=-548 mm 约 310 mm；"
-        "310 mm 为超出量，不是应缩短量）。本分析已将扫描上限扩至 1.00 m，与 C 的包络复核一致："
-        "R=0.80 m 与 R=1.00 m 在当前冻结地图均不可达，须缩短 STOW 后伸或调整通道净宽后再复核。",
-        "- 结论范围：仅静态栅格折叠行驶；机械臂展开包络与三维干涉另见 A 的 "
-        "`A_Cainiao_AGV/docs/AGV-A04L_货架分层存取改造说明.md`（Rev.2 几何与 ±80 包络）与 C 的 `inflation_audit()`。",
+        "- **冻结基线 R=0.40 m（2 格 @0.20 m/格）**：A04 Rev.2 收拢外廓 670×418 mm 半对角线 "
+        "394.85 mm < 400 mm，向上取整 2 格；`A_Cainiao_AGV/parameters_tote.json`、D 侧 "
+        "`d_a04_docking.A04_SPEC.shelf_occupy_cells=3` 的货架占位与 C 侧 `A04Structure` "
+        "均按此口径，50×40 官方地图（含 3 格货架占位）A* 52 步可达。",
+        "- **R=0.80 m / 1.00 m 不可达**：膨胀带封堵主通道，仅作敏感性上界；A04 收拢态不需要"
+        "该半径（旧 A03-R 关节臂方案已随仓库清理移除，其 R2 后伸问题不再适用）。",
+        "- 结论范围：仅静态栅格收拢行驶；A04 货架分层存取（放箱/取箱交接）门控与包络见 "
+        "C 侧 `modules/controller_a04.py` 的 `inflation_audit()` 与 `handoff_geometry_audit()`，"
+        "D 侧对接格枚举见 `modules/d_a04_docking.py`，结构基准见 "
+        "`A_Cainiao_AGV/docs/AGV-A04L_货架分层存取改造说明.md`。",
         "",
         "## 待确认输入",
         "",
-        "- A 已交付 A03-R2 取放闭环动作链、L1–L6 层位角与力学/包络校核；实物相机标定、"
-        "货架与停靠点最终尺寸仍需确认；",
-        "- R2 STOW 后伸缩短方案或通道净宽调整确定后需重跑本脚本，并复核展开作业区与货架的三维干涉。",
+        "- 实物相机标定、货架层板叉槽实体与货叉挠度/门架屈曲等力学校核尚未落地（当前为解析口径）；",
+        "- 若后续修改 A04 收拢外廓、货架占位格数或地图，需重跑本脚本刷新本报告。",
         "",
         "## 复现命令",
         "",
@@ -211,13 +214,12 @@ def main():
                "start_world": list(start), "goal_world": list(goal),
                "radii": public, "order_reachability": order_stats,
                "radius_policy": {
-                   "mainline_frozen_m": 0.40,
-                   "mainline_note": "R=2格（0.40m）仅主线冻结仿真基线，不代表R2实车半径",
-                   "r2_conservative_m": 1.00,
-                   "r2_conservative_cells_at_0_20m": 5,
-                   "r2_note": ("R2 STOW包络半对角线0.89478m向上取整为5格(1.00m @0.20m/格、"
-                               "9格=0.90m @0.10m/格)；当前冻结地图不可达，"
-                               "见 modules/controller_a03_r2.inflation_audit()")},
+                   "a04_rev2_m": 0.40,
+                   "a04_rev2_note": ("AGV-A04 Rev.2 收拢外廓 670×418 mm 半对角线 394.85 mm 向上取整为 2 格"
+                                     "（0.40 m @0.20 m/格），与 parameters_tote.json radius_cells=2、"
+                                     "C A04Structure.design_radius_m=0.40 一致"),
+                   "sensitivity_upper_m": 1.00,
+                   "upper_note": "R=0.80/1.00 m 仅作敏感性上界，当前地图不可达；旧 A03-R 方案已清理，不再适用"},
                "scope": "静态栅格单因素敏感性分析，未含三维展开干涉或实车动力学"}
     (args.output / "summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -229,8 +231,10 @@ def main():
         writer.writerows(csv_rows)
     render_comparison(rows, grid, start, goal, args.output / "radius_comparison.png")
     report = render_markdown(public, start, goal, res, order_stats)
-    args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(report, encoding="utf-8")
+    # 受控文档仅在内容变化时写盘，避免无意义改写产生脏工作区
+    if not args.report.is_file() or args.report.read_text(encoding="utf-8") != report:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(report, encoding="utf-8")
     (args.output / "report.md").write_text(report, encoding="utf-8")
     for row in public:
         print(f"R={row['radius_m']:.2f}m ({row['radius_cells']}格): "

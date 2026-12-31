@@ -81,7 +81,8 @@ class A04Structure:
     fork_under_initial_mm: float = 478.0   # 叉齿下表面初始高度
     tote_bottom_initial_mm: float = 490.0  # 料箱底初始高度（清单 §0.3 基准）
     motion_component_min_y_mm: float = 1780.0  # 右侧叉滑套，避障净空按此值
-    lift_speed_mps: float = 0.3305
+    lift_speed_mps: float = 0.3305         # B 执行器 Lift_Y 上限 0.3305 m/s（A Motion RAISE 430 mm/3.2 s 待实测复标）
+    lift_accel_mps2: float = 0.50          # B 执行器 Lift_Y 加速度上限 0.50 m/s²（设计假设，A Motion 未给加速度）
     # 货叉前伸（A Rev.2：Fork_X 0..670，两级同步前伸 390+280）
     fork_stroke_mm: float = 670.0
     fork_stage1_mm: float = 390.0
@@ -214,8 +215,22 @@ def lift_to_release_mm(layer: str, spec: A04Structure = A04_SPEC) -> float:
 
 
 def lift_duration_s(lift_mm: float, spec: A04Structure = A04_SPEC) -> float:
-    """按 A04 Motion 线性马达速度估算单程举升时间（s）。"""
-    return abs(lift_mm) / 1000.0 / spec.lift_speed_mps
+    """按 A04 举升梯形速度曲线计算单程举升时间（s）。
+
+    与 B 执行器同一限幅口径：峰值 v=0.3305 m/s、加/减速度 a=0.50 m/s²。
+    行程 d ≥ v²/a 时为梯形 t = d/v + v/a（1330 mm ≈ 4.685 s，执行器离散实测 4.75 s）；
+    短行程未达峰值时为三角形 t = 2√(d/a)。
+    注：A Rev.2 Motion 的 RAISE 段为 430 mm / 3.2 s（约 134 mm/s），举升速度待 A 实测复标，
+    B 执行器上限暂保持 0.3305 m/s 不重标。
+    """
+    d = abs(lift_mm) / 1000.0
+    v = spec.lift_speed_mps
+    a = spec.lift_accel_mps2
+    if d <= 0.0:
+        return 0.0
+    if d >= v * v / a:
+        return d / v + v / a
+    return 2.0 * math.sqrt(d / a)
 
 
 def fork_duration_s(fork_mm: float = None, spec: A04Structure = A04_SPEC) -> float:
@@ -603,11 +618,15 @@ class A04TaskController:
         if actuator is not None:
             self.actuator = actuator
         else:
-            # C 侧按 A04Structure（A Rev.2）覆盖 B5 执行器的 Fork_X 行程/限速/限位，
-            # 避免 B 侧旧 600 mm / 0.075 m/s 配置把 670 mm 伸叉钳位并误报限位故障
+            # C 侧按 A04Structure（A Rev.2）覆盖 B5 执行器的 Fork_X 行程/限速/限位与
+            # Lift_Y 限速/加速度，避免 B 侧参数漂移导致钳位、误报限位故障或时长口径不一致
             import copy
             from .actuator import a04_actuator_spec
             cfg = copy.deepcopy(a04_actuator_spec())
+            lift_cfg = cfg["lift"]
+            lift_cfg["travel_mm"] = [float(self.spec.lift_min_mm), float(self.spec.lift_max_mm)]
+            lift_cfg["max_speed_mps"] = float(self.spec.lift_speed_mps)
+            lift_cfg["max_accel_mps2"] = float(self.spec.lift_accel_mps2)
             fork_cfg = cfg["fork"]
             fork_cfg["doc_travel_mm"] = [0.0, float(self.spec.fork_stroke_mm)]
             fork_cfg["travel_mm"] = [0.0, float(self.spec.fork_stroke_mm)]
@@ -1239,6 +1258,9 @@ if __name__ == "__main__":
     assert abs(fork_duration_s() - 3.0) < 1e-6
     assert abs(A04_SPEC.fork_speed_mps - 0.335) < 1e-9
     assert abs(A04_SPEC.fork_accel_mps2 - 0.335) < 1e-9
+    assert abs(A04_SPEC.lift_speed_mps - 0.3305) < 1e-9
+    assert abs(A04_SPEC.lift_accel_mps2 - 0.50) < 1e-9
+    assert abs(lift_duration_s(1330.0) - (1.330 / 0.3305 + 0.3305 / 0.50)) < 1e-6
     assert A04_SPEC.shelf_support_mm == 126.0
     assert A04_SPEC.shelf_depth_mm == 500.0 and A04_SPEC.slot_length_mm == 500.0
     assert A04_SPEC.docking_heading_tol_deg == 3.0
