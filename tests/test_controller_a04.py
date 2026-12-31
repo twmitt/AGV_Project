@@ -56,6 +56,11 @@ class A04GeometryTests(unittest.TestCase):
         self.assertTrue(geom["slot_clear"] and geom["tote_inside_shelf"])
         self.assertEqual(geom["shelf_support_mm"], 116.0)
         self.assertEqual(geom["drop_clearance_mm"], 20.0)
+        # 槽长 400 与 D 侧 slot_length_min_mm 对齐：贯通层板并覆盖前冲最大伸入 320+80=400
+        self.assertEqual(geom["slot_length_mm"], 400.0)
+        self.assertEqual(geom["slot_length_needed_mm"], 400.0)
+        self.assertTrue(geom["slot_through"])
+        self.assertEqual(A04_SPEC.docking_distance_tol_mm, 80.0)
 
     def test_camera_roles_a04(self):
         from modules.controller_a04 import camera_roles
@@ -154,13 +159,53 @@ class A04TaskControllerTests(unittest.TestCase):
         _, _, detail = self._controller(layer="L1").docking_gate()
         self.assertTrue(detail["ok"])
 
+    def test_c3_docking_face_tolerance_80mm(self):
+        """面距容差与 D 侧 dock_face_tol_m=0.08 对齐：500±80 mm 放行，超出拒绝。"""
+        for face in (420.0, 500.0, 580.0):
+            self.assertTrue(self._controller(face_distance_mm=face).docking_gate()[0], face)
+        for face in (419.9, 580.1):
+            _, _, detail = self._controller(face_distance_mm=face).docking_gate()
+            self.assertFalse(detail["ok"], face)
+            self.assertEqual(detail["reason_code"], "E_FACE_DIST")
+
     def test_lateral_align_rejects_large_error(self):
         ctrl = self._controller(lateral_error_mm=120.0)
         self.assertTrue(ctrl.step("RAISE")[0])
         ok, reason, _ = ctrl.step("ALIGN")
         self.assertFalse(ok)
-        self.assertIn("横向对准失败", reason)
+        self.assertIn("禁止伸叉", reason)
+        self.assertIn("±100 mm", reason)
         self.assertEqual(ctrl.reason_code, "E_LATERAL")
+
+    def test_lateral_align_iterates_err_times_0_05(self):
+        """允许 ≤100 mm：err × 0.05^n 迭代到 ≤3 mm 或步数上限。"""
+        from modules.controller_a04 import lateral_align_solve
+        sol = lateral_align_solve(100.0)
+        self.assertEqual(sol["iterations"], 2)
+        self.assertEqual(sol["trace_mm"], [100.0, 5.0, 0.25])
+        self.assertTrue(sol["converged"] and sol["within_max_error"])
+        self.assertEqual(sol["max_iterations"], A04_SPEC.lateral_max_iterations)
+        # 42 mm：一步 2.1 mm ≤3 mm
+        ctrl = self._controller(lateral_error_mm=42.0)
+        self.assertTrue(ctrl.step("RAISE")[0])
+        ok, _, detail = ctrl.step("ALIGN")
+        self.assertTrue(ok)
+        self.assertEqual(detail["iterations"], 1)
+        self.assertEqual(detail["initial_error_mm"], 42.0)
+        self.assertEqual(detail["trace_mm"], [42.0, 2.1])
+        self.assertEqual(detail["residual_error_mm"], 0.0)
+        self.assertEqual(ctrl.lateral_residual_mm, 0.0)
+        # 100 mm 边界允许，迭代 2 步后残差归零
+        ctrl = self._controller(lateral_error_mm=-100.0)
+        self.assertTrue(ctrl.step("RAISE")[0])
+        ok, _, detail = ctrl.step("ALIGN")
+        self.assertTrue(ok)
+        self.assertEqual(detail["iterations"], 2)
+        self.assertEqual(ctrl.lateral_residual_mm, 0.0)
+        # 步数上限保护：带符号负偏差同样收敛
+        sol = lateral_align_solve(-95.0)
+        self.assertEqual(sol["residual_error_mm"], -0.2375)
+        self.assertEqual(sol["iterations"], 2)
 
     def test_fork_rejects_when_lidar_blocked(self):
         ctrl = self._controller()

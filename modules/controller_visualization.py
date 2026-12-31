@@ -380,7 +380,7 @@ def _draw_a04_mechanism(draw, box, exec_audit):
     shelf_y = base_y - (478.0 + lift_scan - 8.0) * scale  # 层板顶 = H
     fork_y = base_y - (478.0 + lift_release) * scale       # 叉齿底 = H−12
     shelf_x = mast_x + 195
-    # 层板 + 叉槽断面（层深 400 mm，槽长 ≥360 mm）
+    # 层板 + 叉槽断面（层深 400 mm，槽长 400 mm 贯通，与 D 侧一致）
     draw.rectangle([shelf_x, shelf_y, shelf_x + 210, shelf_y + 10], fill=_OBSTACLE)
     draw.rectangle([shelf_x + 2, shelf_y + 2, shelf_x + 190, shelf_y + 8],
                    fill=(148, 163, 184))
@@ -397,7 +397,7 @@ def _draw_a04_mechanism(draw, box, exec_audit):
           11, _PATH, anchor="mt")
     _text(draw, (x + 8, base_y + 22),
           f"扫码/伸叉 lift={lift_scan:.0f} mm · 降 20 落箱 lift={lift_release:.0f} mm · "
-          f"Fork_X 600 mm · 进架 276/320 mm · 槽余量 ±3 mm",
+          f"Fork_X 600 mm · 进架 276/320 mm · 槽长 400 贯通 · 槽余量 ±3 mm",
           10, _SUB)
 
 
@@ -530,7 +530,7 @@ def render_a04_result(result, out_png, grid=None, inflated=None, params=None,
           f"伸叉 lift {exec_audit.get('target_lift_scan_mm', '-')} mm → 落箱 lift "
           f"{exec_audit.get('target_lift_release_mm', '-')} mm · Fork_X "
           f"{exec_audit.get('fork_stroke_mm', '-')} mm · 横移余差 "
-          f"{exec_audit.get('lateral_residual_mm', '-')} mm (≤±3 mm) · "
+          f"{exec_audit.get('lateral_residual_mm', '-')} mm (≤±3 mm, {exec_audit.get('lateral_iterations', '-')} 步 ×0.05) · "
           f"料箱在层板 {handoff.get('tote_on_shelf', '-')} · LiDAR 净空 {lidar.get('lidar_clear', '-')}",
           12, _INK, True)
     _text(draw, (px + 4, py + 100),
