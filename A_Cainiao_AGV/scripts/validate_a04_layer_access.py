@@ -88,12 +88,14 @@ def map_sensitivity() -> dict:
         g = map_inflate(build_grid(q), 2)
         ok, steps = bfs_reachable(g, start, goal)
         path = bfs_shortest_path(g, start, goal) if ok else None
-        rows.append({"mode": mode, "reachable_R2": bool(ok), "steps": steps,
+        rows.append({"mode": mode, "final": mode == "center_out", "reachable_R2": bool(ok), "steps": steps,
                      "points": len(path) if path else None})
     out["three_cell_600mm_shelf_sensitivity"] = rows
-    out["conclusion"] = ("旧2格/400 mm的障碍投影容纳不了500 mm实体层板；D须按3格/600 mm"
-                         "或等效实体包络复核。四种3格扩展方向均保持R2起点-终点可达和52步；"
-                         "123个对接格的坐标/数量必须按最终占位重新枚举，不能直接沿用。")
+    out["final_direction"] = "center_out"
+    out["final_direction_meaning"] = "A1–A3前立面朝南、层板向北背侧扩；B1–B3前立面朝北、层板向南背侧扩；两排都朝中央主通道。"
+    out["conclusion"] = ("400投影基线D枚举136；3格/600 mm定稿后由D回填。原2格/400 mm障碍投影"
+                         "容纳不了500 mm实体层板；D须按center_out最终坐标复核。仅指定前立面为层口对接面，"
+                         "A侧预检候选约60（A1/A2/A3=13/11/6，B1/B2/B3=13/11/6），W/E端面不得混入。")
     return out
 
 

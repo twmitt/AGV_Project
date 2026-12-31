@@ -11,7 +11,7 @@
     "required_radius_cells": 2
   },
   "tolerance": {
-    "dock_error_mm": 75.0,
+    "dock_error_mm": 80.0,
     "nominal_shelf_front_mm": 500.0,
     "nominal_shelf_back_mm": 1000.0,
     "nominal_tote_x_min_mm": 602.0,
@@ -20,15 +20,15 @@
     "nominal_tote_rear_inside_shelf_mm": 102.0,
     "nominal_fork_tip_mm": 890.0,
     "nominal_fork_tip_to_back_mm": 110.0,
-    "lag75_shelf_front_mm": 575.0,
-    "lag75_tote_rear_inside_shelf_mm": 27.0,
-    "lag75_tote_front_to_shelf_back_mm": 197.0,
-    "over75_shelf_back_mm": 925.0,
-    "over75_tote_rear_inside_shelf_mm": 177.0,
-    "over75_tote_front_to_shelf_back_mm": 47.0,
-    "over75_fork_tip_to_back_mm": 35.0,
-    "over75_crossbar_front_to_shelf_front_clearance_mm": 35.0,
-    "over75_cargo_camera_lens_to_shelf_front_clearance_mm": 18.0,
+    "lag_shelf_front_mm": 580.0,
+    "lag_tote_rear_inside_shelf_mm": 22.0,
+    "lag_tote_front_to_shelf_back_mm": 202.0,
+    "over_shelf_back_mm": 920.0,
+    "over_tote_rear_inside_shelf_mm": 182.0,
+    "over_tote_front_to_shelf_back_mm": 42.0,
+    "over_fork_tip_to_back_mm": 30.0,
+    "over_crossbar_front_to_shelf_front_clearance_mm": 30.0,
+    "over_cargo_camera_lens_to_shelf_front_clearance_mm": 13.0,
     "slot_through": 1.0,
     "slot_length_mm": 500.0,
     "slot_width_mm": 34.0,
@@ -350,29 +350,35 @@
     "three_cell_600mm_shelf_sensitivity": [
       {
         "mode": "south",
+        "final": false,
         "reachable_R2": true,
         "steps": 52,
         "points": 53
       },
       {
         "mode": "north",
+        "final": false,
         "reachable_R2": true,
         "steps": 52,
         "points": 53
       },
       {
         "mode": "split",
+        "final": false,
         "reachable_R2": true,
         "steps": 52,
         "points": 53
       },
       {
         "mode": "center_out",
+        "final": true,
         "reachable_R2": true,
         "steps": 52,
         "points": 53
       }
     ],
-    "conclusion": "旧2格/400 mm的障碍投影容纳不了500 mm实体层板；D须按3格/600 mm或等效实体包络复核。四种3格扩展方向均保持R2起点-终点可达和52步；123个对接格的坐标/数量必须按最终占位重新枚举，不能直接沿用。"
+    "final_direction": "center_out",
+    "final_direction_meaning": "A1–A3前立面朝南、层板向北背侧扩；B1–B3前立面朝北、层板向南背侧扩；两排都朝中央主通道。",
+    "conclusion": "400投影基线D枚举136；3格/600 mm定稿后由D回填。原2格/400 mm障碍投影容纳不了500 mm实体层板；D须按center_out最终坐标复核。仅指定前立面为层口对接面，A侧预检候选约60（A1/A2/A3=13/11/6，B1/B2/B3=13/11/6），W/E端面不得混入。"
   }
 }

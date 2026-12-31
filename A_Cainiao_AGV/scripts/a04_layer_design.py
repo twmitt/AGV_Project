@@ -4,11 +4,12 @@
 本模块不依赖 SolidWorks/COM，供建模、Motion、绘图、核算和对外交接共用。
 坐标：X 向前，Y 向上，Z 向右；长度 mm，时间 s，质量 kg。
 
-设计状态：Rev.2（2026-12-31）。目标是在 ±75 mm 纵向停靠偏差内完成
+设计状态：Rev.2（2026-12-31，D接口回填版）。目标是在 ±80 mm 纵向停靠偏差内完成
 L1–L6 层板的放箱/取箱运动学闭环。本文不是结构强度或动力学认证。
 """
 from __future__ import annotations
 
+import math
 from typing import Dict, Iterable, List, Sequence, Tuple
 
 SCHEMA = "A04-LAYER-REV2-2026.12.31"
@@ -133,7 +134,7 @@ FORK_LIP_LOCAL_X_MAX_MM = 220.0
 FORK_LIP_Y_MIN_MM = 490.0
 FORK_LIP_Y_MAX_MM = 502.0
 
-DOCK_ERROR_MM = 75.0
+DOCK_ERROR_MM = 80.0
 
 # 相机：下层/顶部仍随托台，载货识别相机随叉，地面下视固定于车头
 LOWER_CAMERA_MARKER_INITIAL_MM = (210.0, 486.0, -147.0)
@@ -160,6 +161,8 @@ FORK_EXTEND_START_S = 4.0
 FORK_EXTEND_END_S = 7.0
 FORK_RETRACT_START_S = 7.6
 FORK_RETRACT_END_S = 10.6
+FORK_EXTEND_DURATION_S = FORK_EXTEND_END_S - FORK_EXTEND_START_S
+FORK_RETRACT_DURATION_S = FORK_RETRACT_END_S - FORK_RETRACT_START_S
 
 
 def smoothstep(x: float) -> float:
@@ -257,15 +260,15 @@ def tolerance_checks() -> Dict[str, float]:
         "nominal_tote_rear_inside_shelf_mm": tote_rear - nominal_front,
         "nominal_fork_tip_mm": tip,
         "nominal_fork_tip_to_back_mm": shelf_back_nominal - tip,
-        "lag75_shelf_front_mm": lag_front,
-        "lag75_tote_rear_inside_shelf_mm": tote_rear - lag_front,
-        "lag75_tote_front_to_shelf_back_mm": lag_back - tote_front,
-        "over75_shelf_back_mm": over_back,
-        "over75_tote_rear_inside_shelf_mm": tote_rear - over_front,
-        "over75_tote_front_to_shelf_back_mm": over_back - tote_front,
-        "over75_fork_tip_to_back_mm": over_back - tip,
-        "over75_crossbar_front_to_shelf_front_clearance_mm": over_front - crossbar_front,
-        "over75_cargo_camera_lens_to_shelf_front_clearance_mm": over_front - cargo_lens,
+        "lag_shelf_front_mm": lag_front,
+        "lag_tote_rear_inside_shelf_mm": tote_rear - lag_front,
+        "lag_tote_front_to_shelf_back_mm": lag_back - tote_front,
+        "over_shelf_back_mm": over_back,
+        "over_tote_rear_inside_shelf_mm": tote_rear - over_front,
+        "over_tote_front_to_shelf_back_mm": over_back - tote_front,
+        "over_fork_tip_to_back_mm": over_back - tip,
+        "over_crossbar_front_to_shelf_front_clearance_mm": over_front - crossbar_front,
+        "over_cargo_camera_lens_to_shelf_front_clearance_mm": over_front - cargo_lens,
         "slot_through": 1.0,
         "slot_length_mm": SLOT_LENGTH_MM,
         "slot_width_mm": SLOT_WIDTH_MM,
@@ -273,6 +276,64 @@ def tolerance_checks() -> Dict[str, float]:
         "tine_width_mm": TINE_WIDTH_MM,
         "tine_side_clearance_mm": (SLOT_WIDTH_MM - TINE_WIDTH_MM) / 2.0,
         "tote_support_width_mm": slot_solid_support_under_tote_mm(),
+    }
+
+
+def rack_layout() -> Dict[str, object]:
+    """6组货架Rev.2最终占位、前立面和接近方向（供D重枚举）。
+
+    选择 center_out：
+      A排前立面朝南（中央主通道侧），层板向背侧/北侧加厚；
+      B排前立面朝北（中央主通道侧），层板向背侧/南侧加厚。
+    两个前立面之间仍是原有1.40 m中央主通道；500 mm板深向中央通道外侧延长。
+    仅designated front为层口对接面；W/E端面不是层口，不能枚举成分层存取对接格。
+    """
+    x_spans = {"A1": (1, 15), "A2": (23, 33), "A3": (41, 48),
+               "B1": (1, 15), "B2": (23, 33), "B3": (41, 48)}
+    front_heading = {"A": math.pi / 2.0, "B": -math.pi / 2.0}
+    front_side = {"A": "south", "B": "north"}
+    front_world_y_m = {"A": 5.6, "B": 4.2}
+    image_y = {"A": (9, 11), "B": (19, 21)}       # A向北扩1格；B向南扩1格
+    racks = []
+    for row in ("A", "B"):
+        for group in (1, 2, 3):
+            key = row + str(group)
+            x0, x1 = x_spans[key]
+            y0, y1 = image_y[row]
+            # D的load_shelf_blocks口径：镜像到y向上的世界格行（闭区间）。
+            y0_w = 40 - 1 - y1
+            y1_w = 40 - 1 - y0
+            racks.append({
+                "id": "RACK_" + key, "row": row, "group": group,
+                "image_cells_inclusive": {"x0": x0, "x1": x1, "y0": y0, "y1": y1},
+                "world_cells_inclusive": {"x0": x0, "x1": x1, "y0": y0_w, "y1": y1_w},
+                "world_rect_m": {"x0": round(x0 * MAP_RESOLUTION_M, 3),
+                                 "x1": round((x1 + 1) * MAP_RESOLUTION_M, 3),
+                                 "y0": round(y0_w * MAP_RESOLUTION_M, 3),
+                                 "y1": round((y1_w + 1) * MAP_RESOLUTION_M, 3)},
+                "front_side": front_side[row],
+                "front_edge_world_m": {"axis": "y", "value": front_world_y_m[row]},
+                "front_edge_image_boundary": {"axis": "y",
+                                               "value": float(y1 + 1 if row == "A" else y0)},
+                "approach_heading_rad": front_heading[row],
+                "board_depth_extension": ("north/back (+world_y, image_y0-1)"
+                                          if row == "A" else "south/back (-world_y, image_y1+1)"),
+                "front_dock_candidates_precheck": {"A1": 13, "A2": 11, "A3": 6,
+                                                    "B1": 13, "B2": 11, "B3": 6}[key],
+            })
+    return {
+        "resolution": "Rev.2 / 2026-12-31 D接口回填",
+        "mode_alias_in_A_direction_study": "center_out",
+        "decision": "A1–A3前立面朝南；B1–B3前立面朝北；两排均朝中央主通道。500 mm层板向背侧（A北/B南）加深到3格/600 mm占位。",
+        "front_faces": "仅指定前立面是层口对接面。W/E端面及背面不是层口，不得作为分层存取对接格；如用于行驶/临时停靠须另列，不能混入层口码枚举。",
+        "central_aisle_front_to_front_m": 1.4,
+        "coordinate_conventions": {
+            "image_cells": "50×40栅格，原点西北角，x向右、y向下；范围闭区间。",
+            "world_cells": "D的load_shelf_blocks/d_a03_planning口径：y翻转为向上，格索引闭区间；世界矩形为[x0*0.2,(x1+1)*0.2]×[y0*0.2,(y1+1)*0.2] m。",
+            "heading": "D的cell_to_pose/face_distance口径：A朝南，车从南侧接近、+X指向北，theta=+π/2；B朝北，车从北侧接近、+X指向南，theta=-π/2。",
+        },
+        "racks": racks,
+        "dock_enumeration_note": "A前立面预校核候选数：A1/A2/A3=13/11/6，B1/B2/B3=13/11/6，共60（R=2、500 mm面距、起点可达、单前立面口径）。这是A侧预检，最终以D按3格最终地图重枚举为准。D在旧400投影上枚举的136个全朝向格不作为最终数；旧136→3格后仅前立面约60，不得再把W/E端面算入。",
     }
 
 
@@ -374,14 +435,15 @@ def as_handoff() -> Dict[str, object]:
             "slot_length_mm": SLOT_LENGTH_MM,
             "slot_z_ranges_mm": [[SLOT_Z_LEFT_INNER_MM, SLOT_Z_LEFT_OUTER_MM],
                                  [SLOT_Z_RIGHT_INNER_MM, SLOT_Z_RIGHT_OUTER_MM]],
-            "physical_footprint_over_map": "层板深500 mm超过旧2格/400 mm图示；D须按3格/600 mm的物理占位或等效实体碰撞几何复核，不能仍按400 mm障碍投影宣称为无碰。R=2在内存敏感性中仍可达（52步），但123个对接格必须重枚举。",
+            "physical_footprint_over_map": "136（400投影）→3格定稿后D回填。层板深500 mm超过旧2格/400 mm图示；D须按3格/600 mm物理占位或等效实体碰撞几何复核，不能仍按400 mm障碍投影宣称无碰。",
+            "rack_layout": rack_layout(),
         },
         "lift": {
             "min_mm": LIFT_MIN_MM, "max_mm": LIFT_MAX_MM, "default_height_at_zero_mm": TOTE_BOTTOM_INITIAL_Y_MM,
             "raise_formula_mm": "H + 20 - 490", "lower_formula_mm": "H - 490",
             "raise_targets_mm": {n: raise_lift_mm(h) for n, h in zip(LAYER_NAMES, LAYER_HEIGHTS_MM)},
             "lower_targets_mm": {n: lower_lift_mm(h) for n, h in zip(LAYER_NAMES, LAYER_HEIGHTS_MM)},
-            "important_correction": "A3旧表下限-180不足：L1落箱到-190；本方案机械下限取-200，给10 mm余量。",
+            "important_correction": "L1落箱到-190；A04清单与Rev.2统一机械下限-200，给10 mm余量。旧-180已作废。",
         },
         "fork": {
             "total_stroke_mm": FORK_TOTAL_STROKE_MM,
@@ -404,6 +466,22 @@ def as_handoff() -> Dict[str, object]:
             "motors": ["Lift_Y 托台（相对 MastFrame）", "Stage1_X 一级叉（相对 LiftCarriage）",
                        "Stage2_X 二级叉（相对 ForkStage1）", "Tote_X 料箱横向随动（相对 MastFrame）",
                        "Tote_Y 料箱竖向随动（相对 MastFrame）"],
+            "fork_stage_motion": {
+                "type": "两级同时伸出/同时缩回，不是串行",
+                "extend_start_s": FORK_EXTEND_START_S, "extend_end_s": FORK_EXTEND_END_S,
+                "extend_duration_s": FORK_EXTEND_DURATION_S,
+                "retract_start_s": FORK_RETRACT_START_S, "retract_end_s": FORK_RETRACT_END_S,
+                "retract_duration_s": FORK_RETRACT_DURATION_S,
+                "stage1_relative_stroke_mm": FORK_STAGE1_STROKE_MM,
+                "stage2_relative_stroke_mm": FORK_STAGE2_STROKE_MM,
+                "total_stroke_mm": FORK_TOTAL_STROKE_MM,
+                "profile": "smoothstep(3t²-2t³)，起止速度为0",
+                "stage1_peak_speed_mm_s": round(1.5 * FORK_STAGE1_STROKE_MM / FORK_EXTEND_DURATION_S, 3),
+                "stage2_relative_peak_speed_mm_s": round(1.5 * FORK_STAGE2_STROKE_MM / FORK_EXTEND_DURATION_S, 3),
+                "fork_tip_total_peak_speed_mm_s": round(1.5 * FORK_TOTAL_STROKE_MM / FORK_EXTEND_DURATION_S, 3),
+                "fork_total_average_speed_mm_s": round(FORK_TOTAL_STROKE_MM / FORK_EXTEND_DURATION_S, 3),
+                "controller_limit_note": "若C/D只发一个Fork_X总位移，按0→+670 mm/3.0 s平滑曲线限速，峰值速度须≥335 mm/s；若分两级驱动，一级须≥195 mm/s、二级相对须≥140 mm/s，二者同时动。",
+            },
             "note": "顺序运动学；Tote 的 X/Y 由独立曲线驱动以表达脱叉，Parcel Lock 在 Tote 内。没有接触、重力、摩擦、力控或碰撞求解。",
         },
         "moving_envelope": {
