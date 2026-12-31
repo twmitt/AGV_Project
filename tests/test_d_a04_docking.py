@@ -7,7 +7,8 @@ from pathlib import Path
 from modules.contracts import Pose, Velocity
 from modules.d_a04_docking import (A04_SPEC, docking_audit, enumerate_dock_cells,
                                    lift_mm_for_layer, load_world_map_rev2,
-                                   make_pickplace_executor, shelf_blocks_for_spec)
+                                   make_pickplace_executor, shelf_back_side,
+                                   shelf_blocks_for_spec)
 from modules.d_a03_planning import GOAL, START, bfs_steps
 from modules.d_delivery_task import run_delivery_task
 from modules.vision_evaluation import standard_image
@@ -43,19 +44,25 @@ class A04DockingTests(unittest.TestCase):
         self.assertEqual(len(every), 144)
 
     def test_shelf_occupancy_is_three_cells_on_back_side(self):
+        # A 包 parameters.json 已按 Rev.2 写成 3 格：A1 y 28..30、B1 y 18..20；
+        # 此时 shelf_blocks_for_spec 不再外扩（extra=0），但主线栅格 a03_map_raw.json
+        # 仍是 2 格，load_world_map_rev2 按货架块实际占位把背面格标成障碍。
         blocks, extra = shelf_blocks_for_spec()
-        self.assertEqual(len(extra), 68)
-        # A 排（世界 y 28..29）向背面 +y 扩到 30；B 排（y 19..20）向背面 -y 扩到 18
+        self.assertEqual(len(extra), 0)
         a1 = [b for b in blocks if b[4] == "RACK_A1"][0]
         b1 = [b for b in blocks if b[4] == "RACK_B1"][0]
         self.assertEqual((a1[2], a1[3]), (28, 30))
         self.assertEqual((b1[2], b1[3]), (18, 20))
-        # 新增占用格写入 Rev.2 地图，且不改变起点→目标最短步数
         self.assertEqual(self.grid[30][5], 1)
         self.assertEqual(self.grid[18][5], 1)
         self.assertEqual(bfs_steps(self.grid, START, GOAL), 52)
-        # 幂等：A 官方图将来改成 3 格后不会再向外多扩
-        _, again = shelf_blocks_for_spec(blocks=blocks)
+        # 旧 2 格块（400 投影）仍能自动向背面补 1 格（68 格），对 3 格块幂等
+        two_cell = [(b[0], b[1], b[2], b[3] - 1, b[4]) if shelf_back_side(b[4]) > 0
+                    else (b[0], b[1], b[2] + 1, b[3], b[4]) for b in blocks]
+        extended, added = shelf_blocks_for_spec(blocks=two_cell)
+        self.assertEqual(len(added), 68)
+        self.assertEqual([b[:5] for b in extended], [b[:5] for b in blocks])
+        _, again = shelf_blocks_for_spec(blocks=extended)
         self.assertEqual(len(again), 0)
 
     def test_layer_lift_table(self):
