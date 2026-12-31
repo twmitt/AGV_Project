@@ -14,7 +14,7 @@
   L1..L6 扫码位 −170/+130/+430/+730/+1030/+1330 mm，落箱位再减 20 mm；
 - 叉槽断面：叉齿 z=±66..94（宽 28 mm），槽中心 z=±80、宽 ≥34 mm、长 500 mm
   （A Rev.2 层板深 500 mm，叉槽贯通），单侧余量 3 mm，料箱底宽 184 mm 跨两槽、
-  实心支承 116 mm，叉齿进架 390 mm（叉尖 x=890 − 前立面 500）、料箱进架 102 mm
+  实心支承 126 mm（184 − 2×(92−63)），叉齿进架 390 mm（叉尖 x=890 − 前立面 500）、料箱进架 102 mm
   （料箱后壁 x=602 − 前立面 500）；
 - 作业时序（清单 §0.4）：
   放箱 START→PLAN→DRIVE→RAISE→IDENTIFY→ALIGN→FORK(670=390+280)→LOWER(降20落箱)
@@ -76,13 +76,9 @@ class A04Structure:
     mast_height_mm: float = 2136.0
     extended_length_mm: float = 1010.0
     # 托台升降（清单 A3：−180..+1340；控制侧取 −200 覆盖 L1 落箱 −190）
-    lift_stroke_mm: float = 1322.0         # A 原始 Motion 单向实测行程（仅历史标定）
     lift_min_mm: float = -200.0
     lift_max_mm: float = 1340.0
-    deck_top_initial_mm: float = 462.0
-    deck_top_final_mm: float = 1784.0
     fork_under_initial_mm: float = 478.0   # 叉齿下表面初始高度
-    fork_under_final_mm: float = 1800.0
     tote_bottom_initial_mm: float = 490.0  # 料箱底初始高度（清单 §0.3 基准）
     motion_component_min_y_mm: float = 1780.0  # 右侧叉滑套，避障净空按此值
     lift_speed_mps: float = 0.3305
@@ -90,8 +86,8 @@ class A04Structure:
     fork_stroke_mm: float = 670.0
     fork_stage1_mm: float = 390.0
     fork_stage2_mm: float = 280.0
-    fork_speed_mps: float = 0.335          # A Rev.2 货叉线速度 0.335 m/s -> 670 mm 走 2.0 s
-    motion_duration_s: float = 670.0 / 1000.0 / 0.335  # 670 mm / 0.335 m/s = 2.0 s
+    fork_speed_mps: float = 0.335          # A Rev.2 货叉峰值速度 0.335 m/s（两级同步，平均 223.3 mm/s）
+    fork_accel_mps2: float = 0.335         # A Rev.2 梯形加减速 0.335 m/s²：670 mm 全程恰 3.0 s（Motion 4.0–7.0 s）
     # 对接与交接几何（清单 §0.3 + A Rev.2 参数）
     docking_face_distance_mm: float = 500.0     # (R+0.5)×0.20 m
     docking_distance_tol_mm: float = 80.0       # 与 D 侧 dock_face_tol_m=0.08 对齐（覆盖 T2 ±0.10 m 前冲误差）
@@ -107,7 +103,7 @@ class A04Structure:
     slot_width_mm: float = 34.0                 # 槽宽 ≥34 mm -> 单侧余量 3 mm
     slot_length_mm: float = 500.0               # 层板深 500 mm：叉槽贯通（A Rev.2 slot_length_mm=500）
     tote_base_width_mm: float = 184.0           # 料箱底宽 z=−92..92
-    shelf_support_mm: float = 116.0             # 料箱底实心支承
+    shelf_support_mm: float = 126.0             # 料箱底实心支承 = 184 − 2×(92−63)，与 A Rev.2 tote_support_width_mm=126 一致
     # 相机（随托台升降）
     lower_cam_y_initial_mm: float = 486.0
     lower_cam_y_final_mm: float = 1808.0
@@ -223,8 +219,20 @@ def lift_duration_s(lift_mm: float, spec: A04Structure = A04_SPEC) -> float:
 
 
 def fork_duration_s(fork_mm: float = None, spec: A04Structure = A04_SPEC) -> float:
-    """按 A04 Rev.2 货叉速度估算伸/收叉时间（s）；670 mm / 0.335 m/s = 2.0 s。"""
-    return (spec.fork_stroke_mm if fork_mm is None else abs(fork_mm)) / 1000.0 / spec.fork_speed_mps
+    """按 A04 Rev.2 货叉梯形速度曲线计算伸/收叉时间（s）。
+
+    峰值速度 v=0.335 m/s、加/减速度 a=0.335 m/s²：行程 d ≥ v²/a 时为
+    梯形曲线 t = d/v + v/a（670 mm 恰 3.0 s，对应 Motion FORK 4.0–7.0 s）；
+    短行程未达峰值时为三角形曲线 t = 2√(d/a)。
+    """
+    d = (spec.fork_stroke_mm if fork_mm is None else abs(fork_mm)) / 1000.0
+    v = spec.fork_speed_mps
+    a = spec.fork_accel_mps2
+    if d <= 0.0:
+        return 0.0
+    if d >= v * v / a:
+        return d / v + v / a
+    return 2.0 * math.sqrt(d / a)
 
 
 def handoff_geometry_audit(spec: A04Structure = A04_SPEC) -> dict:
@@ -240,6 +248,10 @@ def handoff_geometry_audit(spec: A04Structure = A04_SPEC) -> dict:
                              spec.shelf_depth_mm)
     fork_tip_x_mm = spec.docking_face_distance_mm + spec.fork_penetration_mm
     tote_rear_x_mm = spec.docking_face_distance_mm + spec.tote_penetration_mm
+    # 实心支承：料箱底宽内扣除两条叉槽占用的 z 区间（槽端超出箱底的部分不扣）
+    half_base = spec.tote_base_width_mm / 2.0
+    slot_in_base = max(0.0, min(half_base, slot_high) - max(-half_base, slot_low))
+    support_calc_mm = max(0.0, spec.tote_base_width_mm - 2.0 * slot_in_base)
     return {
         "slot_center_z_mm": spec.slot_center_z_mm,
         "slot_width_mm": spec.slot_width_mm,
@@ -262,7 +274,9 @@ def handoff_geometry_audit(spec: A04Structure = A04_SPEC) -> dict:
         "tote_inside_shelf": 0.0 <= spec.tote_penetration_mm <= spec.shelf_depth_mm,
         "tote_base_width_mm": spec.tote_base_width_mm,
         "shelf_support_mm": spec.shelf_support_mm,
-        "support_ok": spec.shelf_support_mm > 0.0,
+        "shelf_support_calc_mm": round(support_calc_mm, 3),
+        "support_ok": (support_calc_mm > 0.0
+                       and abs(support_calc_mm - spec.shelf_support_mm) <= 1e-6),
         "drop_clearance_mm": spec.drop_clearance_mm,
         "fork_above_shelf_mm": spec.fork_above_shelf_mm,
         "note": "C 侧按 A Rev.2 数值做解析包络校核：层深/槽长 500 贯通、叉尖 x=890、"
@@ -598,10 +612,10 @@ class A04TaskController:
             fork_cfg["doc_travel_mm"] = [0.0, float(self.spec.fork_stroke_mm)]
             fork_cfg["travel_mm"] = [0.0, float(self.spec.fork_stroke_mm)]
             fork_cfg["max_speed_mps"] = float(self.spec.fork_speed_mps)
-            fork_cfg["max_accel_mps2"] = float(self.spec.fork_speed_mps)
+            fork_cfg["max_accel_mps2"] = float(self.spec.fork_accel_mps2)
             fork_cfg["limit_switch_extended_mm"] = float(self.spec.fork_stroke_mm)
             fork_cfg["speed_basis"] = "A Rev.2 Motion：Fork_X 峰值 335 mm/s（两级 390+280 同时动作）"
-            fork_cfg["accel_basis"] = "C 侧按峰值 0.335 m/s / 0.335 m/s² 梯形曲线，670 mm 约 3.0 s"
+            fork_cfg["accel_basis"] = "A Rev.2 梯形曲线：峰值 0.335 m/s、加减速 0.335 m/s²，670 mm 恰 3.0 s"
             self.actuator = A04Actuator(config=cfg)
 
     @property
@@ -1222,8 +1236,10 @@ if __name__ == "__main__":
     assert A04_SPEC.fork_penetration_mm == 390.0 and A04_SPEC.tote_penetration_mm == 102.0
     assert A04_SPEC.stowed_length_mm == 670.0 and A04_SPEC.extended_length_mm == 1010.0
     assert abs(audit["half_diagonal_mm"] - 394.85) < 0.01
-    assert abs(fork_duration_s() - 2.0) < 1e-6
+    assert abs(fork_duration_s() - 3.0) < 1e-6
     assert abs(A04_SPEC.fork_speed_mps - 0.335) < 1e-9
+    assert abs(A04_SPEC.fork_accel_mps2 - 0.335) < 1e-9
+    assert A04_SPEC.shelf_support_mm == 126.0
     assert A04_SPEC.shelf_depth_mm == 500.0 and A04_SPEC.slot_length_mm == 500.0
     assert A04_SPEC.docking_heading_tol_deg == 3.0
     print(f"Fork_X 0..{A04_SPEC.fork_stroke_mm:.0f} mm（390+280），"

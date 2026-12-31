@@ -16,6 +16,7 @@ python evaluate_vision.py --frames 120 --seed 42
 `python main.py` 运行统一教学演示（`AGV-BIN` 订单 → A* 行驶 → 到站识别 → 交接核验），自动在 `outputs/unified_delivery/` 写出彩色路线图、轨迹图、逐点障碍掩码、汇总指标与 `report.md`。A04-L 取货/放箱七相位演示入口：
 
 ```powershell
+python -m modules.controller_a04                      # C 控制模块自检（670 行程、门控、放/取七相位）
 python -m modules.controller_a04_mission          # A04 端到端：收拢行驶 + 分层放箱 + 动态避障
 python tools/run_a04_layer_delivery.py --orders config/d_orders_30.json --mode both   # 30 单取/放往返
 ```
@@ -54,7 +55,7 @@ python tools/validate_integration.py
 |C 控制系统|`modules/controller.py`、`controller_a03.py`、`controller_a04.py`、`controller_a04_mission.py`、`state_machine.py`、`simulation.py`、`pedestrian_avoidance.py`|跟踪、状态机、闭环仿真与 A04-L 七相位交接（RAISE→IDENTIFY→ALIGN→FORK→PICKUP/LOWER→RETRACT→RESET）已实现，A04 动态避障已接入|
 |D 软件算法|`modules/astar.py`、`vision.py`、`evaluate_vision.py`、`d_*.py`、`tools/validate_*.py`、`tools/run_a04_layer_delivery.py`、`tests/test_*.py`|A*、二维码识别、统一报告、30 单回归、视觉误差、半径敏感性、类别校验、坐标统一与 D6 `estimate_pose()` 位姿引导；A04 正面 60 对接格枚举/重映射、实际到位几何门控（±80 mm / ±3° / 横向 ≤3 mm）已接入 C 七相位并回归通过|
 
-四项冻结接口均已实现并通过测试，`main.py` 是统一教学入口，`modules/controller_a04_mission.py` / `tools/run_a04_layer_delivery.py` 是 A04-L 取放入口，`parameters.json` 是公共参数源。不要互相覆盖负责文件，接口变更先在组内确认。
+四项冻结接口均已实现并通过测试，`main.py` 是统一教学入口，`modules/controller_a04_mission.py` / `tools/run_a04_layer_delivery.py` 是 A04-L 取放入口，`parameters.json` 是公共参数源。 参数口径：A 整车 `A_Cainiao_AGV/parameters_tote.json`、B `data/b_sensor_spec.json`、C `A04Structure` 三处需同步（`tests/test_controller_a04.py` 已断言 C 侧 670 / 0.335 / 500 / 126 / 3°）。不要互相覆盖负责文件，接口变更先在组内确认。
 
 ## 调用约定
 
