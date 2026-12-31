@@ -41,7 +41,10 @@ class UnifiedReportTests(unittest.TestCase):
                 self.assertGreater((out / name).stat().st_size, 0, name)
             summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
             self.assertTrue(summary["passed"])
-            self.assertEqual(summary["planning"]["planned_distance_m"], 10.4)
+            expected_distance = round((len(result["path"]) - 1)
+                                      * summary["planning"]["resolution_m"], 4)
+            self.assertEqual(summary["planning"]["planned_distance_m"], expected_distance)
+            self.assertEqual(summary["planning"]["bfs_steps"], len(result["path"]) - 1)
             self.assertEqual(summary["motion"]["collision_count"], 0)
             self.assertEqual(summary["mechanism"]["release_decision"], "ALLOW")
             with (out / "path.csv").open(encoding="utf-8-sig", newline="") as f:

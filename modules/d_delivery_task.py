@@ -5,6 +5,7 @@ from functools import partial
 from .contracts import cell_to_pose
 from .d_a03_planning import (START, a03_image_cell_to_world, bfs_steps,
                              load_world_map)
+from .d_a04_docking import make_pickplace_executor
 from .d_body_safety import swept_circle_clear
 from .d_unified_report import build_summary, path_mask_rows, save_report, track_mask_rows
 from .d_visual_gate import (DELIVERY_TARGET_CATEGORY, height_allowed,
@@ -201,6 +202,12 @@ def run_delivery_task(cargo_image, arrival_image, config, report_dir=None):
         return verify_delivery_target(image, expected, threshold,
                                       expected_category=expected_category)
 
+    # A04 分层对接门控：配置驱动启用，未启用时与既有主线/D4 冻结流完全一致。
+    # 回调签名沿用 simulation.run_mission 的 pickplace_executor，不依赖 C 尚未落地的状态机相位。
+    a04_cfg = config.get("a04_shelf_access")
+    pickplace_executor = (make_pickplace_executor(order)
+                          if isinstance(a04_cfg, dict) and a04_cfg.get("enabled")
+                          else None)
     result = run_mission(grid, start_world, goal_world, arrival_image, motion,
                          goal_theta_rad=theta,
                          expected_payload=target_qr, identify_validator=identify,
@@ -208,7 +215,8 @@ def run_delivery_task(cargo_image, arrival_image, config, report_dir=None):
                          arm_enabled=True,
                          deploy_checker=partial(check_deploy_safety,
                                                 goal_theta_rad=theta),
-                         accel_limit_mps2=motion.get("max_accel_mps2"))
+                         accel_limit_mps2=motion.get("max_accel_mps2"),
+                         pickplace_executor=pickplace_executor)
     result.update(cargo=cargo, goal_cell=list(goal), height_m=height_m,
                   body_radius_m=radius, scope="simulation_only")
     if result["state"] != "DONE":
