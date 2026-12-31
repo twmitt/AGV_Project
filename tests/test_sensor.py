@@ -241,28 +241,51 @@ class A04LayerCameraCalibrationTests(unittest.TestCase):
 class A04CameraGeometryTests(unittest.TestCase):
     """B2/B3：新增相机几何、包络与三类码分工。"""
 
-    def test_cargo_camera_oblique_geometry(self):
+    def test_cargo_camera_rev2_flush_geometry(self):
+        """A Rev.2：相机装在二级叉 (−263,537,0)，+X 正对料箱后向码面 195 mm。"""
         g = cargo_camera_geometry()
         cam = a04_spec()["cameras"]["inward_cargo_camera"]
-        self.assertEqual(g["lens_mm"], [300.0, 600.0, 130.0])
-        self.assertEqual(g["target_center_mm"], [176.0, 595.0, 0.0])
-        self.assertAlmostEqual(g["distance_mm"], 179.72, delta=0.05)
-        self.assertAlmostEqual(g["yaw_inward_deg"], 46.35, delta=0.05)
-        self.assertAlmostEqual(g["pitch_down_deg"], 1.59, delta=0.05)
-        self.assertGreaterEqual(g["module_px_foreshortened"], cam["qr"]["min_module_px"])
+        self.assertEqual(g["lens_mm"], [-263.0, 537.0, 0.0])
+        self.assertEqual(g["target_center_mm"], [-68.0, 537.0, 0.0])
+        self.assertAlmostEqual(g["distance_mm"], 195.0, delta=1e-6)
+        self.assertAlmostEqual(g["yaw_inward_deg"], 0.0, delta=1e-6)
+        self.assertAlmostEqual(g["pitch_down_deg"], 0.0, delta=1e-6)
+        # 模块 6.77 px（旧斜视 5.07 px）；码面四角在视场内
+        self.assertAlmostEqual(g["module_px_frontal"], 6.767, delta=0.01)
+        self.assertGreaterEqual(g["module_px_frontal"], cam["qr"]["min_module_px"])
         self.assertTrue(g["in_fov"])
-        # 仅在货叉 0（料箱在托台）时货物正面在视场内
-        self.assertEqual(g["visible_when_fork_x_mm_max"], 0.0)
+        for u, v in g["code_corners_px"]:
+            self.assertTrue(0 <= u < 640 and 0 <= v < 480)
+        # 码心取光轴高度 537（非料箱面中心 595），可见竖直范围 452.6..621.4
+        self.assertEqual(g["visible_y_mm"], [452.6, 621.4])
+        # 随叉平移：料箱在叉上任意叉位 0..670 距离恒 195 mm
+        self.assertEqual(g["visible_fork_x_mm_range"], [0.0, 670.0])
+        self.assertTrue(g["tote_on_fork_required"])
+        # 全伸镜头 x=407，距层板前缘名义 93、前冲 75 后 18（>0 不碰）
+        self.assertAlmostEqual(g["lens_x_at_fork_full_mm"], 407.0)
+        self.assertAlmostEqual(g["shelf_clearance_mm"]["nominal"], 93.0)
+        self.assertAlmostEqual(g["shelf_clearance_mm"]["overshoot_75"], 18.0)
 
     def test_down_camera_geometry(self):
+        """A Rev.2 A5：镜头 (338,300,0)、h=0.30 m、外廓 670×418。"""
         g = down_camera_geometry()
         cam = a04_spec()["cameras"]["front_down_camera"]
-        self.assertEqual(g["lens_mm"], [300.0, 320.0, 0.0])
-        self.assertAlmostEqual(g["lens_height_m"], 0.32)
+        self.assertEqual(g["lens_mm"], [338.0, 300.0, 0.0])
+        self.assertAlmostEqual(g["lens_height_m"], 0.30)
         self.assertAlmostEqual(g["pitch_down_deg"], 90.0)
         self.assertAlmostEqual(g["hfov_deg"], 70.0)
-        self.assertAlmostEqual(g["ground_cover_m"]["across"], 0.4481, delta=0.001)
-        self.assertAlmostEqual(g["ground_cover_m"]["fore_aft"], 0.3361, delta=0.001)
+        self.assertAlmostEqual(g["vfov_deg"], 55.413, delta=0.01)
+        self.assertAlmostEqual(g["ground_cover_m"]["across"], 0.4201, delta=0.001)
+        self.assertAlmostEqual(g["ground_cover_m"]["fore_aft"], 0.3151, delta=0.001)
+        self.assertEqual(g["ground_footprint_mm"]["fore_aft"], [180.45, 495.55])
+        self.assertEqual(g["ground_footprint_mm"]["lateral"], [-210.06, 210.06])
+        # 最远角斜距 0.3987 m ≤ 0.50 m 工作距离上限
+        self.assertAlmostEqual(g["max_corner_slant_m"], 0.3987, delta=0.001)
+        self.assertLessEqual(g["max_corner_slant_m"], cam["working_distance_m"][1])
+        # 地标码（数据区 100 mm、静区 4 模块、总边 138.1 mm）像素充足且在视场内
+        self.assertAlmostEqual(g["qr_module_px_at_center"], 7.254, delta=0.01)
+        self.assertAlmostEqual(g["qr_total_px_at_center"], 210.4, delta=0.5)
+        self.assertTrue(g["qr_fits_fov"])
         self.assertEqual(cam["allowed_categories"], ["landmark"])
 
     def test_camera_roles_no_cross_talk(self):
@@ -278,21 +301,31 @@ class A04CameraGeometryTests(unittest.TestCase):
         self.assertIsNone(camera_for_payload("free text"))
 
     def test_camera_envelope_out_of_fork_tote_channel(self):
+        """A Rev.2 包络：托台/车架相机在 670 运动包络外；载货相机随二级叉属运动体。"""
         audit = a04_camera_envelope_audit()
         self.assertTrue(audit["all_ok"])
         self.assertEqual(audit["min_clearance_mm"], 20.0)
+        self.assertEqual(audit["swept_volume_mm"]["x"], [-310.0, 890.0])
+        self.assertEqual(audit["stowed_envelope_mm"]["x"], [-318.0, 352.0])
         cams = audit["cameras"]
         self.assertAlmostEqual(cams["lower_layer_camera"]["clearance_to_fork_tote_swept_mm"], 47.0)
-        self.assertAlmostEqual(cams["inward_cargo_camera"]["clearance_to_fork_tote_swept_mm"], 30.0)
-        self.assertAlmostEqual(cams["front_down_camera"]["clearance_to_fork_tote_swept_mm"], 138.0)
+        self.assertAlmostEqual(cams["front_down_camera"]["clearance_to_fork_tote_swept_mm"], 158.0)
+        self.assertAlmostEqual(cams["top_camera"]["clearance_to_fork_tote_swept_mm"], 89.36, delta=0.05)
+        # 载货相机装在二级叉：属运动包络本体，改校核全伸到层板前缘净距
+        cargo = cams["inward_cargo_camera"]
+        self.assertTrue(cargo["part_of_swept_body"])
+        self.assertEqual(cargo["clearance_to_fork_tote_swept_mm"], 0.0)
+        self.assertFalse(cargo["outside_swept_volume"])
+        self.assertEqual(cargo["full_extension_lens_x_mm"], 407.0)
+        self.assertEqual(cargo["shelf_front_clearance_mm"], {"nominal": 93.0, "overshoot_75": 18.0})
+        self.assertTrue(cargo["shelf_clearance_ok"])
         for name, item in cams.items():
-            self.assertTrue(item["outside_swept_volume"], name)
             self.assertTrue(item["within_stowed_envelope"], name)
             self.assertTrue(item["ok"], name)
-        # 朝内相机在运动通道 z∈[−100,100] 之外，x 不超出收拢前缘 320
-        lens = cams["inward_cargo_camera"]["lens_mm"]
-        self.assertGreater(abs(lens[2]), 100.0)
-        self.assertLessEqual(lens[0], 320.0)
+        # 下视相机在车头 x=338 ≤ 收拢前缘 352（含相机外廓 670×418）
+        lens = cams["front_down_camera"]["lens_mm"]
+        self.assertEqual(lens, [338.0, 300.0, 0.0])
+        self.assertLessEqual(lens[0], 352.0)
 
     def test_code_placement_three_classes(self):
         spec = a04_spec()
@@ -308,7 +341,20 @@ class A04CameraGeometryTests(unittest.TestCase):
                              [480.0, 300.0 * (idx + 1), -147.0])
             corners = layer_code_corners_mm(layer)
             self.assertEqual(corners["center_mm"], [480.0, 300.0 * (idx + 1), -147.0])
-        self.assertEqual(cargo_code_corners_mm()["center_mm"], [176.0, 595.0, 0.0])
+        self.assertEqual(cargo_code_corners_mm()["center_mm"], [-68.0, 537.0, 0.0])
+        # Rev.2 料箱后向码面：码心 y=537 在 Tote 后壁 y 490..700、z ±92 内，四角不越面
+        corners = cargo_code_corners_mm()["corners_mm"]
+        for x, y, z in corners:
+            self.assertAlmostEqual(x, -68.0)
+            self.assertTrue(490.0 <= y <= 700.0)
+            self.assertTrue(-92.0 <= z <= 92.0)
+        # 规格同步：层板深 500、对接容差 80 mm / 3°、叉 670（390+280）
+        base = spec["baseline"]
+        self.assertEqual(base["layer_depth_mm"], 500.0)
+        self.assertEqual(base["fork_stroke_mm"], 670.0)
+        self.assertEqual(base["fork_stages_mm"], [390.0, 280.0])
+        self.assertEqual(base["docking_distance_tol_mm"], 80.0)
+        self.assertEqual(base["docking_heading_tol_deg"], 3.0)
         # 只有 AGV-BIN- 是投递目标；层口码只作对准/校验
         self.assertEqual(cp["AGV-BIN-"]["reader"], "inward_cargo_camera")
         self.assertEqual(cp["RACK-"]["reader"], "lower_layer_camera")
@@ -445,11 +491,20 @@ class A04ForkContentCheckTests(unittest.TestCase):
         self.assertTrue(ok["cargo_in_view"])
         self.assertEqual(ok["category"], "cargo")
         self.assertEqual(ok["content"], "AGV-BIN-001")
-        # 货叉前伸后料箱离开侧视视场
-        out = verify_cargo_identity(img, "AGV-BIN-001", fork_x_mm=100.0)
+        # A Rev.2：相机随二级叉，料箱在叉上任意叉位 0..670 均在视场
+        for fx in (100.0, 670.0):
+            at_fork = verify_cargo_identity(img, "AGV-BIN-001", fork_x_mm=fx)
+            self.assertTrue(at_fork["ok"], fx)
+            self.assertTrue(at_fork["cargo_in_view"])
+        # 落箱后料箱留在层板（不在叉上）→ 脱离视场
+        off = verify_cargo_identity(img, "AGV-BIN-001", fork_x_mm=0.0, tote_on_fork=False)
+        self.assertFalse(off["ok"])
+        self.assertEqual(off["reason"], "cargo_not_in_view")
+        self.assertFalse(off["cargo_in_view"])
+        # 叉位超出 0..670 行程 → 不在视场
+        out = verify_cargo_identity(img, "AGV-BIN-001", fork_x_mm=700.0)
         self.assertFalse(out["ok"])
         self.assertEqual(out["reason"], "cargo_not_in_view")
-        self.assertFalse(out["cargo_in_view"])
         # 错码
         wrong = verify_cargo_identity(img, "AGV-BIN-002", fork_x_mm=0.0)
         self.assertFalse(wrong["ok"])
@@ -476,18 +531,30 @@ class A04ActuatorTests(unittest.TestCase):
     def test_spec_and_fallback(self):
         sp = a04_actuator_spec()
         self.assertEqual(sp["lift"]["travel_mm"], [-200.0, 1340.0])
-        self.assertEqual(sp["lift"]["doc_travel_mm"], [-180.0, 1340.0])
-        self.assertEqual(sp["fork"]["travel_mm"], [0.0, 600.0])
+        # A Rev.2：lift doc 行程明确 −200..1340（清单 −180 旧值作废）
+        self.assertEqual(sp["lift"]["doc_travel_mm"], [-200.0, 1340.0])
+        # A Rev.2：Fork_X 670 = 两级 390+280；限速按 Rev.2 Motion 3 s/670 重标
+        self.assertEqual(sp["fork"]["travel_mm"], [0.0, 670.0])
+        self.assertEqual(sp["fork"]["doc_travel_mm"], [0.0, 670.0])
+        self.assertEqual(sp["fork"]["limit_switch_extended_mm"], 670.0)
+        self.assertEqual(sp["fork"]["stages_mm"], [390.0, 280.0])
+        self.assertEqual(sp["fork"]["max_speed_mps"], 0.335)
+        self.assertEqual(sp["fork"]["max_accel_mps2"], 0.335)
         self.assertEqual(sp["lift"]["max_speed_mps"], 0.3305)
-        self.assertEqual(sp["fork"]["max_speed_mps"], 0.075)
-        # 记录 B5 的 −180 与 L1 落箱位 −190 的冲突说明
         note = sp["lift"]["travel_note"]
         self.assertIn("L1 落箱位", note)
-        self.assertIn("190", note)
-        self.assertIn("200", note)
-        self.assertIn("180", note)
+        self.assertIn("−200", note)
+        self.assertIn("−180", note)
+        self.assertIn("Rev.2", note)
+        # 全伸梯形用时 3.0 s 与 Rev.2 Motion FORK 段一致
+        d, v, a = 0.670, sp["fork"]["max_speed_mps"], sp["fork"]["max_accel_mps2"]
+        self.assertAlmostEqual(d / v + v / a, 3.0, delta=1e-6)
         fb = load_a04_actuator_spec(ROOT / "no_such_spec.json")
         self.assertEqual(fb["lift"]["travel_mm"], [-200.0, 1340.0])
+        self.assertEqual(fb["lift"]["doc_travel_mm"], [-200.0, 1340.0])
+        self.assertEqual(fb["fork"]["travel_mm"], [0.0, 670.0])
+        self.assertEqual(fb["fork"]["limit_switch_extended_mm"], 670.0)
+        self.assertEqual(fb["fork"]["stages_mm"], [390.0, 280.0])
 
     def test_initial_status(self):
         act = A04Actuator()
@@ -500,10 +567,15 @@ class A04ActuatorTests(unittest.TestCase):
         self.assertFalse(st["estop"])
         self.assertTrue(st["in_travel"])
         self.assertEqual(st["lift_travel_mm"], [-200.0, 1340.0])
-        self.assertEqual(st["fork_travel_mm"], [0.0, 600.0])
+        self.assertEqual(st["fork_travel_mm"], [0.0, 670.0])
+        self.assertEqual(st["fork_stroke_mm"], 670.0)
         self.assertTrue(st["limit_switches"]["fork_retracted"])
         for key in ("lift_lower", "lift_upper", "fork_retracted", "fork_extended"):
             self.assertIn(key, st["limit_switches"])
+        self.assertEqual(st["fork_stage_positions_mm"],
+                         {"Stage1_X": 0.0, "Stage2_X_relative": 0.0, "Stage2_X_absolute": 0.0})
+        self.assertFalse(st["fork_stage_limit_switches"]["stage1_extended"])
+        self.assertFalse(st["fork_stage_limit_switches"]["stage2_extended"])
 
     def test_lift_lower_and_upper_limits(self):
         act = A04Actuator()
@@ -549,7 +621,7 @@ class A04ActuatorTests(unittest.TestCase):
                 break
         self.assertEqual(res["limit_hit"], "upper")
         self.assertTrue(res["clamped"])
-        self.assertEqual(res["fork_mm"], 600.0)
+        self.assertEqual(res["fork_mm"], 670.0)
         self.assertTrue(res["limit_switches"]["fork_extended"])
         self.assertIn("limit_fork_extended", act.status()["faults"])
         # 负目标钳位到 0，不产生反向位移
@@ -578,15 +650,66 @@ class A04ActuatorTests(unittest.TestCase):
         act_f = A04Actuator()
         prev_vf = 0.0
         max_vf = 0.0
-        for _ in range(220):
-            res = act_f.command_fork(600.0, dt, gate_open=True)
+        steps = 0
+        for _ in range(200):
+            res = act_f.command_fork(670.0, dt, gate_open=True)
             vf = res["velocity_mps"]
-            self.assertLessEqual(abs(vf), 0.075 + 1e-6)
-            self.assertLessEqual(abs(vf - prev_vf), 0.15 * dt + 1e-4)
+            steps += 1
+            self.assertLessEqual(abs(vf), 0.335 + 1e-6)
+            self.assertLessEqual(abs(vf - prev_vf), 0.335 * dt + 1e-4)
+            self.assertLessEqual(abs(res["accel_mps2"]), 0.335 + 1e-6)
             max_vf = max(max_vf, abs(vf))
             prev_vf = vf
-        self.assertGreater(max_vf, 0.06)
-        self.assertAlmostEqual(act_f.fork_mm, 600.0, delta=0.5)
+            if abs(act_f.fork_mm - 670.0) < 1e-9 and abs(vf) < 1e-9:
+                break
+        self.assertGreater(max_vf, 0.30)
+        self.assertAlmostEqual(act_f.fork_mm, 670.0, delta=1e-6)
+        # 0→670 梯形约 3.0 s（对齐 A Rev.2 Motion FORK 段 4.0–7.0 s）
+        self.assertAlmostEqual(steps * dt, 3.0, delta=0.15)
+
+    def test_fork_670_from_c_not_clamped_no_fault(self):
+        """验收：C 发 670 指令不被钳位、不报 E_ACTUATOR，到 670 限位开关不记故障。"""
+        act = A04Actuator()
+        first = act.command_fork(670.0, 0.05, gate_open=True)
+        self.assertTrue(first["applied"])
+        self.assertFalse(first["clamped"])
+        self.assertIsNone(first["limit_hit"])
+        self.assertEqual(first["rejected_reason"], None)
+        steps, res = 1, first
+        while not (abs(act.fork_mm - 670.0) < 1e-9 and abs(act.fork_speed_mps) < 1e-9):
+            res = act.command_fork(670.0, 0.05, gate_open=True)
+            steps += 1
+            if steps > 300:
+                break
+        self.assertAlmostEqual(act.fork_mm, 670.0, delta=1e-6)
+        self.assertFalse(res["clamped"])
+        self.assertIsNone(res["limit_hit"])
+        self.assertEqual(res["rejected_reason"], None)
+        self.assertEqual(act.status()["faults"], [])
+        self.assertTrue(act.limit_switches()["fork_extended"])
+        self.assertTrue(act.limit_switches()["fork_extended"])
+        # 两级同步分配：全伸 Stage1=390、Stage2 相对=280、绝对=670
+        self.assertEqual(act.fork_stage_positions(),
+                         {"Stage1_X": 390.0, "Stage2_X_relative": 280.0,
+                          "Stage2_X_absolute": 670.0})
+        self.assertEqual(act.fork_stage_limit_switches(),
+                         {"stage1_extended": True, "stage2_extended": True})
+        self.assertTrue(act.status()["allow_fork_extend"])
+        self.assertNotIn("limit_fork_extended", act.status()["faults"])
+
+    def test_fork_stage_split_proportional(self):
+        """两级按行程比例同步：半伸 335 → Stage1 195、Stage2 相对 140。"""
+        act = A04Actuator()
+        for _ in range(200):
+            act.command_fork(335.0, 0.05, gate_open=True)
+            if abs(act.fork_mm - 335.0) < 1e-9 and abs(act.fork_speed_mps) < 1e-9:
+                break
+        pos = act.fork_stage_positions()
+        self.assertAlmostEqual(pos["Stage1_X"], 195.0, delta=1e-6)
+        self.assertAlmostEqual(pos["Stage2_X_relative"], 140.0, delta=1e-6)
+        self.assertAlmostEqual(pos["Stage2_X_absolute"], 335.0, delta=1e-6)
+        self.assertFalse(act.fork_stage_limit_switches()["stage1_extended"])
+        self.assertFalse(act.fork_stage_limit_switches()["stage2_extended"])
 
     def test_fork_gate_blocks_extension_allows_retract(self):
         act = A04Actuator()

@@ -111,6 +111,42 @@ class A04CodeGateWiringTests(unittest.TestCase):
         # 急停恢复要求先回 STOW：此时托台在扫码位，不允许复位
         self.assertEqual(ctrl.actuator.reset_estop(), (False, "not_stowed"))
 
+    def test_c_issues_670_with_rev2_spec_reaches_without_clamp_or_fault(self):
+        """验收：C 按 Rev.2 回填 670/500/3° 后发 670 指令，不被钳位、不报 E_ACTUATOR。"""
+        from dataclasses import replace
+        spec = replace(A04_SPEC, fork_stroke_mm=670.0, shelf_depth_mm=500.0,
+                       slot_length_mm=500.0, docking_heading_tol_deg=3.0)
+        ctrl, feed = _controller(spec=spec)
+        no_clamp = True
+        max_x = 0.0
+        for phase in ("RAISE", "IDENTIFY", "ALIGN", "FORK", "LOWER", "RETRACT", "RESET"):
+            ok, reason, detail = ctrl.step(phase)
+            self.assertTrue(ok, f"{phase}: {reason}")
+            if phase == "FORK":
+                act = detail["actuator"]
+                self.assertEqual(act["target_mm"], 670.0)
+                self.assertTrue(act["reached"])
+                self.assertEqual(act["rejected_reason"], None)
+                self.assertEqual(act["faults"], [])
+                self.assertAlmostEqual(act["duration_s"], 3.0, delta=0.15)
+                self.assertAlmostEqual(act["peak_speed_mps"], 0.335, delta=0.01)
+                self.assertEqual(act["fork_stage_positions_mm"],
+                                 {"Stage1_X": 390.0, "Stage2_X_relative": 280.0,
+                                  "Stage2_X_absolute": 670.0})
+                self.assertEqual(act["fork_stage_limit_switches"],
+                                 {"stage1_extended": True, "stage2_extended": True})
+                self.assertTrue(act["limit_switches"]["fork_extended"])
+                self.assertFalse(act["limit_switches"]["fork_retracted"])
+                self.assertEqual(ctrl.fork_extended_mm, 670.0)
+                max_x = ctrl.actuator.fork_mm
+        self.assertTrue(no_clamp)
+        self.assertEqual(max_x, 670.0)
+        audit = ctrl.audit()
+        self.assertTrue(audit["all_gates_pass"])
+        self.assertEqual(audit["actuator"]["faults"], [])
+        self.assertTrue(audit["actuator"]["stowed"])
+        self.assertEqual(audit["actuator"]["axis_positions_mm"]["Fork_X"], 0.0)
+
     def test_full_deposit_cycle_with_gate_and_actuator(self):
         ctrl, _ = _controller()
         for phase in ("RAISE", "IDENTIFY", "ALIGN", "FORK", "LOWER", "RETRACT", "RESET"):

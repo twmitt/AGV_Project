@@ -315,26 +315,35 @@ def layer_code_corners_mm(layer: str, spec=None) -> dict:
 
 
 def cargo_code_corners_mm(spec=None) -> dict:
-    """料箱/包裹正面货物码（竖直、法向 +X）四角车体坐标 TL,TR,BR,BL（mm）。"""
+    """料箱后向货物码（竖直、法向 −X，朝二级叉载货相机）四角车体坐标 TL,TR,BR,BL（mm）。
+
+    A Rev.2：码面在料箱后壁 x=−68，相机在镜头 (−263,537,0) 沿 +X 正对；坐标为叉 0 时
+    车体系，随叉平移时整体 +fork_x。四角按相机 forward/up 生成，投影后不镜像。
+    """
     a04 = a04_spec(spec)
     cam = a04["cameras"]["inward_cargo_camera"]
+    lens = [float(v) for v in cam["lens_mm"]]
     center = [float(v) for v in cam["target_face_center_mm"]]
     total = float(cam["qr"]["total_side_mm"])
     half = total / 2.0
-    # 观察者在 +X 侧朝 −X 看码面：观察者右侧 = −Z，左侧 = +Z
-    right, up = (0.0, 0.0, -1.0), (0.0, 1.0, 0.0)
-    corners = [
-        [center[0], center[1] + half, center[2] + half],  # TL（观察者左侧）
-        [center[0], center[1] + half, center[2] - half],  # TR
-        [center[0], center[1] - half, center[2] - half],  # BR
-        [center[0], center[1] - half, center[2] + half],  # BL
-    ]
-    return {"center_mm": center, "right": right, "up": up,
-            "total_side_mm": total, "corners_mm": corners}
+    forward = _norm(_sub(center, lens))
+    up_hint = tuple(float(v) for v in cam.get("face_up", (0.0, 1.0, 0.0)))
+    right = _norm(_cross(forward, up_hint))
+    true_up = _cross(right, forward)
+    c = tuple(center)
+
+    def _pt(su, sr):
+        return [c[i] + true_up[i] * half * su + right[i] * half * sr
+                for i in range(3)]
+
+    corners = [_pt(1.0, -1.0), _pt(1.0, 1.0), _pt(-1.0, 1.0), _pt(-1.0, -1.0)]
+    return {"center_mm": center, "right": list(right), "up": list(true_up),
+            "forward": list(forward), "total_side_mm": total,
+            "corners_mm": corners}
 
 
 def cargo_camera_geometry(spec=None) -> dict:
-    """B2① 朝内货物相机几何：镜头位置、朝向、距离、视场覆盖与码面四角像素。"""
+    """B2① 载货相机几何（A Rev.2）：装在二级叉 (−263,537,0)，+X 正对料箱后向码面 195 mm。"""
     a04 = a04_spec(spec)
     cam = a04["cameras"]["inward_cargo_camera"]
     lens = [float(v) for v in cam["lens_mm"]]
@@ -355,6 +364,11 @@ def cargo_camera_geometry(spec=None) -> dict:
                  for u, v in corners_px)
     qr = cam["qr"]
     module_px = float(matrix["fx"]) * (float(qr["data_side_mm"]) / 21.0) / distance
+    vw = cam["visible_when"]
+    fork_range = [float(v) for v in vw.get("fork_x_mm_range", [0.0, 0.0])]
+    shelf_front = float(a04["baseline"].get("docking_face_distance_mm", 500.0))
+    lens_x_full = lens[0] + fork_range[1]
+    half_v_mm = distance * float(matrix["cy"]) / float(matrix["fy"])
     return {
         "camera": "inward_cargo_camera",
         "lens_mm": lens,
@@ -369,17 +383,24 @@ def cargo_camera_geometry(spec=None) -> dict:
             "horizontal": round(2.0 * distance * math.tan(math.radians(float(cam["hfov_deg"]) / 2.0)), 1),
             "vertical": round(2.0 * distance * float(matrix["cy"]) / float(matrix["fx"]), 1),
         },
+        "visible_y_mm": [round(center[1] - half_v_mm, 1), round(center[1] + half_v_mm, 1)],
         "module_px_frontal": round(module_px, 3),
         "module_px_foreshortened": round(module_px * math.cos(math.radians(yaw)), 3),
         "in_fov": bool(in_fov),
         "code_corners_px": [[round(u, 2), round(v, 2)] if u is not None else None
                             for u, v in corners_px],
-        "visible_when_fork_x_mm_max": float(cam["visible_when"]["fork_x_mm_max"]),
+        "visible_fork_x_mm_range": fork_range,
+        "tote_on_fork_required": bool(vw.get("tote_on_fork", True)),
+        "lens_x_at_fork_full_mm": round(lens_x_full, 1),
+        "shelf_clearance_mm": {
+            "nominal": round(shelf_front - lens_x_full, 1),
+            "overshoot_75": round(shelf_front - lens_x_full - 75.0, 1),
+        },
     }
 
 
 def down_camera_geometry(spec=None) -> dict:
-    """B2② 车头下视相机几何：镜头高度 0.32 m、俯角 90°、地面覆盖与地面足迹。"""
+    """B2② 车头下视相机几何（A Rev.2）：镜头 (338,300,0)、h=0.30 m、俯角 90°、地面覆盖与足迹。"""
     a04 = a04_spec(spec)
     cam = a04["cameras"]["front_down_camera"]
     h_m = float(cam["lens_height_above_ground_m"])
@@ -388,12 +409,16 @@ def down_camera_geometry(spec=None) -> dict:
     half_fore = h_m * float(cam["camera_matrix"]["cy"]) / fy
     half_lat = h_m * float(cam["camera_matrix"]["cx"]) / fx
     lens = [float(v) for v in cam["lens_mm"]]
+    qr = cam["qr"]
+    module_px = fx * (float(qr["data_side_mm"]) / 21.0) / (h_m * 1000.0)
+    qr_total_px = float(qr["total_side_mm"]) * fx / (h_m * 1000.0)
     return {
         "camera": "front_down_camera",
         "lens_mm": lens,
         "lens_height_m": h_m,
         "pitch_down_deg": float(cam["pitch_down_deg"]),
         "hfov_deg": cam["hfov_deg"],
+        "vfov_deg": cam["vfov_deg"],
         "ground_cover_m": {"across": round(2.0 * half_lat, 4),
                            "fore_aft": round(2.0 * half_fore, 4)},
         "ground_footprint_mm": {
@@ -402,6 +427,10 @@ def down_camera_geometry(spec=None) -> dict:
             "lateral": [round(lens[2] - half_lat * 1000.0, 2),
                          round(lens[2] + half_lat * 1000.0, 2)],
         },
+        "max_corner_slant_m": round(math.sqrt(h_m * h_m + half_fore ** 2 + half_lat ** 2), 4),
+        "qr_module_px_at_center": round(module_px, 3),
+        "qr_total_px_at_center": round(qr_total_px, 1),
+        "qr_fits_fov": bool(qr_total_px < min(640.0, 480.0)),
         "working_distance_m": list(cam["working_distance_m"]),
     }
 
@@ -437,7 +466,14 @@ def _clearance_to_box(point, box) -> float:
 
 
 def a04_camera_envelope_audit(spec=None) -> dict:
-    """B2 验收：新增/既有相机是否在货叉+料箱运动包络外、收拢外包内、不遮挡货物。"""
+    """B2 验收：相机安装包络审计（A Rev.2 口径）。
+
+    - ``envelope_role == "on_fork_stage2"``（载货相机）：装在二级叉随叉运动，属于运动包络
+      本体，不做“包络外净距”判定；改为校核收拢位在收拢外廓内、全伸位镜头到层板前缘
+      在名义/前冲 75 mm 工况下不碰（>0）。
+    - 其余（下层/顶部在托台系、下视在车架固定）：镜头须在运动包络外且净距 ≥
+      ``min_clearance_mm``，并在收拢外廓内。
+    """
     a04 = a04_spec(spec)
     env = a04["camera_envelope"]
     swept = env["swept_volume_mm"]
@@ -449,11 +485,36 @@ def a04_camera_envelope_audit(spec=None) -> dict:
     for name, cam in a04["cameras"].items():
         lens = cam.get("lens_mm") or cam.get("lens_initial_mm")
         lens = tuple(float(v) for v in lens)
-        clearance = _clearance_to_box(lens, swept_box)
         inside_stowed = all(lo - 1e-9 <= v <= hi + 1e-9
                             for v, (lo, hi) in zip(lens, stowed_box))
+        role = cam.get("envelope_role", "outside_swept")
+        if role == "on_fork_stage2":
+            fork_hi = float(cam["visible_when"]["fork_x_mm_range"][1])
+            full_x = lens[0] + fork_hi
+            shelf_front = float(a04["baseline"].get("docking_face_distance_mm", 500.0))
+            nominal_clr = shelf_front - full_x
+            overshoot_clr = nominal_clr - 75.0
+            checks[name] = {
+                "lens_mm": list(lens),
+                "envelope_role": role,
+                "part_of_swept_body": True,
+                "outside_swept_volume": False,
+                "clearance_to_fork_tote_swept_mm": 0.0,
+                "clearance_ok": bool(nominal_clr >= min_clearance),
+                "within_stowed_envelope": bool(inside_stowed),
+                "full_extension_lens_x_mm": round(full_x, 1),
+                "shelf_front_clearance_mm": {"nominal": round(nominal_clr, 1),
+                                             "overshoot_75": round(overshoot_clr, 1)},
+                "shelf_clearance_ok": bool(overshoot_clr > 0.0),
+                "ok": bool(inside_stowed and nominal_clr >= min_clearance
+                           and overshoot_clr > 0.0),
+            }
+            continue
+        clearance = _clearance_to_box(lens, swept_box)
         checks[name] = {
             "lens_mm": list(lens),
+            "envelope_role": role,
+            "part_of_swept_body": False,
             "clearance_to_fork_tote_swept_mm": round(clearance, 2),
             "outside_swept_volume": bool(clearance > 0.0),
             "clearance_ok": bool(clearance >= min_clearance),
@@ -607,21 +668,30 @@ def verify_layer_code(image, expected_code, *, layer=None, lift_mm=None,
                             decode_fn=decode_fn)
 
 
-def verify_cargo_identity(image, expected_code, *, fork_x_mm=0.0, spec=None,
-                          decode_fn=None) -> dict:
-    """朝内货物相机读货物码 AGV-BIN-*（cargo）：货叉 0 时料箱正面才在视场内。"""
+def verify_cargo_identity(image, expected_code, *, fork_x_mm=0.0, tote_on_fork=True,
+                          spec=None, decode_fn=None) -> dict:
+    """载货相机读货物码 AGV-BIN-*（cargo）。
+
+    A Rev.2：相机装在二级叉随叉平移，料箱在叉上时任意叉位 0..670 镜头到料箱后向码面
+    恒 195 mm；料箱落箱留在层板（``tote_on_fork=False``）或叉位越界时不在视场。
+    """
     a04 = a04_spec(spec)
     cam = a04["cameras"]["inward_cargo_camera"]
-    tol = float(cam["visible_when"].get("fork_tolerance_mm", 2.0))
-    max_fork = float(cam["visible_when"]["fork_x_mm_max"])
+    vw = cam["visible_when"]
+    tol = float(vw.get("fork_tolerance_mm", 2.0))
+    lo, hi = (float(v) for v in vw.get("fork_x_mm_range", [0.0, 0.0]))
+    in_range = (lo - tol) <= float(fork_x_mm) <= (hi + tol)
+    on_fork = bool(tote_on_fork) if vw.get("tote_on_fork", True) else True
     res = verify_code(image, expected_code, expected_category="cargo",
                       camera="inward_cargo_camera", spec=a04, decode_fn=decode_fn)
-    if abs(float(fork_x_mm) - max_fork) > tol:
+    if not (in_range and on_fork):
         res.update({"ok": False, "reason": "cargo_not_in_view",
-                    "cargo_in_view": False, "fork_x_mm": float(fork_x_mm)})
+                    "cargo_in_view": False, "fork_x_mm": float(fork_x_mm),
+                    "tote_on_fork": bool(tote_on_fork)})
         res["flags"] = {k: bool(res.get(k, False)) for k in _FLAG_NAMES}
         return res
-    res.update({"cargo_in_view": True, "fork_x_mm": float(fork_x_mm)})
+    res.update({"cargo_in_view": True, "fork_x_mm": float(fork_x_mm),
+                "tote_on_fork": bool(tote_on_fork)})
     return res
 
 

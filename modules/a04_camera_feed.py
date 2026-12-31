@@ -4,7 +4,8 @@
 ``A04TaskController`` / ``controller_a04_mission.run_a04_mission`` 直接调用的虚拟相机：
 
 - ``inward_cargo_camera``：读货物码 ``AGV-BIN-*``（category=cargo，等于 D 侧订单
-  ``target_qr``），仅在货叉 0 mm 时可见，用于 ``IDENTIFY`` 的包裹身份确认；
+  ``target_qr``）；A Rev.2 装在二级叉随叉平移，正对料箱后向码面 195 mm，料箱在叉上
+  任意叉位 0..670 可见，用于 ``IDENTIFY`` 的包裹身份确认；
 - ``lower_layer_camera``：读层口牌 ``RACK-<排><组>-L<层>``（category=shelf，**不是**
   投递目标），用于 ``FORK`` 伸叉前内容校验（B4）；
 - ``front_down_camera``：读地面地标 ``LMK-*``，本模块不渲染（沿用 D6 位姿集）。
