@@ -1,8 +1,0 @@
-先把整个包或文件夹完整解压，不要只拿单个SLDASM。
-
-方法1：先启动 SolidWorks 2022，点击 文件→打开→选择 AGV_Cainiao_A03R.SLDASM。
-方法2：双击本目录的 open_A03R.bat（调用 D:\SolidWorks 2022\SOLIDWORKS\SLDWORKS.exe）。
-
-当前总装是 AGV-A03-R 重载关节臂抓取式：大花纹宽胎四轮、宽低底盘、950+850 mm粗壮关节臂、腕部方形相机头+255 mm细长两指爪。
-关节臂展开时腕轴到(600,2250) mm，整机最高约2364 mm；五马达、4.0 s、41帧。
-必须保留同级 parts 文件夹，否则会丢失引用。Motion动画可看 AGV_A03R_Motion_Demo.gif。
