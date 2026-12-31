@@ -33,9 +33,9 @@ class ChassisStructure:
     map_height_cells: int = 40
     resolution_m: float = 0.20
     inflation_radius_cells: int = 2
-    design_radius_m: float = 0.40          # A04 半对角线 382.21 mm 向上取整
-    stowed_length_m: float = 0.640
-    extend_front_m: float = 0.520          # 货叉前伸 300 mm 后整体前缘 x=+520 mm
+    design_radius_m: float = 0.40          # A04 半对角线 394.85 mm 向上取整（670×418）
+    stowed_length_m: float = 0.670         # A04 收拢总长 670 mm（含车前下视相机外廓）
+    extend_front_m: float = 0.520          # 仅历史兼容字段：作业前区采样上界（A04 专用门控见 controller_a04）
     wheel_base_m: float = 0.370
     track_width_m: float = 0.350
     wheel_radius_m: float = 0.06117
@@ -157,5 +157,5 @@ if __name__ == "__main__":
     safe, reason, _ = check_deploy_safety(pose, Velocity(0.0, 0.0), [])
     assert safe, reason
     assert not check_deploy_safety(pose, Velocity(0.1, 0.0), [])[0]
-    print(f"共用底盘：R={A03_SPEC.design_radius_m} m（A04 半对角线 382.21 mm），"
+    print(f"共用底盘：R={A03_SPEC.design_radius_m} m（A04 半对角线 394.85 mm），"
           f"麦轮正逆解与作业门控自检通过")

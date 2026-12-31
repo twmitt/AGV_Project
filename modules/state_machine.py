@@ -10,7 +10,7 @@ class State(str, Enum):
     ARM_DEPLOY = "ARM_DEPLOY"   # AGV-A03 展开作业安全门控（默认关闭，保持 D4 冻结流）
     RAISE = "RAISE"             # AGV-A04 托台升至目标层扫码/入槽位（默认关闭）
     ALIGN = "ALIGN"             # AGV-A04 麦轮横移精对准叉槽（默认关闭）
-    FORK = "FORK"               # AGV-A04 货叉前伸 600 mm（默认关闭）
+    FORK = "FORK"               # AGV-A04 货叉前伸 670 mm（两级 390+280，默认关闭）
     LOWER = "LOWER"             # AGV-A04 放箱：降 20 mm 落箱脱叉（默认关闭）
     PICKUP = "PICKUP"           # AGV-A04 取货：升 20 mm 托起料箱（默认关闭）
     RETRACT = "RETRACT"         # AGV-A04 空叉/载箱收回至 0 mm（默认关闭）

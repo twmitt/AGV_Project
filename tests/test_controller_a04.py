@@ -49,10 +49,11 @@ class A04GeometryTests(unittest.TestCase):
         # 清单 A3 行程 −180..+1340 与 L1 落箱 −190 冲突，控制侧下限取 −200
         self.assertLessEqual(lift_to_release_mm("L1"), A04_SPEC.lift_min_mm + 10.0)
         self.assertAlmostEqual(lift_duration_s(1330.0), 4.023, places=2)
-        # Rev.2：670 mm / 0.335 m/s = 2.0 s
+        # Rev.2：梯形曲线 670 mm / 0.335 m/s / 0.335 m/s² = 3.0 s（Motion 4.0–7.0 s）
         self.assertAlmostEqual(A04_SPEC.fork_speed_mps, 0.335, places=6)
-        self.assertAlmostEqual(fork_duration_s(), 2.0, places=3)
-        self.assertAlmostEqual(fork_duration_s(670.0), 2.0, places=3)
+        self.assertAlmostEqual(fork_duration_s(), 3.0, places=3)
+        self.assertAlmostEqual(fork_duration_s(670.0), 3.0, places=3)
+        self.assertAlmostEqual(fork_duration_s(100.0), 2.0 * (0.1 / 0.335) ** 0.5, places=3)
         with self.assertRaises(ValueError):
             lift_to_scan_mm("L9")
 
@@ -64,7 +65,9 @@ class A04GeometryTests(unittest.TestCase):
         self.assertEqual(geom["stage1_mm"] + geom["stage2_mm"], geom["fork_stroke_mm"])
         self.assertEqual(geom["single_side_margin_mm"], 3.0)
         self.assertTrue(geom["slot_clear"] and geom["tote_inside_shelf"])
-        self.assertEqual(geom["shelf_support_mm"], 116.0)
+        self.assertEqual(geom["shelf_support_mm"], 126.0)
+        self.assertEqual(geom["shelf_support_calc_mm"], 126.0)
+        self.assertTrue(geom["support_ok"])
         self.assertEqual(geom["drop_clearance_mm"], 20.0)
         # Rev.2：层深/槽长 500 贯通；叉齿进架 890−500=390、料箱进架 602−500=102
         self.assertEqual(geom["shelf_depth_mm"], 500.0)
@@ -172,11 +175,11 @@ class A04TaskControllerTests(unittest.TestCase):
         self.assertEqual(ev["FORK"]["stroke_mm"], 670.0)
         self.assertEqual(ev["FORK"]["stage1_mm"], 390.0)
         self.assertEqual(ev["FORK"]["stage2_mm"], 280.0)
-        self.assertEqual(ev["FORK"]["duration_s"], 2.0)
+        self.assertEqual(ev["FORK"]["duration_s"], 3.0)
         self.assertEqual(ev["RETRACT"]["stroke_mm"], 670.0)
         self.assertEqual(ev["RETRACT"]["stage1_mm"], 390.0)
         self.assertEqual(ev["RETRACT"]["stage2_mm"], 280.0)
-        self.assertEqual(ev["RETRACT"]["duration_s"], 2.0)
+        self.assertEqual(ev["RETRACT"]["duration_s"], 3.0)
 
     def test_retrieve_seven_phase_reverse(self):
         """清单 §0.4 取货逆过程：扫码位 H−470 校验 → 降 20 mm 入槽伸叉 → 升 20 mm 托起 → 载箱收叉 → 复位。"""

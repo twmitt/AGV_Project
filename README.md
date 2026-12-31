@@ -1,6 +1,6 @@
 # 视觉引导 AGV 包裹投递机器人
 
-纯 Python + OpenCV 二维栅格仿真。任务书 L1 为必做，L2/L3 为选做。当前主线为成员 A 的 AGV-A03 场景（50×40 格、0.20 m/格、R=2 格=0.40 m），`parameters.json` 为全组 A03 参数源；历史 D4 菜鸟驿站 20×20 场景参数冻结在 `config/station_params.json`。
+纯 Python + OpenCV 二维栅格仿真。任务书 L1 为必做，L2/L3 为选做。当前主线为 **AGV-A04 货架分层存取车**（50×40 格、0.20 m/格、R=2 格=0.40 m；Rev.2：670×418 mm、Fork_X 670 两级 390+280、层板/叉槽 500 mm、Lift_Y −200..+1340 mm）；A04 整车参数源为 `A_Cainiao_AGV/parameters_tote.json`，B 传感器/执行器参数源为 `data/b_sensor_spec.json`，`parameters.json` 为公共 A03 口径参数源；历史 D4 菜鸟驿站 20×20 场景参数冻结在 `config/station_params.json`。
 
 ## 快速开始
 
@@ -8,14 +8,20 @@
 
 ```powershell
 python -m pip install -r requirements.txt
-python main.py
+python main.py                       # A03 教学演示（保留的基线演示入口）
+python tools/run_a04_layer_delivery.py   # A04 六层货架 30 单放箱（--mode retrieve 取货 / --channel arm 旧通道）
+python -m modules.controller_a04         # C 控制模块自检（670 行程、门控、放箱/取货七相位）
+python -m modules.controller_a04_mission # A04 单任务端到端并出图
 python -m unittest discover -s tests -v
 python evaluate_vision.py --frames 120 --seed 42
 ```
 
-`python main.py` 运行 A03 教学演示，自动在 `outputs/unified_delivery/` 写出彩色路线图、轨迹图、逐点障碍掩码、汇总指标与 `report.md`。D 侧专项回归入口：
+`python main.py` 运行 A03 教学演示，自动在 `outputs/unified_delivery/` 写出彩色路线图、轨迹图、逐点障碍掩码、汇总指标与 `report.md`。A04 分层存取主线回归与 D 侧专项入口：
 
 ```powershell
+python tools/run_a04_layer_delivery.py --mode deposit    # 30/30 放箱
+python tools/run_a04_layer_delivery.py --mode retrieve   # 30/30 取货
+python tools/validate_integration.py
 python tools/validate_d_multi_order.py
 python tools/validate_d_visual_error.py
 python tools/validate_d_radius_sensitivity.py
@@ -28,11 +34,15 @@ python tools/validate_d_radius_sensitivity.py
 | 入口 | 作用 | 产物 / 结论 |
 |---|---|---|
 | `python main.py` | A03 教学演示统一入口 | `outputs/unified_delivery/`：`route_map.png`、`trajectory.png`、`path.csv`、`track.csv`（逐点障碍掩码与车身包络）、`state_log.csv`、`summary.json`、`report.md` |
+| `python tools/run_a04_layer_delivery.py` | A04 六层货架分层存取 30 单（`--mode deposit/retrieve/both`、`--channel a04/arm`） | `outputs/a04_layer_delivery/`，30/30 放箱与取货通过，0 碰撞，最小叉尖余量 83.5 mm |
+| `python -m modules.controller_a04`、`python -m modules.controller_a04_mission` | C 控制模块自检 / A04 端到端与可视化 | `outputs/controller_a04_result.png`、`outputs/a04_mission.json` |
+| `python tools/validate_integration.py` | 室内地图 + A* + 控制 + 二维码识别 30 个随机目标 | `outputs/integration_review.json`，30/30 |
 | `python tools/validate_d_multi_order.py` | 30 个教学假设订单回归（随机的是测试订单，不代表真实货物目的地）+ 5 类异常注入 | `outputs/d_multi_order/`，30/30 与 5/5 通过 |
 | `python tools/validate_d_visual_error.py` | 36 个图像层偏差用例（左右/上下偏移、旋转、遮挡、错误码），不含物理距离与方向估计 | `outputs/d_visual_error/`，安全不变量 0 违规 |
-| `python tools/validate_d_radius_sensitivity.py` | 车身膨胀半径 0.20 / 0.40 / 0.60 / 0.80 / 1.00 m 单因素敏感性 | [D7 车身膨胀半径敏感性分析](docs/D7_车身膨胀半径敏感性分析.md)，0.20~0.60 m 可达、0.80/1.00 m 不可达；注明 R=0.40 m 为主线冻结基线、R=1.00 m 为 A03-R2 实车保守半径 |
+| `python tools/validate_d_radius_sensitivity.py` | 车身膨胀半径 0.20 / 0.40 / 0.60 / 0.80 / 1.00 m 单因素敏感性 | [D7 车身膨胀半径敏感性分析](docs/D7_车身膨胀半径敏感性分析.md)，0.20~0.60 m 可达、0.80/1.00 m 不可达；注明 R=0.40 m 为主线冻结基线 |
 | `python tools/validate_d_qr_routes.py`、`python tools/validate_d_a03_planning.py`、`python tools/benchmark_astar.py` | 二维码路由、A03 规划与 A* 重复搜索计时 / BFS 核算 | `outputs/d_a03_planning/`、`outputs/astar_benchmark/` |
 | `python tools/validate_d_pose_guidance.py` | D6 位姿引导：`modules/d_pose_guidance.estimate_pose()` 对 B 100 帧带真值位姿集回归 | `outputs/d_pose_guidance/`，98/100 解码与位姿有效、最大位置误差 0.0022 m、最大角度误差 3.522°、与 B 标签逐帧一致 |
+| `python tools/validate_b_camera_route.py`、`python tools/validate_station_delivery.py` | B 三类码相机路由 / 驿站 8 点投递（cargo 门控） | 162/162 路由正确、8/8 PASS |
 
 以上入口与全量 `python -m unittest discover -s tests` 均可在干净库状态下直接运行。
 
@@ -40,12 +50,12 @@ python tools/validate_d_radius_sensitivity.py
 
 |成员|主要文件|当前状态|
 |---|---|---|
-|A 结构与机构|`modules/map_model.py`、`config/a03_map_raw.json`、`config/station_map.json`、`config/station_3d.json`、`tools/solidworks_*.py`|地图膨胀、A03 50×40 栅格与历史驿站布局已实现；伸缩杆行程与机构展开包络待最终确认|
-|B 传感与驱动|`modules/sensor_model.py`、`modules/image_disturbance.py`、`modules/actuator.py`、`data/b_sensor_spec.json`、`docs/D2_*`、`docs/D6_*`|虚拟激光、图像扰动、限幅与 D6 三类二维码规范已实现；相机安装位置与贴码位置待确认|
-|C 控制系统|`modules/controller.py`、`controller_a03.py`、`controller_a03_mission.py`、`state_machine.py`、`simulation.py`、`pedestrian_avoidance.py`|跟踪、状态机、闭环仿真与 A03 控制适配已实现；移动行人避障未接入统一入口|
-|D 软件算法|`modules/astar.py`、`vision.py`、`evaluate_vision.py`、`d_*.py`、`tools/validate_d_*.py`、`tests/test_d_*.py`|A*、二维码识别、统一报告、多订单回归、视觉误差、半径敏感性、类别校验、坐标统一与 D6 `estimate_pose()` 位姿引导已实现并回归通过|
+|A 结构与机构|`modules/map_model.py`、`config/a03_map_raw.json`、`config/station_map.json`、`config/station_3d.json`、`A_Cainiao_AGV/`|A04 Rev.2 模型、670 两级货叉、500 层板/贯通叉槽与六层货架已落地；质量/门架屈曲/货叉挠度/防坠与倾覆校核待补|
+|B 传感与驱动|`modules/sensor_model.py`、`modules/image_disturbance.py`、`modules/actuator.py`、`data/b_sensor_spec.json`、`docs/D2_*`、`docs/D6_*`|虚拟激光、图像扰动、限幅与 D6 三类二维码规范已实现；A04 执行器已同步 670 mm / 0.335 m/s / ±3°|
+|C 控制系统|`modules/controller_a04.py`、`controller_a04_mission.py`、`controller_visualization.py`、`controller.py`、`controller_a03.py`、`state_machine.py`、`simulation.py`、`pedestrian_avoidance.py`|A04 放箱/取货七相位门控、麦轮横移迭代对准、动态行人避障与可视化已实现；A03 旧控制代码仅保留底盘运动学/安全门控兼容层|
+|D 软件算法|`modules/astar.py`、`vision.py`、`evaluate_vision.py`、`d_*.py`、`tools/validate_d_*.py`、`tests/test_d_*.py`|A*、二维码识别、统一报告、多订单回归、视觉误差、半径敏感性、类别校验、坐标统一、D6 `estimate_pose()` 与 A04 30 单分层存取回归已通过|
 
-四项冻结接口均已实现并通过测试，`main.py` 是当前 A03 统一入口，`parameters.json` 是公共参数源。不要互相覆盖负责文件，接口变更先在组内确认。
+四项冻结接口均已实现并通过测试；A04 分层存取主线入口为 `tools/run_a04_layer_delivery.py` 与 `modules.controller_a04_mission`，`main.py` 保留为 A03 教学演示入口。参数口径：A 整车 `parameters_tote.json`、B `data/b_sensor_spec.json`、C `A04Structure` 三处需同步（`tests/test_controller_a04.py` 已断言 C 侧 670/0.335/500/126/3°）。不要互相覆盖负责文件，接口变更先在组内确认。
 
 ## 调用约定
 
@@ -134,6 +144,6 @@ git pull --ff-only origin main
 
 ## 历史 D4 室内地图（仅留档）
 
-历史菜鸟驿站入口为 `python legacy_main.py`（支持 `--map station`、`--map baseline`、`--mission --image`），输出位于 `outputs/astar_path.png` 和 `outputs/path.csv`。图片沿用室内地表配色（蓝灰=四层存储货架、青绿=取件格口交付柜、橙=入库分拣打包台），橙线为 A* 规划路线，浅红区域为障碍膨胀区。
+历史菜鸟驿站场景的旧入口 `legacy_main.py` 已随清理删除；旧场景参数仍冻结在 `config/station_params.json`，相关回归测试由 `station_map.py` 与 `tests/test_map.py` 覆盖。图片沿用室内地表配色（蓝灰=四层存储货架、青绿=取件格口交付柜、橙=入库分拣打包台），橙线为 A* 规划路线，浅红区域为障碍膨胀区。
 
 室内布局与四层投递点分别由 `config/station_map.json`、`config/station_3d.json` 定义；主入口为南侧正中 3 格门洞。多点巡回投递运行 `python tools/run_delivery_mission.py`。

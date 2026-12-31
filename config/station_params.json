@@ -1,6 +1,6 @@
-{
+﻿{
   "_basis": "地图基准来自任务书 2.2；运动参数采用成员 B 的 docs/D2_成员B_参数与扰动方案.md，均为团队仿真假设值；传感器见 data/b_sensor_spec.json",
-  "_note": "历史 D4 菜鸟驿站 20x20 场景的冻结参数档案（0.10 m/格、R=1、轮距 0.16 m、线速度上限 0.20 m/s）。当前主线已升级为 AGV-A03 口径，统一读取根目录 parameters.json；本文件仅供 legacy_main.py / station_map.py 等旧驿站场景与对应回归测试使用，不作为新场景参数源。",
+  "_note": "历史 D4 菜鸟驿站 20x20 场景的冻结参数档案（0.10 m/格、R=1、轮距 0.16 m、线速度上限 0.20 m/s）。当前主线已升级为 AGV-A03 口径，统一读取根目录 parameters.json；本文件仅供 station_map.py 等旧驿站场景与对应回归测试使用，不作为新场景参数源。",
   "sensor_spec_file": "data/b_sensor_spec.json",
   "virtual_laser": {
     "max_range_m": 0.60,
