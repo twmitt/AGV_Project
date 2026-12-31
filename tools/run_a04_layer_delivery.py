@@ -28,8 +28,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from modules.contracts import Pose, cell_to_pose
-from modules.d_a04_docking import docking_audit
-from modules.d_a03_planning import a03_image_cell_to_world, load_world_map
+from modules.d_a04_docking import docking_audit, load_world_map_rev2
+from modules.d_a03_planning import a03_image_cell_to_world
 from modules.d_delivery_task import run_delivery_task
 from modules.d_unified_report import wrap_angle_deg
 from modules.vision_evaluation import standard_image
@@ -73,7 +73,7 @@ def main():
                         help="放箱 / 取箱 / 先放后取（仅 a04 通道支持 retrieve）")
     args = parser.parse_args()
     cfg = json.loads(args.orders.read_text(encoding="utf-8-sig"))
-    grid, res = load_world_map()
+    grid, res = load_world_map_rev2()
     if not isinstance(cfg.get("a04_shelf_access"), dict) or not cfg["a04_shelf_access"].get("enabled"):
         raise SystemExit("订单配置未启用 a04_shelf_access，请先按 A04 对接格重映射")
     orders = cfg["orders"]

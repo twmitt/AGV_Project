@@ -1,5 +1,5 @@
 {
-  "description": "仅供仿真演示。货物订单、机构高度范围及视觉阈值均为假设值，需由小组确认。；已按 A04 分层对接口径重映射至 6 组货架合规对接格（面距 500 mm、车头正对货架面），新增 shelf_id / shelf_cell / layer / lift_mm / fork_x_mm 字段，a04_shelf_access 启用软件门控。",
+  "description": "仅供仿真演示。货物订单、机构高度范围及视觉阈值均为假设值，需由小组确认。；已按 A04 分层对接口径重映射至 6 组货架合规对接格（面距 500 mm、车头正对货架面），新增 shelf_id / shelf_cell / layer / lift_mm / fork_x_mm 字段，a04_shelf_access 启用软件门控。Rev.2（A 的 d32ad08）：Fork_X 670、层板深/槽长 500、3 格占位、只保留正面 60 格",
   "_parameter_source": "运动与地图参数统一读取根目录 parameters.json（A03 口径）；本文件 motion 仅作任务级覆盖槽，默认为空。",
   "_qr_category_source": "按 B 的 D6 规范，投递目标码为货物码 AGV-BIN-（cargo）；LMK- 定位、RACK- 货架对准均不作投递目标。expected_category 为本演示链路显式启用类别校验；A 已将库内 8 点投递码统一为 AGV-BIN-001~008（cargo，旧 STN- 码留 legacy_stn 追溯），8 点验证与 30 单/演示链路均启用 cargo 类别门控。",
   "expected_category": "cargo",
@@ -15,31 +15,46 @@
     "AGV-BIN-001": {
       "goal_cell": [
         14,
-        23
+        16
       ],
       "target_qr": "AGV-BIN-001",
-      "goal_theta_rad": 1.5707963267948966,
+      "goal_theta_rad": -1.5707963267948966,
       "height_m": 0.3,
       "shelf_id": "RACK_B1",
       "shelf_cell": [
         14,
-        20
+        19
       ],
       "dock_face_m": 0.5,
       "layer": 1,
       "layer_height_m": 0.3,
       "lift_mm": -170.0,
-      "fork_x_mm": 600.0
+      "fork_x_mm": 670.0,
+      "rack": "B1",
+      "layer_code": "RACK-B1-L1"
     }
   },
   "a04_shelf_access": {
     "enabled": true,
-    "spec_source": "docs/A04货架分层存取_分工改动清单.md（软件门控口径，A04 三维机构待 A 确认）",
+    "spec_source": "A_Cainiao_AGV/docs/AGV-A04L_货架分层存取改造说明.md Rev.2（Fork_X 670 两级 390+280、层板深 500、3 格占位）",
+    "geometry_rev": "Rev.2",
     "dock_face_m": 0.5,
-    "fork_x_mm": 600.0,
+    "fork_x_mm": 670.0,
+    "fork_stages_mm": [
+      390.0,
+      280.0
+    ],
+    "shelf_depth_m": 0.5,
+    "slot_length_mm": 500.0,
+    "shelf_occupy_cells": 3,
+    "dock_side": "front_only",
+    "dock_face_tol_m": 0.08,
+    "heading_tol_deg": 3.0,
     "lift_range_mm": [
       -200.0,
       1340.0
-    ]
-  }
+    ],
+    "rack_model": "6 组货架 2 排×3 组（A1/A2/A3/B1/B2/B3）；rack = shelf_id 去掉 RACK_ 前缀；layer_code = RACK-<rack>-L<层>（category=shelf，B4 伸叉前层口码，不作投递目标）"
+  },
+  "dock_candidate_count": 60
 }

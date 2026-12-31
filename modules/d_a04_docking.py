@@ -3,10 +3,13 @@
 基线：A 包 50×40 格、0.20 m/格、R=2 格（0.40 m）、六组六层货架
 （0.30~1.80 m）；仓储参数来自 ``A_Cainiao_AGV/parameters.json``。
 
-A04 机构核算口径（见 docs/A04货架分层存取_分工改动清单.md）：
+A04 机构核算口径（Rev.2，见 A_Cainiao_AGV/docs/AGV-A04L_货架分层存取改造说明.md）：
 - 料箱底初始 y=490 mm，落箱余量 δ=20 mm，故 ``lift = 层高 + 20 − 490``；
-- ``Lift_Y`` 行程 −180..+1340 mm，``Fork_X`` 行程 0..600 mm；
-- 层板深 2 格 = 400 mm，层板开两条叉槽（中心 z=±80、宽 ≥34 mm、长 ≥400 mm，贯通）；
+- ``Lift_Y`` 行程 −200..+1340 mm，``Fork_X`` 行程 0..670 mm（两级 390+280）；
+- 层板深 500 mm（前缘 x=500 名义停靠），叉槽贯通 500 mm（中心 z=±80、宽 34）；
+- 料箱局部 x −68..208、叉齿局部 x −310..220（全伸叉尖 x=890）；
+- 货架按 3 格 = 600 mm 占位：每排向背面外扩 1 格（A 排向北、B 排向南），
+  正面（朝中央通道）不变；对接格只取正面（车头从通道正对层口牌）；
 - R=2 行驶态最小停靠面距 = (R+0.5)×0.20 = 500 mm，车头正对货架面。
 
 本模块只做软件门控与证据生成；不改动四项 D4 冻结接口，也不依赖 A/B/C
@@ -31,24 +34,32 @@ A04_SPEC = {
     "drop_clearance_mm": 20.0,
     "lift_min_mm": -200.0,            # 与 C 侧 A04Structure 一致：L1 落箱位 -190 需下限 -200
     "lift_max_mm": 1340.0,
-    "fork_max_mm": 600.0,
-    "tote_x0_min_mm": -100.0,
-    "tote_x0_max_mm": 176.0,
-    "tine_x0_min_mm": -145.0,
+    "fork_max_mm": 670.0,             # Rev.2：两级伸缩 390+280（旧 600 单级作废）
+    "fork_stage1_mm": 390.0,
+    "fork_stage2_mm": 280.0,
+    "tote_x0_min_mm": -68.0,          # Rev.2：料箱整体前移 32 mm 到叉唇
+    "tote_x0_max_mm": 208.0,
+    "tine_x0_min_mm": -310.0,         # Rev.2：两级叉齿局部 x（全伸叉尖 x=890）
     "tine_x0_max_mm": 220.0,
     "lip_x0_min_mm": 208.0,
     "lip_x0_max_mm": 220.0,
     "tine_bottom_offset_mm": -12.0,   # 叉齿底相对料箱底
     "tine_width_mm": 28.0,
     "slot_width_mm": 34.0,
-    "slot_length_min_mm": 400.0,       # 层板深 400 mm：叉槽贯通，避免停车前冲时叉齿顶槽底
-    "shelf_depth_m": 0.40,
+    "slot_length_min_mm": 500.0,       # Rev.2：层板深 500，叉槽贯通 500
+    "shelf_depth_m": 0.50,
+    "shelf_occupy_cells": 3,          # Rev.2：500 层板按 3 格=600 mm 占位（向背面外扩 1 格）
     "dock_face_m": 0.50,
     "dock_enum_tol_m": 0.005,        # 对接格枚举：只取名义面距 500 mm 的格
     "dock_face_tol_m": 0.08,         # 到位门控：覆盖 T2 ±0.10 m 中的前冲误差，后溜由几何校核挡住
     "heading_tol_deg": 3.0,
     "max_qr_retries": 3,
 }
+
+# Rev.2 货架占位：每组货架背面方向（+1 = 世界 +y / 北，-1 = 世界 -y / 南）。
+# A 排（世界 y 28..29）正面朝南对中央通道，背面向北外扩；B 排（世界 y 19..20）
+# 正面朝北，背面向南外扩。正面留空给对接车停靠，面距 500 mm 不变。
+SHELF_BACK_SIDE = {"RACK_A": +1, "RACK_B": -1}
 
 
 def load_shelf_blocks(path=A_PARAMS_FILE, height=A03_IMAGE_HEIGHT):
@@ -65,6 +76,51 @@ def load_shelf_blocks(path=A_PARAMS_FILE, height=A03_IMAGE_HEIGHT):
         y1_w = height - 1 - int(ob["y0"])
         blocks.append((int(ob["x0"]), int(ob["x1"]), y0_w, y1_w, ob.get("id", ob.get("name", ""))))
     return blocks
+
+
+def shelf_back_side(shelf_id):
+    """货架背面方向：+1 = 世界 +y（北），-1 = 世界 -y（南）。"""
+    for prefix, sign in SHELF_BACK_SIDE.items():
+        if str(shelf_id).startswith(prefix):
+            return sign
+    raise KeyError(f"未知货架编号：{shelf_id}")
+
+
+def shelf_blocks_for_spec(blocks=None, spec=A04_SPEC):
+    """Rev.2 货架占位：500 mm 层板按 ``shelf_occupy_cells`` 格（默认 3 格=600 mm）
+    向背面外扩，正面（中央通道侧）不变。返回 (扩展后的 blocks, 新增占用格集合)。"""
+    blocks = load_shelf_blocks() if blocks is None else blocks
+    cells = int(spec.get("shelf_occupy_cells", 3))
+    extra = max(0, cells - 2)          # 原地图按 2 格=400 mm 投影
+    if extra == 0:
+        return list(blocks), set()
+    out, added = [], set()
+    for (x0, x1, y0, y1, sid) in blocks:
+        if shelf_back_side(sid) > 0:
+            new = (x0, x1, y0, y1 + extra, sid)
+            for dy in range(1, extra + 1):
+                for x in range(x0, x1 + 1):
+                    added.add((x, y1 + dy))
+        else:
+            new = (x0, x1, y0 - extra, y1, sid)
+            for dy in range(1, extra + 1):
+                for x in range(x0, x1 + 1):
+                    added.add((x, y0 - dy))
+        out.append(new)
+    return out, added
+
+
+def load_world_map_rev2(spec=A04_SPEC, path=None):
+    """D 侧 Rev.2 地图：A 包 50×40 栅格 + 货架背面按 3 格占位补 1 格障碍。
+
+    主路线（52 步）不受影响；货架背后新增占用格不再可驶入，避免撞 500 mm 实体层板。
+    """
+    grid, res = load_world_map(path) if path is not None else load_world_map()
+    grid = [row[:] for row in grid]
+    for (x, y) in sorted(shelf_blocks_for_spec(spec=spec)[1]):
+        if 0 <= y < len(grid) and 0 <= x < len(grid[0]):
+            grid[y][x] = 1
+    return grid, res
 
 
 def _ray_box_entry(ox, oy, dx, dy, box):
@@ -91,7 +147,7 @@ def _ray_box_entry(ox, oy, dx, dy, box):
 
 def face_distance(pose, theta_rad, blocks=None, res=0.20):
     """沿车头方向到最近货架前立面的距离（米），返回 (距离, shelf_id, 命中格)。"""
-    blocks = blocks if blocks is not None else load_shelf_blocks()
+    blocks = blocks if blocks is not None else shelf_blocks_for_spec()[0]
     dx, dy = math.cos(theta_rad), math.sin(theta_rad)
     best = (float("inf"), None, None)
     for blk in blocks:
@@ -106,12 +162,15 @@ def face_distance(pose, theta_rad, blocks=None, res=0.20):
 
 
 def enumerate_dock_cells(grid, res=0.20, radius_cells=2, start=START,
-                         spec=A04_SPEC, blocks=None):
-    """枚举所有合规对接格：R=2 自由、起点可达、面距 500 mm、车头正对货架面。
+                         spec=A04_SPEC, blocks=None, front_only=True):
+    """枚举合规对接格：R=2 自由、起点可达、面距 500 mm、车头正对层口牌一侧。
 
+    ``front_only=True``（默认，Rev.2 口径）：只保留从中央通道正对货架正面
+    （层口牌所在面）的对接格，剔除货架背面格（背面无层口牌、背离 500 mm 层板
+    可入叉面）。``blocks`` 默认按 Rev.2 的 3 格占位（``shelf_blocks_for_spec``）。
     返回按 (shelf_id, y, x) 排序的 dict 列表，含世界/图像坐标、朝向、层口格。
     """
-    blocks = blocks if blocks is not None else load_shelf_blocks()
+    blocks = blocks if blocks is not None else shelf_blocks_for_spec(spec=spec)[0]
     inflated = map_inflate(grid, radius_cells)
     H, W = len(inflated), len(inflated[0])
     # 一次 BFS 求起点可达集合与最短步数，避免逐格调用 A*
@@ -138,6 +197,13 @@ def enumerate_dock_cells(grid, res=0.20, radius_cells=2, start=START,
                 dist, shelf_id, hit = face_distance(pose, theta, blocks, res)
                 if abs(dist - target) > tol or hit is None:
                     continue
+                if front_only:
+                    # 正面格：车头沿货架背面反方向（即从中央通道朝货架正面），
+                    # A 排背面 +y -> 车头 +y（theta=+90°）；B 排背面 -y -> theta=-90°
+                    back = shelf_back_side(shelf_id)
+                    want = math.pi / 2 if back > 0 else -math.pi / 2
+                    if abs(theta - want) > 1e-9:
+                        continue
                 docks.append({
                     "cell_world": [x, y],
                     "cell_image": list(a03_world_cell_to_image((x, y), H)),
@@ -174,7 +240,7 @@ def frame_sequence(lift_mm, spec=A04_SPEC):
 
 def docking_audit(pose, theta_rad, height_m, spec=A04_SPEC, blocks=None, res=0.20):
     """A04 对接几何与逐层取放门控：返回 (ok, reason, detail)。"""
-    blocks = blocks if blocks is not None else load_shelf_blocks()
+    blocks = blocks if blocks is not None else shelf_blocks_for_spec(spec=spec)[0]
     dist, shelf_id, hit = face_distance(pose, theta_rad, blocks, res)
     if shelf_id is None:
         return False, "no_shelf_in_heading", {"face_m": None, "shelf_id": None}
@@ -261,7 +327,7 @@ def make_a04_docking_auditor(goal_pose, theta_rad, height_m, spec=A04_SPEC,
     - 叉槽/层板包络（叉尖不顶槽底、料箱完整落层板、叉齿不压层板）沿用
       docking_audit，判据与 pickplace_executor 通道完全一致。
     """
-    blocks = blocks if blocks is not None else load_shelf_blocks()
+    blocks = blocks if blocks is not None else shelf_blocks_for_spec(spec=spec)[0]
     if hasattr(goal_pose, "x_m"):
         gx, gy = float(goal_pose.x_m), float(goal_pose.y_m)
     else:
@@ -311,17 +377,25 @@ def remap_orders(config, grid=None, res=0.20, radius_cells=2, spec=A04_SPEC):
     返回 (新配置, 映射摘要)；不修改传入的 config。
     """
     import copy
-    grid = grid if grid is not None else load_world_map()[0]
-    docks = enumerate_dock_cells(grid, res, radius_cells, START, spec)
+    grid = grid if grid is not None else load_world_map_rev2(spec)[0]
+    blocks = shelf_blocks_for_spec(spec=spec)[0]
+    docks = enumerate_dock_cells(grid, res, radius_cells, START, spec,
+                                 blocks=blocks, front_only=True)
     out = copy.deepcopy(config)
     levels = json.loads(
         A_PARAMS_FILE.read_text(encoding="utf-8-sig"))["shelf_system"]["layer_levels_m"]
     # 按货架轮转均衡覆盖 6 组，组内按到起点最短步数优先，避免全部堆在同一货架
     shelf_order = ["RACK_B1", "RACK_B2", "RACK_A1", "RACK_B3", "RACK_A2", "RACK_A3"]
+    # 端部格（列 x 落在该货架首/末列）优先度低于内部格：给 ALIGN 横向校正留余量，
+    # 也避免料箱贴层板侧缘；A3 正面仅 6 格（内部 4 格），第 5 单仍需落到端部格。
+    bounds = {b[4]: (b[0], b[1]) for b in shelf_blocks_for_spec(spec=spec)[0]}
     by_shelf = {}
     for sid in shelf_order:
         pool = [d for d in docks if d["shelf_id"] == sid]
-        pool.sort(key=lambda d: (d["steps_from_start"], d["cell_world"][0], d["cell_world"][1]))
+        lo, hi = bounds.get(sid, (-1, -1))
+        pool.sort(key=lambda d: (0 if lo < d["cell_world"][0] < hi else 1,
+                                 d["steps_from_start"], d["cell_world"][0],
+                                 d["cell_world"][1]))
         if pool:
             by_shelf[sid] = pool
     active = [sid for sid in shelf_order if sid in by_shelf]
@@ -355,9 +429,17 @@ def remap_orders(config, grid=None, res=0.20, radius_cells=2, spec=A04_SPEC):
                        "height_m": height_m, "lift_mm": order["lift_mm"]})
     out["a04_shelf_access"] = {
         "enabled": True,
-        "spec_source": "docs/A04货架分层存取_分工改动清单.md（软件门控口径，A04 三维机构待 A 确认）",
+        "spec_source": "A_Cainiao_AGV/docs/AGV-A04L_货架分层存取改造说明.md Rev.2（Fork_X 670 两级 390+280、层板深 500、3 格占位）",
+        "geometry_rev": "Rev.2",
         "dock_face_m": spec["dock_face_m"],
         "fork_x_mm": spec["fork_max_mm"],
+        "fork_stages_mm": [spec["fork_stage1_mm"], spec["fork_stage2_mm"]],
+        "shelf_depth_m": spec["shelf_depth_m"],
+        "slot_length_mm": spec["slot_length_min_mm"],
+        "shelf_occupy_cells": spec["shelf_occupy_cells"],
+        "dock_side": "front_only",
+        "dock_face_tol_m": spec["dock_face_tol_m"],
+        "heading_tol_deg": spec["heading_tol_deg"],
         "lift_range_mm": [spec["lift_min_mm"], spec["lift_max_mm"]],
     }
     return out, {"dock_count": len(docks), "order_count": len(mapped), "mapped": mapped}

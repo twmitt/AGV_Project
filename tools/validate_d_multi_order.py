@@ -15,7 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from modules.contracts import cell_to_pose
-from modules.d_a03_planning import a03_image_cell_to_world, load_world_map
+from modules.d_a03_planning import a03_image_cell_to_world
+from modules.d_a04_docking import load_world_map_rev2
 from modules.d_body_safety import swept_circle_clear
 from modules.d_delivery_task import run_delivery_task
 from modules.d_unified_report import build_summary, wrap_angle_deg
@@ -205,7 +206,7 @@ def main():
     count = min(args.count, len(orders))
     rng = random.Random(args.seed)
     selected = rng.sample(list(orders), count)
-    grid, res = load_world_map()
+    grid, res = load_world_map_rev2()
     inflated = map_inflate(grid, 2)
     radius = 0.40
     args.output.mkdir(parents=True, exist_ok=True)
