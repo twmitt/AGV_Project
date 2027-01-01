@@ -1,12 +1,21 @@
 """AGV-A04 分层放箱/取箱交接控制模块单元测试（C 负责，清单 §0.3/§0.4/C1–C5）。"""
 import math
+import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+
+def _temp_out_dir(tc):
+    """创建临时输出目录并在测试结束自动回收（避免 mkdtemp 残留）。"""
+    d = tempfile.mkdtemp()
+    tc.addCleanup(shutil.rmtree, d, ignore_errors=True)
+    return d
 
 from modules.contracts import Pose, Velocity
 from modules.controller_a03 import (
@@ -96,9 +105,21 @@ class A04GeometryTests(unittest.TestCase):
 
     def test_camera_roles_a04(self):
         from modules.controller_a04 import camera_roles
+        from modules.sensor_model import a04_camera_roles
         roles = camera_roles()
-        self.assertTrue(roles["lower_camera"]["reads_layer_qr"])
-        self.assertFalse(roles["top_camera"]["reads_1p8m_layer_qr"])
+        # 三相机口径：三个有效读码相机 + top_camera 预留
+        self.assertEqual(roles["robot"], "AGV-A04")
+        self.assertEqual(roles["reading_camera_count"], 3)
+        self.assertEqual(set(roles["reading_cameras"]),
+                         {"lower_layer_camera", "inward_cargo_camera",
+                          "front_down_camera"})
+        self.assertEqual(roles["reserved_cameras"], ["top_camera"])
+        self.assertEqual(roles["roles"]["lower_layer_camera"], ["shelf"])
+        self.assertEqual(roles["roles"]["inward_cargo_camera"], ["cargo"])
+        self.assertEqual(roles["roles"]["front_down_camera"], ["landmark"])
+        self.assertEqual(roles["roles"]["top_camera"], [])
+        # 与 sensor_model 单一事实源同口径
+        self.assertEqual(roles["roles"], a04_camera_roles())
         self.assertTrue(roles["lidar_not_camera"])
 
 
@@ -439,10 +460,9 @@ class A04MissionTests(unittest.TestCase):
 
     def test_mission_optional_docking_auditor(self):
         """独立入口默认名义门控；传入 D 侧 auditor 后按实际到位几何审计并写入证据。"""
-        import tempfile
         from modules.controller_a04_mission import run_a04_mission
 
-        default_result, _ = run_a04_mission(draw=False, out_dir=tempfile.mkdtemp())
+        default_result, _ = run_a04_mission(draw=False, out_dir=_temp_out_dir(self))
         self.assertIn("nominal", default_result["a04_mission"]["docking_source"])
         self.assertEqual(default_result["a04_execution"]["docking"]["docking_source"], "nominal")
 
@@ -454,7 +474,7 @@ class A04MissionTests(unittest.TestCase):
                     "face_distance_mm": 500.0, "heading_error_deg": 0.0,
                     "lateral_error_mm": 0.0}
 
-        result, _ = run_a04_mission(draw=False, out_dir=tempfile.mkdtemp(),
+        result, _ = run_a04_mission(draw=False, out_dir=_temp_out_dir(self),
                                     docking_auditor=ok_auditor)
         self.assertEqual(result["state"], "DONE")
         self.assertTrue(calls, "注入的 auditor 未被调用")
@@ -466,20 +486,19 @@ class A04MissionTests(unittest.TestCase):
                     "reason_code": "E_FACE_DIST", "face_distance_mm": 610.0,
                     "heading_error_deg": 0.0, "lateral_error_mm": 0.0}
 
-        rejected, _ = run_a04_mission(draw=False, out_dir=tempfile.mkdtemp(),
+        rejected, _ = run_a04_mission(draw=False, out_dir=_temp_out_dir(self),
                                       docking_auditor=reject_auditor)
         self.assertEqual(rejected["state"], "SAFE_STOP")
         self.assertEqual(rejected["a04_check"]["reason_code"], "E_FACE_DIST")
 
     def test_dashboard_uses_a04_goal_heading(self):
         """综合仪表盘应按 A04 对接航向（−π/2）判航向误差，而非默认 0°。"""
-        import tempfile
         from modules.controller_a04_mission import run_a04_mission
         from modules.controller_visualization import _a04_defaults, render_dashboard
 
-        result, _ = run_a04_mission(draw=False, out_dir=tempfile.mkdtemp())
+        result, _ = run_a04_mission(draw=False, out_dir=_temp_out_dir(self))
         grid, inflated, params, start, goal = _a04_defaults()
-        dash = render_dashboard(result, Path(tempfile.mkdtemp()) / "dashboard.png",
+        dash = render_dashboard(result, Path(_temp_out_dir(self)) / "dashboard.png",
                                 grid, inflated, params, start, goal)
         self.assertLessEqual(dash["heading_error_deg"], 5.0)
         self.assertLessEqual(dash["position_error_m"], 0.10)

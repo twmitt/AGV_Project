@@ -625,8 +625,8 @@ function draw() {
     }
   }
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
-  // 车体 670×418 mm -> 3.35×2.09 格；本地 +x 为车头方向
-  const bl = 3.35*CELL, bw = 2.09*CELL;
+  // 车体 672×418 mm -> 3.36×2.09 格；本地 +x 为车头方向
+  const bl = 3.36*CELL, bw = 2.09*CELL;
   ctx.fillStyle = S.state === 'SAFE_STOP' ? '#c62828' : '#1e4fa8';
   ctx.fillRect(-bl/2, -bw/2, bl, bw);
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.strokeRect(-bl/2, -bw/2, bl, bw);
@@ -765,7 +765,7 @@ function flush3() {
   LABELS=[];
 }
 
-/* AGV-A04-L 三维机构：车体 670×418、四麦轮、门架、升降托台、
+/* AGV-A04-L 三维机构：车体 672×418、四麦轮、门架、升降托台、
    两级伸缩货叉（390+280）、料箱、车头 LiDAR / 相机，以及目标层货架。
    机构相对位移按项目实际 mm 口径 1:1 显示（H−470 / H−490 / H−504）。 */
 function draw3D() {
@@ -844,7 +844,7 @@ function draw3D() {
 
   // 部件标注
   if (V3.labels) {
-    label3('AGV-A04-L 底盘 670×418', [0,0,190], -168, -30);
+    label3('AGV-A04-L 底盘 672×418', [0,0,190], -168, -30);
     label3('麦克纳姆轮 ×4', [235,209,76], 34, 44);
     label3('升降门架 / Lift_Y 导轨', [-160,175,1200], -186, -46);
     label3('升降托台', [120,0,zTote-32+E*150], -140, -52);
@@ -927,7 +927,7 @@ function opInfo() {
         organ:'Lift_Y 升降轴', target:'Lift_Y → ' + (h-490) + ' mm（H−490）', gate:'E_HANDOFF / E_LIFT_RANGE'},
       RETRACT: {title:'RETRACT · H−504 让位后空叉收回', sub:'14 mm 叉唇让位，避免收叉钩箱',
         steps:['先降 14 mm 至 H−504 让位位，使叉唇脱离料箱底面',
-               'Fork_X 从 670 mm 受控收回至 0（2.2 s），此时为空叉',
+               'Fork_X 从 670 mm 受控收回至 0（3.0 s），此时为空叉',
                '禁止带箱或伸叉行驶，收叉完成进入 RESET'],
         organ:'Lift_Y + Fork_X 联动', target:'Fork_X → 0，Lift 先至 H−504', gate:'E_ACTUATOR / E_HANDOFF'}
     },
@@ -943,7 +943,7 @@ function opInfo() {
                '料箱状态切为「在货叉上」，完成取箱（货架→车上）'],
         organ:'Lift_Y 升降轴', target:'Lift_Y → ' + (h-470) + ' mm（H−470）', gate:'E_HANDOFF / E_LIFT_RANGE'},
       RETRACT: {title:'RETRACT · 带箱收回货叉', sub:'把料箱从层板拉回车体上方',
-        steps:['Fork_X 从 670 mm 受控收回至 0（2.2 s）',
+        steps:['Fork_X 从 670 mm 受控收回至 0（3.0 s）',
                '料箱随货叉同步后移，保持在叉上不滑落',
                '收叉完成后进入 RESET，回 STOW 后方可载箱行驶'],
         organ:'Fork_X 两级伸缩货叉', target:'Fork_X → 0', gate:'E_ACTUATOR / E_HANDOFF'}

@@ -34,7 +34,7 @@ class ChassisStructure:
     resolution_m: float = 0.20
     inflation_radius_cells: int = 2
     design_radius_m: float = 0.40          # A04 半对角线 395.70 mm 向上取整（672×418）
-    stowed_length_m: float = 0.670         # A04 收拢总长 670 mm（含车前下视相机外廓）
+    stowed_length_m: float = 0.672         # A04 收拢总长 672 mm（含车前下视相机外廓，A04Structure 同源）
     extend_front_m: float = 0.520          # 仅历史兼容字段：作业前区采样上界（A04 专用门控见 controller_a04）
     wheel_base_m: float = 0.370
     track_width_m: float = 0.350

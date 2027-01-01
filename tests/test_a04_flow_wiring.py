@@ -7,6 +7,7 @@
 - 层口码不是投递目标，D 的 30 单 target_qr 全是 AGV-BIN-* 与 IDENTIFY 口径一致。
 """
 import json
+import shutil
 import sys
 import tempfile
 import unittest
@@ -15,6 +16,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+
+def _temp_out_dir(tc):
+    """创建临时输出目录并在测试结束自动回收（避免 mkdtemp 残留）。"""
+    d = tempfile.mkdtemp()
+    tc.addCleanup(shutil.rmtree, d, ignore_errors=True)
+    return d
 
 from modules.a04_camera_feed import (
     SyntheticA04CameraFeed, default_plate_code, layer_from_height_m,
@@ -201,7 +209,7 @@ class A04OrderMappingTests(unittest.TestCase):
 class A04MissionWiringTests(unittest.TestCase):
     def test_mission_wires_gates_end_to_end(self):
         from modules.controller_a04_mission import run_a04_mission
-        result, _ = run_a04_mission(draw=False, out_dir=tempfile.mkdtemp())
+        result, _ = run_a04_mission(draw=False, out_dir=_temp_out_dir(self))
         self.assertEqual(result["state"], "DONE")
         gate = result["a04_mission"]["code_gate"]
         self.assertEqual(gate["cargo_target_code"], "AGV-BIN-001")
@@ -224,7 +232,7 @@ class A04MissionWiringTests(unittest.TestCase):
         feed = SyntheticA04CameraFeed(cargo_code="AGV-BIN-001",
                                       plate_code="RACK-A1-L5", layer="L6")
         result, _ = run_a04_mission(draw=False, camera_feed=feed,
-                                    out_dir=tempfile.mkdtemp())
+                                    out_dir=_temp_out_dir(self))
         self.assertEqual(result["state"], "SAFE_STOP")
         self.assertEqual(result["a04_check"]["reason_code"], "E_LAYER_CODE")
         timeline = {t["phase"]: t for t in result["a04_execution"]["timeline"]}
@@ -235,7 +243,7 @@ class A04MissionWiringTests(unittest.TestCase):
         """C 取箱已改停扫码位 H−470：层口码内容+位置均可校验，FORK 内降 20 mm 入槽。"""
         from modules.controller_a04_mission import run_a04_mission
         result, _ = run_a04_mission(draw=False, mode="retrieve",
-                                    out_dir=tempfile.mkdtemp())
+                                    out_dir=_temp_out_dir(self))
         self.assertEqual(result["state"], "DONE")
         ae = result["a04_execution"]
         check = ae["code_gate"]["layer_check"]

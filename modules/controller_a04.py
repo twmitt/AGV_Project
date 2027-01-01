@@ -371,28 +371,27 @@ def lateral_align_solve(error_mm: float, spec: A04Structure = A04_SPEC) -> dict:
 
 
 def camera_roles(spec: A04Structure = A04_SPEC) -> dict:
-    """A04 双相机分工（供 B 侧既有路由校验工具兼容，口径以 A04 为准）。"""
+    """A04 三相机分工（与 ``sensor_model.a04_camera_roles()`` 同口径，单一事实源）。
+
+    三个有效读码相机：lower_layer_camera（层口货架码 RACK-*）、
+    inward_cargo_camera（到站货物码 AGV-BIN-*）、front_down_camera（车头下视
+    地标码 LMK-*）；top_camera 仅预留、无读码任务（allowed 为空）。
+    B 侧 basis 引用（data/b_sensor_spec.json、qr_dataset_pose_h030/manifest.json）
+    以本函数与 sensor_model 为准；旧的双相机（lower/top）口径已废弃。
+    ``spec`` 参数保留兼容旧签名，当前口径统一由 sensor_model 规格驱动。
+    """
+    from .sensor_model import a04_camera_roles as _sm_roles
+
+    allowed = _sm_roles()   # {相机名: [允许类别]}，top_camera 为 []
+    reading = [name for name, cats in allowed.items() if cats]
+    reserved = [name for name, cats in allowed.items() if not cats]
     return {
         "robot": "AGV-A04",
-        "lower_camera": {
-            "role": "随托台升降的层口二维码相机",
-            "lens_y_initial_mm": spec.lower_cam_y_initial_mm,
-            "lens_y_final_mm": spec.lower_cam_y_final_mm,
-            "lens_z_mm": spec.lower_cam_z_mm,
-            "example_target_mm": list(spec.qr_example_target_mm),
-            "example_distance_m": 0.2701,
-            "axis_offset_deg": spec.lower_cam_axis_offset_deg,
-            "reads_layer_qr": True,
-            "note": "仅几何距离与对轴条件；无 FOV/景深/实测标定与识别成功率证据",
-        },
-        "top_camera": {
-            "role": "上层/更高位置二维码辅助预留",
-            "lens_y_initial_mm": spec.top_cam_y_initial_mm,
-            "lens_y_final_mm": spec.top_cam_y_final_mm,
-            "reads_1p8m_layer_qr": False,
-            "axis_offset_to_1p8m_deg": spec.top_cam_axis_offset_deg,
-            "note": "镜头沿 +X 无俯仰/FOV，对 1.8 m 目标需下压 47.8°，不能计入识别证据",
-        },
+        "source": "modules/sensor_model.py a04_camera_roles()（AGV-A04-L Rev.2 三相机口径）",
+        "reading_camera_count": len(reading),
+        "reading_cameras": reading,
+        "reserved_cameras": reserved,
+        "roles": allowed,
         "lidar_not_camera": True,
     }
 
