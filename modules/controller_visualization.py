@@ -395,11 +395,13 @@ def _draw_a04_mechanism(draw, box, exec_audit):
                            radius=8, fill=(37, 99, 235))
     for wx in (mast_x - 55, mast_x + 165):
         draw.ellipse([wx - 18, base_y - 20, wx + 18, base_y + 16], fill=_INK)
-    # 清单 §0.3：扫码/伸叉 lift=H−470，落箱 lift=H−490（叉齿底低于层板顶 12 mm 穿槽）
+    # 叉唇让位规则：落箱 lift=H−490 时叉唇顶 H+12 会钩住层板上料箱，
+    # 空叉水平收回前须先降 14 mm 至让位位 lift_clear=H−504（叉唇顶 H−2）
     lift_scan = exec_audit.get("target_lift_scan_mm", 1330.0)
     lift_release = exec_audit.get("target_lift_release_mm", lift_scan - 20.0)
+    lift_clear = exec_audit.get("target_lift_clear_mm", lift_release - 14.0)
     shelf_y = base_y - (478.0 + lift_scan - 8.0) * scale  # 层板顶 = H
-    fork_y = base_y - (478.0 + lift_release) * scale       # 叉齿底 = H−12
+    fork_y = base_y - (478.0 + lift_clear) * scale        # 叉齿底 = H−26，叉唇顶 = H−2
     shelf_x = mast_x + 195
     # 层板 + 叉槽断面（Rev.2 层深 500 mm，槽长 500 mm 贯通）
     draw.rectangle([shelf_x, shelf_y, shelf_x + 210, shelf_y + 10], fill=_OBSTACLE)
@@ -407,17 +409,18 @@ def _draw_a04_mechanism(draw, box, exec_audit):
                    fill=(148, 163, 184))
     _text(draw, (shelf_x + 210, shelf_y - 24),
           f"目标层 {exec_audit.get('layer', 'L6')} · 层板承托", 12, _SUB, anchor="rs")
-    # 托台与已脱开的空叉（穿槽 12 mm，叉唇底与层板顶齐平）
+    # 托台与已脱开的空叉（让位位叉唇顶低于层板顶 2 mm，安全收回）
     draw.rectangle([mast_x - 16, fork_y - 12, mast_x + 66, fork_y + 12], fill=(37, 99, 235))
     draw.rectangle([mast_x + 66, fork_y - 6, shelf_x + 130, fork_y + 6], fill=_PATH)
     # 料箱已落在层板上（底=H），空叉收回后不带动料箱
     draw.rectangle([shelf_x + 100, shelf_y - 62, shelf_x + 185, shelf_y],
                    fill=(59, 130, 246), outline=_INK)
     _text(draw, (shelf_x + 142, shelf_y - 70), "料箱留在层板", 11, _INK, True, anchor="ms")
-    _text(draw, (mast_x + 110, fork_y + 16), "空叉沿槽收回（不带动料箱）",
+    _text(draw, (mast_x + 110, fork_y + 16), "先降 14 至让位位 H−504 再收叉",
           11, _PATH, anchor="mt")
     _text(draw, (x + 8, base_y + 22),
           f"扫码/伸叉 lift={lift_scan:.0f} mm · 降 20 落箱 lift={lift_release:.0f} mm · "
+          f"再降 14 让位 lift={lift_clear:.0f} mm · "
           f"Fork_X 670 mm（两级 390+280）· 进架 102/390 mm · 槽长 500 贯通 · 槽余量 ±3 mm",
           10, _SUB)
 

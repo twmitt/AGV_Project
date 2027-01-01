@@ -1017,7 +1017,7 @@
         ],
         "note": "每相位由 A04Actuator 按速度/加速度/行程限幅走到目标位（dt=0.05 s），证据 detail.actuator 记录 steps/duration/peak_speed/limit_switches/faults；Rev.2 Fork_X 行程 0..670（两级 390+280 同步），正常到端位（Fork_X 670 或 0）不记限位故障，仅指令超程被钳位才记"
       },
-      "retrieve_caveat": "C 侧 retrieve 的 RAISE 停在落箱位 H−490（非扫码位 H−470），层口码仅做内容校验，不校验扫码位；建议 C 取货也先经 H−470 再伸叉（待 C 确认）",
+      "retrieve_caveat": "C 侧 retrieve 的 RAISE 已停在扫码位 H−470，层口码做内容+扫码位位置校验；FORK 先降 34 mm 至叉唇让位位 H−504 再空叉伸叉，PICKUP 升 34 mm（14 mm 让位间隙 + 20 mm 托起料箱）回 H−470，已与 A Rev.2 叉唇让位规则同步",
       "d_orders_note": "D 的 30 单 target_qr 全部是 AGV-BIN-NNN（cargo）：与 IDENTIFY 到站货物码口径一致，无需改 D 配置；伸叉前的 RACK-* / shelf 校验由 B 的 plate_code_for_order(order) 从 height_m 推出层位，不占用 target_qr 字段",
       "tests": "tests/test_a04_flow_wiring.py（14 项）",
       "rev2_sync": "B 侧标定与限位已按 A Rev.2 同步（670/500/两级叉/新相机位/门控 80 mm·3°）；IDENTIFY(AGV-BIN-*/cargo)、FORK 前层口码(RACK-*/shelf)、retrieve 只做内容校验的口径不变"

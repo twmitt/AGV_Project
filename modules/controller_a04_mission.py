@@ -5,12 +5,14 @@
 2. 放箱相位：RAISE 升到伸叉/扫码位 lift=H−470 -> IDENTIFY 内容+扫码位位置校验
    + C3 对接门控（面距 ±80 mm / 航向 ≤3°）-> ALIGN 麦轮横移精对准叉槽（≤±3 mm）
    -> FORK 前伸 670 mm（两级 390+280）
-   -> LOWER 降 20 mm 落箱脱叉 -> RETRACT 空叉收回 -> RESET 回 STOW -> DONE；
+   -> LOWER 降 20 mm 落箱脱叉 -> RETRACT 先降 14 mm 至叉唇让位位 H−504 再空叉收回
+   -> RESET 回 STOW -> DONE；
    取货模式（mode="retrieve"）走逆过程：RAISE 同样停扫码位 H−470 做位置校验，
-   FORK 先降 20 mm 到入槽位 H−490 再空叉伸叉，PICKUP 升 20 mm 回 H−470 托起；
+   FORK 先降 34 mm 至叉唇让位位 H−504 再空叉伸叉，PICKUP 升 34 mm
+   （14 mm 让位间隙 + 20 mm 托起料箱）回 H−470；
 3. 行驶阶段收拢姿态门控、LiDAR 19 射线前向扇区净空、两名巡逻行人动态避障；
-4. 如实边界：C 侧交接时序与门控按清单实现，A 侧料箱实体解耦/货架层板叉槽/
-   顺序 Motion/力学与防坠校核尚未落地，属于解析仿真口径。
+4. 如实边界：C 侧交接时序与门控按清单实现，A 侧 Rev.2 已给料箱解耦、层板叉槽
+   与 Motion 参数，力学与防坠仅解析校核，不等于实物交接验证或安全认证。
 
 输出证据与可视化：
 - outputs/a04_mission.json            任务结果 + 收拢姿态 + 避障统计 + A04 交接审计
@@ -186,6 +188,7 @@ if __name__ == "__main__":
     print(f"A04 交接相位：{exec_audit['all_gates_pass']}，"
           f"伸叉扫码 lift={exec_audit['target_lift_scan_mm']:.0f} mm，"
           f"落箱 lift={exec_audit['target_lift_release_mm']:.0f} mm，"
+          f"叉唇让位 lift={exec_audit['target_lift_clear_mm']:.0f} mm，"
           f"Fork_X={exec_audit['fork_stroke_mm']:.0f} mm，横移余差={exec_audit['lateral_residual_mm']} mm")
     print(f"交接结果：料箱在层板={handoff['tote_on_shelf']}、料箱在货叉={handoff['tote_on_fork']}、"
           f"落箱余量={handoff['drop_clearance_mm']:.0f} mm、单侧槽余量={handoff['geometry']['single_side_margin_mm']:.1f} mm")
