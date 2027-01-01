@@ -1,6 +1,6 @@
 {
   "generator": "tools/generate_b_pose_dataset.py",
-  "basis": "A_Cainiao_AGV/parameters_A03R2_cameras.json (front_down_camera) + modules/controller_a03_r2.py camera_roles；B 侧据 A03-R2 落地模型标称相机重算，替代已作废的 fx=700/300x300 旧假设",
+  "basis": "A_Cainiao_AGV/parameters_A03R2_cameras.json (front_down_camera) 历史 A03-R2 标称内参；B 侧据 A03-R2 落地模型标称相机重算，替代已作废的 fx=700/300x300 旧假设（旧 controller_a03_r2.py 兼容 shim 已删除）",
   "camera_role": "front_down_camera（车头下视，光轴垂直向下读地面地标码 LMK-，解相对位姿）",
   "camera_status": "design_nominal_baseline_not_measured",
   "code_category": "landmark",

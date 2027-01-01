@@ -66,8 +66,8 @@ A_Cainiao_AGV/
 │   ├── build_tote_motion.py         ← L3 顺序放箱 Motion 求解
 │   ├── build_tote_figures.py        ← A04-L 方案图（离线可复现）
 │   ├── build_a04_rev2_docx.py       ← 生成 Rev.2 Word 说明
-│   ├── build_solidworks_model.py    ← 仅作 A04 构建脚本的 SW COM 公共函数库保留（A03 入口已停用）
-│   └── build_report_figures.py      ← 仅作绘图公共函数库保留（旧入口已停用）
+│   ├── build_solidworks_model.py    ← 仅作 A04 构建脚本的 SW COM 公共函数库保留（A03 入口已删除）
+│   └── build_report_figures.py      ← 仅作绘图公共函数库保留（旧 A03 图卡函数已删除）
 ├── assets/a04_reused_modules/       ← 4 个 A04 复用概念件种子（PowerPack/ComputeBoard/LiDAR/Accent）
 ├── tests/
 │   ├── test_map.py                  ← 地图/膨胀/连通性单元测试

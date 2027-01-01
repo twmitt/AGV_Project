@@ -3,7 +3,6 @@
 
 运行：
     python scripts/run_map.py
-    python scripts/run_map.py --config config/baseline_20x20_task.json --out outputs/baseline_20x20
 
 只依赖 Python 标准库 + Pillow（仅出图）。不修改 parameters.json，不实现 A*/控制/视觉。
 """
