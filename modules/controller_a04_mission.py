@@ -7,7 +7,7 @@
    -> FORK 前伸 670 mm（两级 390+280）
    -> LOWER 降 20 mm 落箱脱叉 -> RETRACT 先降 14 mm 至叉唇让位位 H−504 再空叉收回
    -> RESET 回 STOW -> DONE；
-   取货模式（mode="retrieve"）走逆过程：RAISE 同样停扫码位 H−470 做位置校验，
+   取箱模式（mode="retrieve"）走逆过程：RAISE 同样停扫码位 H−470 做位置校验，
    FORK 先降 34 mm 至叉唇让位位 H−504 再空叉伸叉，PICKUP 升 34 mm
    （14 mm 让位间隙 + 20 mm 托起料箱）回 H−470；
 3. 行驶阶段收拢姿态门控、LiDAR 19 射线前向扇区净空、两名巡逻行人动态避障；
@@ -27,7 +27,7 @@ from pathlib import Path as _FsPath
 
 try:
     from .a04_camera_feed import SyntheticA04CameraFeed, default_plate_code
-    from .contracts import cell_to_pose
+    from .contracts import Pose, cell_to_pose
     from .controller_a04 import (
         A04_PHASES, A04_RETRIEVE_PHASES, A04_SPEC, A04TaskController,
         a04_avoidance_config, a04_default_pedestrians, a04_params,
@@ -41,7 +41,7 @@ try:
 except ImportError:  # PyCharm 直接右键运行时无父包，回退为绝对导入
     sys.path.insert(0, str(_FsPath(__file__).resolve().parent.parent))
     from modules.a04_camera_feed import SyntheticA04CameraFeed, default_plate_code
-    from modules.contracts import cell_to_pose
+    from modules.contracts import Pose, cell_to_pose
     from modules.controller_a04 import (
         A04_PHASES, A04_RETRIEVE_PHASES, A04_SPEC, A04TaskController,
         a04_avoidance_config, a04_default_pedestrians, a04_params,
@@ -63,7 +63,7 @@ def run_a04_mission(pedestrians=None, config=None, out_dir=None,
                     docking_auditor=None):
     """运行 AGV-A04 端到端任务，写出证据与可视化，返回 (result, metrics)。
 
-    mode="deposit" 走清单 §0.4 放箱交接；mode="retrieve" 走取货逆过程。
+    mode="deposit" 走清单 §0.4 放箱交接；mode="retrieve" 走取箱逆过程。
     face_distance_mm / heading_error_deg / slot_offset_mm 用于注入对接偏差做门控测试。
     ``expected_qr`` 是到站货物码 ``AGV-BIN-*``（cargo，= D 订单 target_qr），由
     ``IDENTIFY`` 经朝内货物相机校验；``layer_code`` 是层口牌码
@@ -163,6 +163,173 @@ def run_a04_mission(pedestrians=None, config=None, out_dir=None,
             start=start, goal=goal, spec=spec, cfg=cfg,
         )
     return result, metrics
+
+
+def _load_a04_orders():
+    """读取 D 侧 30 单订单（config/d_orders_30.json，dict：订单号 → 订单字段）。"""
+    root = _FsPath(__file__).resolve().parent.parent
+    path = root / "config" / "d_orders_30.json"
+    if not path.is_file():
+        raise FileNotFoundError(f"未找到订单数据：{path}")
+    return json.loads(path.read_text(encoding="utf-8"))["orders"]
+
+
+def _order_goal_world(order, grid_rows: int):
+    """订单 goal_cell 为 A03 图像口径（列, 行，左上原点）；转为世界格（+y 向上）。"""
+    return (int(order["goal_cell"][0]), grid_rows - 1 - int(order["goal_cell"][1]))
+
+
+def _order_qr_bgr(payload: str):
+    """按 D6 standard_image 同口径（version 1、纠错 M、静区 4 模块）生成二维码 BGR 帧。
+
+    与 ``a04_camera_feed._qr_patch`` 同一实现口径，供闭环任务按订单内存生成
+    IDENTIFY 到站校验图（qr_base.png 只编码 AGV-BIN-001，不适用于任意订单）。
+    """
+    import cv2
+    import numpy as np
+    import qrcode
+    qr = qrcode.QRCode(version=1, error_correction=qrcode.constants.ERROR_CORRECT_M,
+                       box_size=10, border=4)
+    qr.add_data(payload)
+    qr.make(fit=False)
+    return cv2.cvtColor(np.asarray(qr.make_image().convert("RGB")), cv2.COLOR_RGB2BGR)
+
+
+def run_a04_closed_loop_mission(pick_order_id: str = "AGV-BIN-002",
+                                place_order_id: str = "AGV-BIN-005",
+                                pedestrians=None, config=None, out_dir=None,
+                                spec=A04_SPEC, draw=False, docking_auditor=None):
+    """AGV-A04 全流程连续闭环：① 取箱（货架→车上）→ ② 载箱转运 → ③ 放箱（车上→货架）。
+
+    与仿真器「全流程闭环演示」同一口径，两段 run_mission 之间位姿连续：
+    - 第 1 段（retrieve）：世界起点 START → 取箱订单对接格，RAISE→IDENTIFY→ALIGN→FORK
+      （先降 H−504 让位再空叉入槽）→PICKUP（升 34 mm 托起）→RETRACT（带箱收叉）→RESET，
+      结束时料箱在货叉上、车停在取箱对接格；
+    - 第 2 段（deposit）：**不调用 initOrder/不重置位姿**——以第 1 段末位姿作为
+      ``start_pose`` 连续出发，按当前所在格经 ``map_inflate``+``astar_plan`` 冻结口径
+      重新规划到放箱订单对接格，到位后走放箱交接（FORK 载箱伸叉→LOWER 落箱→
+      RETRACT 让位收叉→RESET），全程不回世界起点。
+
+    Args:
+        pick_order_id: 取箱订单号（A/B 侧货架层板上的料箱来源）。
+        place_order_id: 放箱订单号（目标货架对接格）。
+        pedestrians/config/spec/docking_auditor: 与 :func:`run_a04_mission` 同义。
+        draw: True 时输出两段可视化 PNG。
+
+    Returns:
+        dict：含 ``leg1``/``leg2`` 两段任务结果与 ``closed_loop`` 连续性审计；
+        两段 state 均为 DONE 时 ``closed_loop["ok"]`` 为 True。
+    """
+    root = _FsPath(__file__).resolve().parent.parent
+    out = _FsPath(out_dir) if out_dir else root / "outputs"
+    out.mkdir(parents=True, exist_ok=True)
+
+    orders = _load_a04_orders()
+    for oid in (pick_order_id, place_order_id):
+        if oid not in orders:
+            raise KeyError(f"订单 {oid} 不在 d_orders_30.json 中")
+    pick_order, place_order = orders[pick_order_id], orders[place_order_id]
+
+    grid, _ = load_world_map()
+    rows = len(grid)
+    inflated = map_inflate(grid, spec.inflation_radius_cells)
+    qr = root / "data" / "qr_base.png"
+    if not qr.is_file():
+        raise FileNotFoundError(f"未找到标准二维码：{qr}")
+    peds = pedestrians if pedestrians is not None else a04_default_pedestrians()
+    cfg = config or a04_avoidance_config(spec)
+    params = a04_params(spec)
+    res = spec.resolution_m
+
+    pick_goal = _order_goal_world(pick_order, rows)
+    place_goal = _order_goal_world(place_order, rows)
+
+    def _run_leg(order, goal_world, mode, start_cell, start_pose=None, tag=""):
+        """跑一段任务：mode=retrieve 取箱 / deposit 载箱转运+放箱。"""
+        # run_mission 的 image 是 IDENTIFY 到站校验输入：qr_base.png 只编码 AGV-BIN-001，
+        # 闭环两段是不同订单，这里按 D6 standard_image 同口径（version1/M/静区4）
+        # 内存生成各订单 target_qr 的二维码 BGR 帧，保证 verify_qr(payload) 匹配。
+        payload_img = _order_qr_bgr(order["target_qr"])
+        layer = f"L{int(order['layer'])}"
+        layer_code = order["layer_code"]
+        feed = SyntheticA04CameraFeed(cargo_code=order["target_qr"],
+                                      plate_code=layer_code, layer=layer)
+        ctrl = A04TaskController(layer=layer, expected_qr=order["target_qr"],
+                                 spec=spec, mode=mode, layer_code=layer_code,
+                                 camera_feed=feed, docking_auditor=docking_auditor)
+        validator = make_delivery_validator(order["target_qr"], expected_category="cargo")
+        result = run_mission(
+            grid, start_cell, goal_world, payload_img, params,
+            goal_theta_rad=float(order["goal_theta_rad"]),
+            expected_payload=order["target_qr"],
+            pedestrians=peds, avoidance_config=cfg,
+            start_pose=start_pose,
+            identify_validator=validator,
+            lidar_feedback=lambda pose, ped_poses: ctrl.lidar_feedback(
+                grid, pose, ped_poses, inflated=inflated),
+            cargo_stow_checker=ctrl.stow_checker,
+            accel_limit_mps2=spec.design_accel_mps2,
+            a04_enabled=True,
+            a04_controller=ctrl,
+        )
+        result["a04_mission"] = {
+            "leg": tag, "mode": mode, "order_id": order["target_qr"],
+            "rack_layer": order["layer_code"],
+            "start_world": list(start_cell), "goal_world": list(goal_world),
+            "goal_theta_rad": float(order["goal_theta_rad"]),
+            "phases": list(ctrl.phases),
+        }
+        return result
+
+    # 第 1 段：取箱（货架→车上），从世界起点 START 出发
+    leg1 = _run_leg(pick_order, pick_goal, "retrieve", START, None, "leg1_pick")
+    leg1_end = leg1["track"][-1]
+    pose_bridge = Pose(x_m=leg1_end["x_m"], y_m=leg1_end["y_m"],
+                       theta_rad=leg1_end["theta_rad"])
+
+    # 第 2 段：载箱连续转运 + 放箱。起点格取自第 1 段末位姿（不回 START），
+    # 位姿直接沿用（x/y/theta 连续），A* 由 run_mission 冻结口径从当前格重规划。
+    carry_cell = (int(round(pose_bridge.x_m / res - 0.5)),
+                  int(round(pose_bridge.y_m / res - 0.5)))
+    leg2 = _run_leg(place_order, place_goal, "deposit", carry_cell, pose_bridge,
+                    "leg2_transport_place")
+
+    handoff = leg2.get("a04_execution", {}).get("handoff", {})
+    continuity_gap_m = math.hypot(
+        leg2["track"][0]["x_m"] - leg1_end["x_m"],
+        leg2["track"][0]["y_m"] - leg1_end["y_m"])
+    summary = {
+        "ok": leg1["state"] == "DONE" and leg2["state"] == "DONE",
+        "pick_order": pick_order_id, "place_order": place_order_id,
+        "leg1_state": leg1["state"], "leg2_state": leg2["state"],
+        # 连续性证据：第 2 段起始位姿与第 1 段末位姿逐项一致；A* 起点为当前对接格
+        # 而非世界起点 START=(14,4)——"取箱→转运→放箱"一趟连续跑完，无瞬移重置。
+        "leg1_end_pose_m": {"x": round(leg1_end["x_m"], 4),
+                            "y": round(leg1_end["y_m"], 4),
+                            "theta_deg": round(math.degrees(leg1_end["theta_rad"]), 2)},
+        "leg2_start_pose_m": {"x": round(leg2["track"][0]["x_m"], 4),
+                              "y": round(leg2["track"][0]["y_m"], 4),
+                              "theta_deg": round(math.degrees(leg2["track"][0]["theta_rad"]), 2)},
+        "leg2_start_cell": list(carry_cell),
+        "leg2_start_is_world_start": (carry_cell == tuple(START)),
+        "continuity_gap_m": round(continuity_gap_m, 6),
+        "tote_on_shelf_after_place": bool(handoff.get("tote_on_shelf")),
+        "total_time_s": round(leg1["avoidance"]["stats"]["total_time_s"]
+                              + leg2["avoidance"]["stats"]["total_time_s"], 2),
+        "total_collisions": (leg1["avoidance"]["stats"]["total_collisions"]
+                             + leg2["avoidance"]["stats"]["total_collisions"]),
+    }
+    out_result = {"closed_loop": summary, "leg1": leg1, "leg2": leg2}
+    (out / "a04_closed_loop.json").write_text(
+        json.dumps(out_result, ensure_ascii=False, indent=2), encoding="utf-8")
+    if draw:
+        render_a04_result(leg1, out / "a04_closed_loop_leg1.png",
+                          grid=grid, inflated=inflated, params=params,
+                          start=START, goal=pick_goal, spec=spec, cfg=cfg)
+        render_a04_result(leg2, out / "a04_closed_loop_leg2.png",
+                          grid=grid, inflated=inflated, params=params,
+                          start=carry_cell, goal=place_goal, spec=spec, cfg=cfg)
+    return out_result
 
 
 if __name__ == "__main__":

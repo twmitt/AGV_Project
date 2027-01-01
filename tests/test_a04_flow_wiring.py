@@ -232,7 +232,7 @@ class A04MissionWiringTests(unittest.TestCase):
         self.assertEqual(result["a04_execution"]["actuator"]["axis_positions_mm"]["Fork_X"], 0.0)
 
     def test_retrieve_mission_gate_checks_scan_position(self):
-        """C 取货已改停扫码位 H−470：层口码内容+位置均可校验，FORK 内降 20 mm 入槽。"""
+        """C 取箱已改停扫码位 H−470：层口码内容+位置均可校验，FORK 内降 20 mm 入槽。"""
         from modules.controller_a04_mission import run_a04_mission
         result, _ = run_a04_mission(draw=False, mode="retrieve",
                                     out_dir=tempfile.mkdtemp())

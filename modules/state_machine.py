@@ -12,7 +12,7 @@ class State(str, Enum):
     ALIGN = "ALIGN"             # AGV-A04 麦轮横移精对准叉槽（默认关闭）
     FORK = "FORK"               # AGV-A04 货叉前伸 670 mm（两级 390+280，默认关闭）
     LOWER = "LOWER"             # AGV-A04 放箱：降 20 mm 落箱脱叉（默认关闭）
-    PICKUP = "PICKUP"           # AGV-A04 取货：升 20 mm 托起料箱（默认关闭）
+    PICKUP = "PICKUP"           # AGV-A04 取箱：升 20 mm 托起料箱（默认关闭）
     RETRACT = "RETRACT"         # AGV-A04 空叉/载箱收回至 0 mm（默认关闭）
     RESET = "RESET"             # AGV-A04 复位回 STOW 行驶位（默认关闭）
     DROP = "DROP"
@@ -33,7 +33,7 @@ def next_state(state: State, *, path_found: bool = False,
     a04_enabled=False 且 arm_enabled=False 时完全保持 D4 冻结的六状态成功流；
     a04_enabled=True（AGV-A04，清单 §0.4）：
       放箱 DRIVE->RAISE->IDENTIFY->ALIGN->FORK->LOWER->RETRACT->RESET->DONE；
-      取货 DRIVE->RAISE->IDENTIFY->ALIGN->FORK->PICKUP->RETRACT->RESET->DONE；
+      取箱 DRIVE->RAISE->IDENTIFY->ALIGN->FORK->PICKUP->RETRACT->RESET->DONE；
       任一相位门控失败立即 SAFE_STOP；
     arm_enabled=True（AGV-A03）时，识别成功后须先经 ARM_DEPLOY 安全门控。
     """
@@ -143,12 +143,12 @@ if __name__ == "__main__":
     assert next_state(State.RETRACT, a04_enabled=True, a04_step_ok=False) == State.SAFE_STOP
     print("AGV-A04 放箱交接流自检通过：RAISE→IDENTIFY→ALIGN→FORK→LOWER→RETRACT→RESET→DONE")
 
-    # AGV-A04 取货逆过程自检
+    # AGV-A04 取箱逆过程自检
     assert next_state(State.FORK, a04_enabled=True, a04_step_ok=True,
                       a04_mode="retrieve") == State.PICKUP
     assert next_state(State.PICKUP, a04_enabled=True, a04_step_ok=True) == State.RETRACT
     assert next_state(State.PICKUP, a04_enabled=True, a04_step_ok=False) == State.SAFE_STOP
-    print("AGV-A04 取货逆过程自检通过：FORK→PICKUP→RETRACT→RESET→DONE")
+    print("AGV-A04 取箱逆过程自检通过：FORK→PICKUP→RETRACT→RESET→DONE")
 
     # 收拢行驶姿态门控自检（默认开启，不改变既有成功流）
     assert next_state(State.DROP, cargo_stow_ready=True) == State.DONE

@@ -201,18 +201,18 @@ class A04TaskControllerTests(unittest.TestCase):
         self.assertEqual(ev["RETRACT"]["lip_top_above_shelf_mm"], -2.0)
 
     def test_retrieve_seven_phase_reverse(self):
-        """取货逆过程：扫码位 H−470 校验 → 降 34 mm 到叉唇让位位 H−504 伸叉 → 升 34 mm（14 让位 + 20 托起）→ 载箱收叉 → 复位。"""
+        """取箱逆过程：扫码位 H−470 校验 → 降 34 mm 到叉唇让位位 H−504 伸叉 → 升 34 mm（14 让位 + 20 托起）→ 载箱收叉 → 复位。"""
         ctrl = self._controller(mode="retrieve", lateral_error_mm=20.0)
         ev = {}
         for phase in A04_RETRIEVE_PHASES:
             ok, _, detail = ctrl.step(phase)
             ev[phase] = detail
-            self.assertTrue(ok, f"{phase} 取货门控拒绝")
+            self.assertTrue(ok, f"{phase} 取箱门控拒绝")
         audit = ctrl.audit()
         self.assertTrue(audit["all_gates_pass"])
         self.assertTrue(audit["handoff"]["tote_on_fork"])
         self.assertFalse(audit["handoff"]["tote_on_shelf"])
-        # 取货 RAISE 停扫码位 H−470（不是落箱位 H−490），位置校验可做
+        # 取箱 RAISE 停扫码位 H−470（不是落箱位 H−490），位置校验可做
         self.assertEqual(ev["RAISE"]["target_lift_mm"], 1330.0)
         self.assertEqual(ev["RAISE"]["lift_kind"], "scan")
         self.assertEqual(ev["IDENTIFY"]["current_lift_mm"], 1330.0)

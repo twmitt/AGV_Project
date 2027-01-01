@@ -244,7 +244,7 @@ def lift_mm_for_layer(height_m, spec=A04_SPEC):
 
 
 def frame_sequence(lift_mm, spec=A04_SPEC):
-    """A04 分层存取逐帧动作指令（放下流程；取货为逆过程）。"""
+    """A04 分层存取逐帧动作指令（放下流程；取箱为逆过程）。"""
     delta = spec["drop_clearance_mm"]
     fork = spec["fork_max_mm"]
     return [

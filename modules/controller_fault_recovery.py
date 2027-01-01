@@ -340,7 +340,7 @@ class FaultRecoveryManager:
                 result["details"] = {"steps": steps}
                 if getattr(ctrl, "tote_on_fork", False):
                     result["manual_required"] = True
-                    result["message"] += "；取货载箱已收拢至 STOW，需人工卸箱后方可恢复行驶"
+                    result["message"] += "；取箱载箱已收拢至 STOW，需人工卸箱后方可恢复行驶"
             resume_ok, resume_reason, resume_detail = self.can_resume(ctrl)
             result["stowed"] = bool(resume_ok)
             result["details"]["resume_check"] = {

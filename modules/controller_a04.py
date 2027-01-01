@@ -12,7 +12,7 @@
   落箱位     lift_release = lift_scan − 20 = H − 490，料箱底 = H（落在层板），
   叉齿穿槽 12 mm，但叉唇顶仍高出层板顶 12 mm（H..H+12），此时水平动叉会钩到料箱前/后壁；
   让位位     lift_clear = lift_release − (12 + 2) = H − 504，叉唇顶 = H − 2（低于层板顶 2 mm），
-  放箱空叉收回前、取货空叉伸入前都必须先到让位位；
+  放箱空叉收回前、取箱空叉伸入前都必须先到让位位；
   L1..L6 扫码位 −170/+130/+430/+730/+1030/+1330 mm，落箱位再减 20 mm，让位位再减 14 mm；
 - 叉槽断面：叉齿 z=±66..94（宽 28 mm），槽中心 z=±80、宽 ≥34 mm、长 500 mm
   （A Rev.2 层板深 500 mm，叉槽贯通），单侧余量 3 mm，料箱底宽 184 mm 跨两槽、
@@ -21,7 +21,7 @@
 - 作业时序（清单 §0.4）：
   放箱 START→PLAN→DRIVE→RAISE→IDENTIFY→ALIGN→FORK(670=390+280)→LOWER(降20落箱)
        →RETRACT(先降14 mm到让位位 H−504，空叉收叉)→RESET(回行驶位)→DONE
-  取货为逆过程：RAISE(扫码位 lift=H−470)→IDENTIFY(层口码内容+位置校验)
+  取箱为逆过程：RAISE(扫码位 lift=H−470)→IDENTIFY(层口码内容+位置校验)
        →ALIGN→FORK(先降 34 mm 至让位位 H−504 再空叉入槽)
        →PICKUP(升 34 mm：14 mm 让位间隙 + 20 mm 托起至 H−470)→RETRACT(带箱收回)→RESET→DONE
   ALIGN 为 C 侧补清单 C3 的麦轮 z 向横移精对准（≤±3 mm），弥补 ±3° 停靠航向
@@ -157,7 +157,7 @@ A04_SPEC = A04Structure()
 
 # 清单 §0.4 放箱相位（ALIGN 为 C 侧补充的横移精对准，位于识码与伸叉之间）
 A04_PHASES = ("RAISE", "IDENTIFY", "ALIGN", "FORK", "LOWER", "RETRACT", "RESET")
-# 清单 §0.4 取货逆过程相位
+# 清单 §0.4 取箱逆过程相位
 A04_RETRIEVE_PHASES = ("RAISE", "IDENTIFY", "ALIGN", "FORK", "PICKUP", "RETRACT", "RESET")
 # 清单 C1 要求的五个核心相位（与 ALIGN/IDENTIFY 一起覆盖全部状态）
 A04_DEPLOY_PHASES = ("RAISE", "FORK", "LOWER", "RETRACT", "RESET")
@@ -229,7 +229,7 @@ def lift_to_fork_clear_mm(layer: str, spec: A04Structure = A04_SPEC) -> float:
     """叉唇让位位（水平动叉位）= 落箱位再降 叉唇高 12 + 安全余量 2 = 14 mm。
 
     料箱仍在层板上（箱底 H）；叉齿顶 = H − 14、叉唇顶 = H − 2（低于层板顶 2 mm）。
-    放箱：LOWER 落箱后先降到让位位，空叉才能收回；取货：伸叉前先降到让位位，
+    放箱：LOWER 落箱后先降到让位位，空叉才能收回；取箱：伸叉前先降到让位位，
     空叉才能从箱底下方通过，PICKUP 再由让位位升回伸叉/托举位。
     """
     lift = lift_to_release_mm(layer, spec) - (spec.fork_lip_height_mm
@@ -611,6 +611,8 @@ class A04TaskController:
                  layer_code: str = None, camera_feed=None, actuator=None,
                  recovery_manager=None):
         """``expected_qr`` 是到站货物码 ``AGV-BIN-*``（cargo，D 订单 target_qr）；
+        ``mode``：``deposit``＝放箱（车上→货架，箱初始在叉上）、
+        ``retrieve``＝取箱（货架→车上，箱初始在层板，逆过程取回）；
         ``docking_auditor(pose) -> dict``（D 侧实际到位几何，方案一）：注入后对接门控
         以实际停靠位计算面距/航向/横向偏移，未注入时保持 C 侧名义口径；
         ``layer_code`` 是层口牌码 ``RACK-<排><组>-L<层>``（shelf，仅伸叉前校验用）；
@@ -879,7 +881,7 @@ class A04TaskController:
     def _check_layer_plate(self):
         """FORK 前：下层相机读层口牌 RACK-<排><组>-L<层>（shelf，非投递目标）。
 
-        C 侧放箱与取货的 RAISE 均停在扫码位 H−470（取货在 FORK 内先降 34 mm 到叉唇
+        C 侧放箱与取箱的 RAISE 均停在扫码位 H−470（取箱在 FORK 内先降 34 mm 到叉唇
         让位位 H−504 再伸叉），因此两种模式统一按 H−470 ±5 mm 做内容+位置校验。
         """
         if self.layer_gate is None:
@@ -899,11 +901,11 @@ class A04TaskController:
                    "camera": "lower_layer_camera", "failures": self.layer_gate.failures,
                    "safe_stop_required": False}
         else:
-            # 放箱/取货均在扫码位 H−470 校验层口牌位置（取货的 H−504 让位位在 FORK 内才到达）
+            # 放箱/取箱均在扫码位 H−470 校验层口牌位置（取箱的 H−504 让位位在 FORK 内才到达）
             res = self.layer_gate.evaluate(frame, layer=self.layer, lift_mm=self.lift_mm)
             res["scan_position_checked"] = bool(res.get("position_checked"))
-            res["scan_position_note"] = ("放箱/取货均在扫码位 H−470（±5 mm）校验层口牌位置；"
-                                         "取货在 FORK 内由 H−470 降 34 mm 至叉唇让位位 H−504 后再伸叉")
+            res["scan_position_note"] = ("放箱/取箱均在扫码位 H−470（±5 mm）校验层口牌位置；"
+                                         "取箱在 FORK 内由 H−470 降 34 mm 至叉唇让位位 H−504 后再伸叉")
         if res.get("safe_stop_required"):
             self.safe_stop_required = True
             self.actuator.set_estop(True)   # B5：连续校验失败 ≥3 次 → 急停并防坠抱闸
@@ -916,7 +918,7 @@ class A04TaskController:
         spec = self.spec
         self._sync_actual_docking(pose)
         if p == "RAISE":
-            # 放箱与取货都先停在扫码/伸叉位 lift_scan=H−470，保证层口码位置可校验
+            # 放箱与取箱都先停在扫码/伸叉位 lift_scan=H−470，保证层口码位置可校验
             target = self.target_lift_scan_mm
             ok = (spec.lift_min_mm <= target <= spec.lift_max_mm
                   and spec.top_cam_y_initial_mm + target <= spec.mast_height_mm)
@@ -1038,7 +1040,7 @@ class A04TaskController:
             ok = bool(base_ok and layer_ok)
             act = None
             if ok and self.mode == "retrieve":
-                # 取货：伸叉前由扫码位 H−470 降 34 mm 到叉唇让位位 H−504（叉唇顶低于层板顶 2 mm），
+                # 取箱：伸叉前由扫码位 H−470 降 34 mm 到叉唇让位位 H−504（叉唇顶低于层板顶 2 mm），
                 # 空叉才能从料箱底（H）下方通过；叉仍收拢在架外，不碰料箱
                 reached, act = self._drive_lift(self.target_lift_clear_mm)
                 ok = bool(reached)
@@ -1075,7 +1077,7 @@ class A04TaskController:
             }
             if ok:
                 reason = (f"货叉前伸 {spec.fork_stroke_mm:.0f} mm 到位"
-                          "（放箱载料箱 / 取货降至让位位后空叉入槽）")
+                          "（放箱载料箱 / 取箱降至让位位后空叉入槽）")
                 code = None
             elif not layer_ok:
                 reason = (f"层口码校验未通过（期望 {self.layer_code} / shelf，"
@@ -1089,7 +1091,7 @@ class A04TaskController:
                 else:
                     reason, code = "横移未对准、LiDAR 遮挡或叉槽包络不满足，拒绝伸叉", "E_SLOT_GEOM"
             elif self.mode == "retrieve" and abs(self.lift_mm - self.target_lift_clear_mm) > 1e-6:
-                reason, code = "取货伸叉前降至叉唇让位位 H−504 失败（执行器未到位）", "E_ACTUATOR"
+                reason, code = "取箱伸叉前降至叉唇让位位 H−504 失败（执行器未到位）", "E_ACTUATOR"
             else:
                 reason, code = "伸叉执行器未到位（门控已放行但未到行程）", "E_ACTUATOR"
             return self._record(p, ok, reason, detail, code)
@@ -1132,7 +1134,7 @@ class A04TaskController:
             rise_mm = (spec.drop_clearance_mm + spec.fork_lip_height_mm
                        + spec.fork_lip_clear_margin_mm)
             if ok:
-                # 取货：由让位位 H−504 升 34 mm 到托举/伸叉位 H−470——
+                # 取箱：由让位位 H−504 升 34 mm 到托举/伸叉位 H−470——
                 # 前 14 mm 走完叉唇/叉齿与层板顶的让位间隙，后 20 mm 托起料箱
                 reached, act = self._drive_lift(self.target_lift_scan_mm)
                 ok = bool(reached)
@@ -1164,7 +1166,7 @@ class A04TaskController:
                           else "禁止带箱收叉、落箱未完成或未在落箱位，拒绝收叉")
             else:
                 ok = bool(self.tote_on_fork)
-                reason = "已托起料箱，载箱收叉至 0 mm" if ok else "取货未托起料箱，拒绝收叉"
+                reason = "已托起料箱，载箱收叉至 0 mm" if ok else "取箱未托起料箱，拒绝收叉"
             lift_before_retract = self.lift_mm
             act = None
             if ok and self.mode == "deposit":
