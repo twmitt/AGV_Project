@@ -21,11 +21,11 @@
       "AEMLinearMotor"
     ],
     "feature_names": [
-      "线性马达4",
-      "线性马达5",
-      "线性马达2",
       "Tote_Y_随托台升到层位_降20留层",
-      "Fork_Stage1_一级伸缩390"
+      "Lift_Y_托台_升L3_降34让位_复位",
+      "线性马达3",
+      "线性马达4",
+      "线性马达5"
     ],
     "duration_s": 14.0,
     "motor_count": 5
@@ -38,7 +38,7 @@
   },
   "motors": [
     {
-      "name": "Lift_Y_托台_升L3_降20_复位",
+      "name": "Lift_Y_托台_升L3_降34让位_复位",
       "type": "AEMLinearMotor",
       "profile": "InterpolatedMotor(displacement spline)",
       "drive_type": 0,
@@ -50,7 +50,8 @@
       "parent": "MastFrame",
       "child": "LiftCarriage",
       "raise_mm": 430.0,
-      "lower_mm": 410.0,
+      "landing_mm": 410.0,
+      "clear_mm": 396.0,
       "reset_mm": 0.0
     },
     {
@@ -668,45 +669,45 @@
       "LiftCarriage": {
         "box_mm": [
           -170.0,
-          846.0,
+          832.0,
           -202.0,
           300.0,
-          1202.0,
+          1188.0,
           186.0
         ],
         "translation_mm": [
           0.0,
-          410.0,
+          396.0,
           0.0
         ]
       },
       "ForkStage1": {
         "box_mm": [
           245.0,
-          864.0,
+          850.0,
           -125.0,
           708.0,
-          898.0,
+          884.0,
           127.0
         ],
         "translation_mm": [
           390.0,
-          410.0,
+          396.0,
           0.0
         ]
       },
       "TransferFork": {
         "box_mm": [
           360.0,
-          858.0,
+          844.0,
           -100.0,
           890.0,
-          969.0,
+          955.0,
           100.0
         ],
         "translation_mm": [
           670.0,
-          410.0,
+          396.0,
           0.0
         ]
       },
@@ -775,45 +776,45 @@
       "LiftCarriage": {
         "box_mm": [
           -170.0,
-          846.0,
+          832.0,
           -202.0,
           300.0,
-          1202.0,
+          1188.0,
           186.0
         ],
         "translation_mm": [
           0.0,
-          410.0,
+          396.0,
           0.0
         ]
       },
       "ForkStage1": {
         "box_mm": [
           -145.0,
-          864.0,
+          850.0,
           -125.0,
           318.0,
-          898.0,
+          884.0,
           127.0
         ],
         "translation_mm": [
           0.0,
-          410.0,
+          396.0,
           0.0
         ]
       },
       "TransferFork": {
         "box_mm": [
           -310.0,
-          858.0,
+          844.0,
           -100.0,
           220.0,
-          969.0,
+          955.0,
           100.0
         ],
         "translation_mm": [
           -0.0,
-          410.0,
+          396.0,
           0.0
         ]
       },
@@ -980,7 +981,7 @@
       670.0,
       430.0
     ],
-    "lowered_lift_dy_mm": 410.0,
+    "lowered_lift_dy_mm": 396.0,
     "lowered_tote_dy_mm": 410.0,
     "retracted_stage1_dx_mm": 0.0,
     "retracted_stage2_absolute_dx_mm": -0.0,
@@ -996,7 +997,8 @@
       410.0
     ],
     "expected_raise_mm": 430.0,
-    "expected_lower_mm": 410.0
+    "expected_lower_mm": 410.0,
+    "expected_clear_lift_mm": 396.0
   },
   "camera": {
     "layer_camera_at_scan_mm": [
@@ -1041,13 +1043,13 @@
     "qr_and_camera_calibration": "安装坐标是A侧几何接口；FOV/景深/俯仰/识别率由B标定。"
   },
   "notes": [
-    "本Motion是顺序运动学：升→保持/校验窗口→伸叉→降20→空叉退→托台复位，14 s / 141帧。",
+    "本Motion是顺序运动学：升→保持/校验窗口→伸叉→降34（20落箱+14让位）→空叉退→托台复位，14 s / 141帧。",
     "料箱已拆成独立Tote，Parcel锁定在Tote内；料箱不锁定在货叉。料箱随动由独立X/Y曲线重放，用于验证脱叉后的几何状态，不是接触/重力落箱求解。",
     "没有QR识别算法、力控、摩擦、碰撞求解、防坠制动或结构强度；没有第二次独立复算。",
     "默认只求一个指定层L3；用 --layer L1..L6 可切换，几何/行程表和XML/CSV由设计模块统一生成。"
   ],
   "asserts_passed": true,
   "save_rc": 0,
-  "solve_wall_time_s": 157.32,
+  "solve_wall_time_s": 150.54,
   "calculate_return": "True"
 }

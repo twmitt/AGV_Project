@@ -2,7 +2,7 @@
 
 > **结论先行（2026-12-31）**：不沿用清单里的 **Fork_X=600 / 层板深400**。本方案改为 **Fork_X=670 mm（两级 390+280 mm）、层板深500 mm、两条贯通槽全长500 mm、槽中心 z=±80 mm、槽宽34 mm**。料箱从 `TransferFork` 拆成独立零件并前移到叉唇处；最终按 **±80 mm** 停靠误差校核：后溜时料箱后壁仍进层口 **22 mm**，前冲时叉尖距后板 **30 mm**、载货相机余 **13 mm**。
 
-> **交付状态（2026-12-31 20:16 更新）**：已在 **SolidWorks 2022 SP05** 实机重新生成 Rev.2 的 `AGV_Cainiao_Tote_A04L.SLDASM`、STEP和9类新/改零件，并实际求解 **L3 顺序放箱 Motion**：14.0 s、10 fps、141帧，保存重开后读到5个`AEMLinearMotor`。托台实测位移0→+430→+410→0 mm，一级叉+390 mm、二级叉绝对+670 mm，空叉退出后Tote保持x=+670、y=+410 mm。旧 300 mm 单级、无货架方案的 `outputs/solidworks_tote/` 与旧说明文档已随清理提交删除，不能当作 Rev.2 证据；Rev.2 输出在 `outputs/solidworks_tote_v2/`。
+> **交付状态（2027-01-01 更新）**：已在 **SolidWorks 2022 SP05** 重新生成 Rev.2 的 `AGV_Cainiao_Tote_A04L.SLDASM`、STEP 并实际重解 **L3 顺序放箱 Motion（含14 mm叉唇让位）**：14.0 s、10 fps、141帧，保存重开后读到5个 `AEMLinearMotor`。托台实测位移 **0→+430→+396→0 mm**（7.6 s起为叉唇让位位396；LOWER 降34 = 20 mm落箱 + 14 mm让位），一级叉 +390 mm、二级叉绝对 +670 mm；空叉退出后 Tote 保持 x=+670、y=+410 mm（Tote 到落箱位410后留层），Parcel随Tote。旧 300 mm 单级、无货架方案的 `outputs/solidworks_tote/` 与旧说明文档已随清理提交删除；Rev.2 输出在 `outputs/solidworks_tote_v2/`。
 
 ![方案总览](../outputs/solidworks_tote_v2/A04L_overview.png)
 
@@ -175,20 +175,20 @@ Lift机械范围 **-210..+1340**，L6顶部相机最高约2116 mm（max lift场�
 
 **Fork段给B/C的限速口径**：伸叉4.0–7.0 s、收叉7.6–10.6 s，均为 **3.0 s**；一级和二级 **同时开始、同时结束，不是串行**。Motion使用smoothstep曲线（起止速度为0）：一级相对峰值 **195 mm/s**、二级相对峰值 **140 mm/s**、叉尖合计峰值 **335 mm/s**、总行程平均 **223.33 mm/s**。若B/C只控制一个`Fork_X`总位移，需能执行0→+670 mm/3.0 s的平滑曲线并支持峰值≥335 mm/s；若分两级驱动，则一级≥195 mm/s、二级相对≥140 mm/s，且两轴同步。伸出/收回均按同一stroke和时长反向执行。
 
-**SolidWorks实机结果（L3，2026-12-31，首轮：LOWER 仅降 20 mm 落箱，未含让位 14 mm 段）**：
+**SolidWorks实机结果（L3，2027-01-01让位修正后；LOWER 降34 = 20 mm落箱 + 14 mm让位）**：
 
 | 时刻 | 托台Y | 一级叉X | 二级叉绝对X | Tote X / Y |
 |---|---:|---:|---:|---:|
 | 0.0 s | 0 | 0 | 0 | 0 / 0 |
 | 3.2 s 升到扫码位 | +430 | 0 | 0 | 0 / +430 |
 | 7.0 s 伸叉到位 | +430 | +390 | +670 | +670 / +430 |
-| 7.6 s 降20落箱（首轮实机；设计曲线为 +396） | +410 | +390 | +670 | +670 / +410 |
-| 10.6 s 空叉收回 | +410 | 0 | 0 | +670 / +410 |
+| 7.6 s 降34让位（落箱+让位） | +396 | +390 | +670 | +670 / +410 |
+| 10.6 s 空叉收回 | +396 | 0 | 0 | +670 / +410 |
 | 14.0 s 复位 | 0 | 0 | 0 | +670 / +410 |
 
-单位mm。`motion_report.json`记录一次求解、14.0 s、141帧和重开读到5个马达；`AGV_Tote_A04L_Motion_L3.gif`为导出的Motion动画。空叉复位后Tote仍保持x=+670、y=+410，说明“料箱留在层板、空叉独立退出”的运动学状态已在SolidWorks中重放出来。
+单位mm。`motion_report.json`记录一次求解、14.0 s、141帧和重开读到5个马达，实测托台在7.6 s到+396、Tote在7.6 s到+410后保持到14.0 s；`AGV_Tote_A04L_Motion_L3.gif`为重新导出的Motion动画。空叉复位后Tote仍保持x=+670、y=+410，说明“料箱留在层板、空叉独立退出”的运动学状态已在SolidWorks中重放出来。
 
-> **让位修正后的设计曲线（L3）**：`a04_layer_design.py:motion_keys("L3")["lift_y"]` 已改为 `[(0,0),(3.2,430),(7.0,430),(7.6,396),(10.6,396),(14,0)]`（LOWER 段 0→−34，即落箱 20 + 让位 14），`tote_y` 仍为 `(7.6,410)`；`a04_motion_schedule.csv` 与 `parameters_tote.json:motion` 已同步。上图/上表为 Rev.2 首轮 SolidWorks 求解留档（LOWER 仅 20 mm）；**让位 14 mm 段（410→396）尚未在 SolidWorks 重解**，需在装有 SolidWorks 2022 的机器上重跑 `scripts/build_tote_motion.py` 更新 `motion_report.json`、GIF 与 `A04L_SW_evidence.png`。
+> **让位修正后的实机结果（L3）**：`a04_layer_design.py:motion_keys("L3")["lift_y"]` 为 `[(0,0),(3.2,430),(7.0,430),(7.6,396),(10.6,396),(14,0)]`（LOWER 段 0→−34，即落箱 20 + 让位 14），`tote_y` 为 `(7.6,410)`；`a04_motion_schedule.csv`、`parameters_tote.json:motion` 与本次 SolidWorks 求解一致。上表、`motion_report.json`、GIF 和 `A04L_SW_evidence.png` 均为本次重解结果；托台让位到396而Tote留在410。
 
 ![顺序时序](../outputs/solidworks_tote_v2/A04L_motion_sequence.png)
 
@@ -220,7 +220,7 @@ Lift机械范围 **-210..+1340**，L6顶部相机最高约2116 mm（max lift场�
 | A3 | Lift_Y行程 | source范围-210..+1340；层位表含L1落箱-190、叉唇让位-204（clear=H-504）；A04清单A3/B5下限已统一为-210（给L1让位位留6 mm余量） | 实际限位/传动未设计 |
 | A4 | Fork_X行程 | 已生成并Motion验证两级390+280=670；料箱前移32到叉唇；±80校核 | 原600/400方案被否决；两级导轨/滑块强度未详细设计；旧目录CAD仍300 |
 | A5 | 相机安装位与支架 | 保留下层/顶部相机；新增载货相机随二级叉；新增固定地面下视相机位；外廓/半对角已重算 | B需标定FOV/景深/俯仰、贴码；朝内相机看Tote后贴码，需确认物体码可贴/可读；相机外伸使车长670 |
-| A6 | Motion重算 | **首轮已在SolidWorks实机重算L3**：14 s顺序、141帧、5个线性马达、重开读到5个；托台+430→+410→0、Fork_X+670、空叉退后Tote保持+670/+410；报告和GIF已生成 | 仅L3实际求解，L1/L2/L4–L6未逐层求解；**叉唇让位14 mm段（410→396）曲线已更新到参数/Motion表但尚未在SolidWorks重解**；Tote脱叉为运动学重放，不是接触/重力求解；无第二次独立复算 |
+| A6 | Motion重算 | **已在SolidWorks实机重解L3（含叉唇让位14 mm）**：14 s顺序、141帧、5个线性马达、重开读到5个；托台+430→+396→0、Fork_X+670、空叉退后Tote保持+670/+410；报告、GIF和证据图已更新 | 仅L3实际求解，L1/L2/L4–L6未逐层求解；Tote脱叉为运动学重放，不是接触/重力求解；无第二次独立复算 |
 | A7 | 力学与结构校核 | 已有质量预算、倾覆、Euler屈曲、货叉挠度初算及边界 | 质量非实测；无FEA/模态/防坠制动/限位/机械互锁设计或试验 |
 | A8 | 参数依据表与文档 | 更新parameters_tote.json、本说明、方案图、交接JSON、层位/时序CSV；旧300 mm说明已删除；官方A_Cainiao_AGV/parameters.json的6组shelf障碍已同步最终3格；已补SolidWorks实机证据图 | contracts.py/README/main等公共接口未改；D 已只保留前立面 60 格并完成 30 单重映射回填 |
 

@@ -14,7 +14,8 @@
   Parcel 用Lock配合随Tote。没有用重力/接触/摩擦/力控求解。
 - 托台和Tote的Y曲线控制同一高度，是运动学时间重放；不是“靠重力落箱”的证明。
 - 运行前必须用 build_tote_agv.py Rev.2 生成新的 SLDASM。脚本不修改旧300 mm输出。
-- 需要SolidWorks 2022。当前交付环境没有SolidWorks，本文件当前未实际求解生成报告。
+- 需要SolidWorks 2022。运行前先用 build_tote_agv.py --assembly-only 恢复无旧算例的
+  干净总装；本脚本实际求解并写入 motion_report.json、预览图和 GIF。
 """
 from __future__ import annotations
 
@@ -159,7 +160,7 @@ def main():
     args = ap.parse_args()
     layer = args.layer
     h = d.LAYER_HEIGHTS_MM[d.LAYER_NAMES.index(layer)]
-    up, low = d.raise_lift_mm(h), d.lower_lift_mm(h)
+    up, low, clear = d.raise_lift_mm(h), d.lower_lift_mm(h), d.clear_lift_mm(h)
 
     FRAMES.mkdir(parents=True, exist_ok=True); PREVIEWS.mkdir(parents=True, exist_ok=True); PROFILES.mkdir(parents=True, exist_ok=True)
     sw = b.connect(True)
@@ -200,7 +201,7 @@ def main():
         study, "Lift_Y_托台_升%s_降34让位_复位" % layer,
         dir_lift, load_lift, lift_parent, make_profile_csv("lift_y", layer, "lift_y"),
         {"joint": "Lift_Y", "parent": "MastFrame", "child": "LiftCarriage",
-         "raise_mm": up, "lower_mm": low, "reset_mm": 0.0}))
+         "raise_mm": up, "landing_mm": low, "clear_mm": clear, "reset_mm": 0.0}))
     # 一级叉相对托台
     stage1 = comps["ForkStage1-1"]
     dir_f1 = b.pick_plane_face(sw, lift_child, "LiftCarriage.SLDPRT", 0, +1, 300.0)
@@ -271,13 +272,14 @@ def main():
         "reset_fork_stage1_dx_mm": disp("reset", "ForkStage1")[0],
         "reset_fork_stage2_absolute_dx_mm": disp("reset", "TransferFork")[0],
         "reset_tote_stays_dx_dy_mm": [disp("reset", "Tote")[0], disp("reset", "Tote")[1]],
-        "expected_raise_mm": up, "expected_lower_mm": low,
+        "expected_raise_mm": up, "expected_lower_mm": low, "expected_clear_lift_mm": clear,
     }
     tol = 1.6
     assert abs(checks["raise_lift_dy_mm"] - up) <= tol, checks
     assert abs(checks["extended_stage1_dx_mm"] - d.FORK_STAGE1_STROKE_MM) <= tol, checks
     assert abs(checks["extended_stage2_absolute_dx_mm"] - d.FORK_TOTAL_STROKE_MM) <= tol, checks
-    assert abs(checks["lowered_lift_dy_mm"] - low) <= tol, checks
+    assert abs(checks["lowered_lift_dy_mm"] - clear) <= tol, checks
+    assert abs(checks["lowered_tote_dy_mm"] - low) <= tol, checks
     assert abs(checks["reset_lift_dy_mm"]) <= tol, checks
     assert abs(checks["reset_fork_stage2_absolute_dx_mm"]) <= tol, checks
     # 关键脱叉断言：空叉归零后，料箱仍保持前移670和落箱高度。
