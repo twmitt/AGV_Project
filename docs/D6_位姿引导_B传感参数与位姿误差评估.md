@@ -6,7 +6,7 @@
 > **h=0.30 m 的 100 帧带真值位姿补测集已生成入库：`data/qr_dataset_pose_h030/`，§3 为当前口径**；旧集 `data/qr_dataset_pose/`
 > 以整数 box_size=7 px 渲染（隐含深度 0.3109 m）保留作历史对照。下文 A03-R2 安装位（x=545 mm, y=320 mm）与
 > `wrist_camera_for_reference`（A03-R2 腕部相机，A04 无此相机）为历史留档，A04 相机分工以 `a04.cameras` 与
-> `modules/controller_a04.py camera_roles()` 为准。
+> `modules/sensor_model.a04_camera_roles()` 为准。
 
 > 依据：阶段审核老师要求「加二维码地标 + 做视觉位姿引导」（对应任务书 L3，纯软件仿真，
 > 严禁 ROS/Gazebo/深度学习）。相机参数已按成员 A 的 **AGV-A04-L Rev.2 落盘模型标称相机**对齐
@@ -25,7 +25,7 @@
 
 | 参数 | 取值 | 来源/说明 |
 |---|---|---|
-| 相机角色 | `front_down_camera`（车头下视，垂直向下读 `LMK-`） | A `a04.cameras.front_down_camera` + C `camera_roles` |
+| 相机角色 | `front_down_camera`（车头下视，垂直向下读 `LMK-`） | A `a04.cameras.front_down_camera` + B `sensor_model.a04_camera_roles()` |
 | 分辨率 | 640×480，4:3，BGR8 | A 标称 |
 | `camera_matrix` fx/fy/cx/cy | 457.0074 / 457.0074 / 320.0 / 240.0 | HFOV 70° 按理想针孔计算（与 A03-R2 相同） |
 | `distortion_coeffs` | 全 0 | 设计零基线，非实测畸变 |

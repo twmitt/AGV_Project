@@ -1,21 +1,23 @@
 {
-  "basis": "modules/controller_a03_r2.py camera_roles()（历史路由数据集口径）+ modules.vision.classify_qr",
+  "basis": "modules.sensor_model.a04_camera_roles()（AGV-A04-L Rev.2 三相机：lower_layer_camera / inward_cargo_camera / front_down_camera，top_camera 预留无读码）+ modules.sensor_model.camera_for_payload + modules.vision.classify_qr",
   "source": "data/qr_dataset_three/labels.csv",
   "seed": 42,
   "total_frames": 162,
   "camera_allowed_categories": {
-    "WristCameraHead": [
-      "cargo",
+    "lower_layer_camera": [
       "shelf"
     ],
-    "DownCamera": [
+    "inward_cargo_camera": [
+      "cargo"
+    ],
+    "front_down_camera": [
       "landmark"
     ]
   },
   "category_to_camera": {
-    "cargo": "WristCameraHead",
-    "shelf": "WristCameraHead",
-    "landmark": "DownCamera"
+    "shelf": "lower_layer_camera",
+    "cargo": "inward_cargo_camera",
+    "landmark": "front_down_camera"
   },
   "overall": {
     "decode_ok": 162,
@@ -25,7 +27,7 @@
     "cross_camera_frames": 0
   },
   "by_camera": {
-    "DownCamera": {
+    "front_down_camera": {
       "frames": 54,
       "decode_ok": 54,
       "class_ok": 54,
@@ -33,11 +35,19 @@
       "cross_camera": 0,
       "route_ok_rate": 1.0
     },
-    "WristCameraHead": {
-      "frames": 108,
-      "decode_ok": 108,
-      "class_ok": 108,
-      "route_ok": 108,
+    "inward_cargo_camera": {
+      "frames": 54,
+      "decode_ok": 54,
+      "class_ok": 54,
+      "route_ok": 54,
+      "cross_camera": 0,
+      "route_ok_rate": 1.0
+    },
+    "lower_layer_camera": {
+      "frames": 54,
+      "decode_ok": 54,
+      "class_ok": 54,
+      "route_ok": 54,
       "cross_camera": 0,
       "route_ok_rate": 1.0
     }

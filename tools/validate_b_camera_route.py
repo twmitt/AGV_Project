@@ -1,14 +1,18 @@
-"""D6 产出：按 R2 双相机分工的分相机类别路由验证（B 侧）。
+"""D6 产出：按 AGV-A04-L 三相机分工的分相机类别路由验证（B 侧三类码数据集）。
 
-依据 B 侧历史三类码路由数据集口径（modules/controller_a03_r2.py 兼容 shim 的 camera_roles()；A04 相机分工以 modules/controller_a04.py camera_roles() / data/b_sensor_spec.json:a04.cameras 为准）：
-  腕部 WristCameraHead  读 AGV-BIN-（cargo）、RACK-（shelf）
-  下视 DownCamera       读 LMK-（landmark）
-LiDAR 不计入相机模块。
+依据 AGV-A04-L Rev.2 三相机分工（modules.sensor_model.a04_camera_roles() /
+data/b_sensor_spec.json:a04.cameras）：
+  lower_layer_camera   随托台升降，读 RACK-*（shelf）
+  inward_cargo_camera  装二级叉随叉平移，读 AGV-BIN-*（cargo）
+  front_down_camera    车头下视，读 LMK-*（landmark）
+  top_camera           A 侧预留，无读码任务
+每台相机只允许一类码（硬件级防串读）。LiDAR 不计入相机模块。
 
 基于已有 data/qr_dataset_three/labels.csv（162 帧三类码扰动集，seed=42），
 逐帧用统一分类入口 modules.vision.classify_qr 核对：
   1) 解码内容分类是否等于标称类别（category / route 一致）；
-  2) 该类别是否落在「应读它的相机」允许类别集合内（不串码）。
+  2) 该类别是否落在「应读它的相机」允许类别集合内，且 camera_for_payload
+     （A04 前缀路由）返回同一相机（不串码）；
 输出按相机 × 类别的路由统计到 data/qr_dataset_three/camera_route_validation.json。
 """
 import csv
@@ -21,38 +25,31 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from modules.controller_a03_r2 import camera_roles
+from modules.sensor_model import a04_camera_roles, camera_for_payload
 from modules.vision import classify_qr
 
 LABELS = ROOT / "data" / "qr_dataset_three" / "labels.csv"
 OUT = ROOT / "data" / "qr_dataset_three" / "camera_route_validation.json"
 
 
-def code_pattern_to_category(pattern):
-    """把 camera_roles 的 codes 通配符映射到 classify_qr 的类别名。"""
-    prefix = pattern.split("*", 1)[0]
-    return {
-        "AGV-BIN-": "cargo",
-        "RACK-": "shelf",
-        "LMK-": "landmark",
-    }.get(prefix, "unknown")
-
-
 def build_camera_to_categories():
-    return {
-        role["name"]: {code_pattern_to_category(p) for p in role["codes"]}
-        for role in camera_roles()
-    }
+    """A04 三相机 -> 允许类别集合；top_camera 预留（允许类别为空）不参与路由。"""
+    return {name: set(cats) for name, cats in a04_camera_roles().items() if cats}
+
+
+def build_category_to_camera():
+    """类别 -> 应读它的相机（按 a04.cameras 声明顺序，每类唯一归属）。"""
+    cat_to_cam = {}
+    for name, cats in build_camera_to_categories().items():
+        for cat in sorted(cats):
+            cat_to_cam.setdefault(cat, name)
+    return cat_to_cam
 
 
 def validate(write_output=True):
     """分相机路由验证。write_output=False 时只返回统计、不写盘（单元测试用）。"""
     cam_cats = build_camera_to_categories()
-    # 按 camera_roles() 的声明顺序与 codes 顺序生成，避免 set 迭代顺序导致落盘 JSON 键序漂移
-    cat_to_cam = {}
-    for role in camera_roles():
-        for pattern in role["codes"]:
-            cat_to_cam.setdefault(code_pattern_to_category(pattern), role["name"])
+    cat_to_cam = build_category_to_camera()
     with open(LABELS, encoding="utf-8-sig") as f:
         rows = list(csv.DictReader(f))
 
@@ -70,7 +67,8 @@ def validate(write_output=True):
         success = r["success"] == "True" and bool(decoded)
         predicted = classify_qr(decoded) if decoded else "unknown"
         class_ok = success and (predicted == cat)
-        in_camera = predicted in cam_cats[cam]
+        in_camera = (predicted in cam_cats[cam]
+                     and camera_for_payload(decoded) == cam)
         route_ok = class_ok and in_camera
         cross = success and (predicted in cat_to_cam) and (cat_to_cam[predicted] != cam)
 
@@ -84,7 +82,10 @@ def validate(write_output=True):
         all_cross += int(cross)
 
     result = {
-        "basis": "modules/controller_a03_r2.py camera_roles()（历史路由数据集口径）+ modules.vision.classify_qr",
+        "basis": ("modules.sensor_model.a04_camera_roles()（AGV-A04-L Rev.2 三相机："
+                  "lower_layer_camera / inward_cargo_camera / front_down_camera，"
+                  "top_camera 预留无读码）+ modules.sensor_model.camera_for_payload "
+                  "+ modules.vision.classify_qr"),
         "source": "data/qr_dataset_three/labels.csv",
         "seed": 42,
         "total_frames": total,

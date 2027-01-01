@@ -25,7 +25,7 @@ python -m unittest discover -s tests -v
 python evaluate_vision.py --frames 120 --seed 42
 ```
 
-`python main.py` 运行 **A04-L 统一教学演示**（默认 `--channel a04`，七相位主控 + 分层对接门控），自动在 `outputs/unified_delivery/` 写出彩色路线图、轨迹图、逐点障碍掩码、汇总指标与 `report.md`。旧 `arm` 通道仅用于回归，可显式传 `--channel arm`。A04-L 取货/放箱专项入口：
+`python main.py` 运行 **A04-L 统一教学演示**（默认 `--channel a04`，七相位主控 + 分层对接门控），自动在 `outputs/unified_delivery/` 写出彩色路线图、轨迹图、逐点障碍掩码、汇总指标与 `report.md`。旧 `arm` 通道仅用于回归，可显式传 `--channel arm`。A04-L 取箱/放箱专项入口：
 
 ```powershell
 python -m modules.controller_a04                      # C 控制模块自检（670 行程、门控、放/取七相位）
@@ -52,33 +52,33 @@ python tools/validate_integration.py
 - **终点**：B1 货架前对接位，图像格 `(14,16)` = 世界格 `(14,23)`（`GOAL_A03_IMAGE` / `GOAL`）；对接航向 `−π/2`（朝南正对 B 排货架前立面），面距 0.50 m（±80 mm）、航向容差 ±3°、横向余差 ≤3 mm。
 - **路径**：50×40 格、0.20 m/格、膨胀 R=2 格（0.40 m）下 A* 与 BFS 均为 **27 步 / 5.40 m**，零碰撞；R≥3 格（0.60 m）时 B1 对接位本身落入 B 排货架膨胀带不可达（见 D7）。
 - **放箱七相位**（`A04_PHASES`）：`RAISE`（升至扫码位 lift=H−470）→ `IDENTIFY`（朝内货物相机校验货物码 `AGV-BIN-*`，cargo）→ `ALIGN`（麦轮横移精对准叉槽 ≤±3 mm）→ `FORK`（伸叉前下层相机校验层口牌 `RACK-<排><组>-L<层>`，shelf；两级前伸 670=390+280）→ `LOWER`（降 20 mm 落箱，托台到 H−490，料箱底落在层板 H）→ `RETRACT`（**先再降 14 mm 至叉唇让位位 H−504**，使叉唇顶 H−2 低于层板顶 2 mm，再空叉收回 670）→ `RESET`（回行驶位）→ `DONE`。
-- **取货七相位**（`A04_RETRIEVE_PHASES`）：`RAISE`（同停扫码位 H−470，含内容+位置校验）→ `IDENTIFY` → `ALIGN` → `FORK`（先降 34 mm 至**叉唇让位位 H−504**，空叉前伸 670，叉齿顶 H−14、叉唇顶 H−2 从箱底下方通过）→ `PICKUP`（升 34 mm：14 mm 让位间隙 + 20 mm 托起料箱至 H−470）→ `RETRACT`（带箱收回）→ `RESET` → `DONE`。
-- **叉唇让位规则**：叉唇高出叉齿顶 12 mm（叉唇顶初始 502，料箱底 490）。落箱位 `lift_release = H−490` 时叉唇顶 = H+12，仍高出层板顶、会钩住层板上的料箱；凡料箱在层板上且货叉要水平动（放箱空叉收回 / 取货空叉伸入）必须先到让位位 `lift_clear = H−504`（再降 12+2=14 mm，叉唇顶 H−2）。`Lift_Y` 行程相应为 **−210..+1340 mm**（L1 落箱 −190、让位 −204，余量 6 mm）。
+- **取箱七相位**（`A04_RETRIEVE_PHASES`）：`RAISE`（同停扫码位 H−470，含内容+位置校验）→ `IDENTIFY` → `ALIGN` → `FORK`（先降 34 mm 至**叉唇让位位 H−504**，空叉前伸 670，叉齿顶 H−14、叉唇顶 H−2 从箱底下方通过）→ `PICKUP`（升 34 mm：14 mm 让位间隙 + 20 mm 托起料箱至 H−470）→ `RETRACT`（带箱收回）→ `RESET` → `DONE`。
+- **叉唇让位规则**：叉唇高出叉齿顶 12 mm（叉唇顶初始 502，料箱底 490）。落箱位 `lift_release = H−490` 时叉唇顶 = H+12，仍高出层板顶、会钩住层板上的料箱；凡料箱在层板上且货叉要水平动（放箱空叉收回 / 取箱空叉伸入）必须先到让位位 `lift_clear = H−504`（再降 12+2=14 mm，叉唇顶 H−2）。`Lift_Y` 行程相应为 **−210..+1340 mm**（L1 落箱 −190、让位 −204，余量 6 mm）。
 - **行人/LiDAR 归属**：主线 `run_delivery_task` 不启行人、不接 C 的 LiDAR 近距门控；行人与 LiDAR 扇区门控只存在于 C 独立演示 `python -m modules.controller_a04_mission` 与 `tests/test_dynamic_avoidance.py`（默认行人 P1 走世界 y=10、P2 走 A/B 排之间通道 y=25，避开 B1 对接通道；LiDAR 近距遮挡阈值 0.10 m，与对接面净空 0.10~0.18 m 对齐）。
 
-> 主线与"仅分析验证"的区分：真正跑完整状态机放箱/取货流程的入口是 3 个——`python main.py`（单任务放箱）、`python tools/run_a04_layer_delivery.py`（30 单取/放回归，同一 `d_delivery_task` 链路）与 C 独立演示 `python -m modules.controller_a04_mission`（含 L2 动态避障）。其余 `evaluate_vision.py`（二维码识别评测）、`tools/validate_d_visual_error.py`（图像层视觉误差）、`tools/validate_d_pose_guidance.py`（D6 位姿引导）、`tools/validate_d_radius_sensitivity.py`（D7 敏感性）、`tools/validate_d_qr_routes.py`、`tools/validate_d_a03_planning.py`、`tools/benchmark_astar.py`、`tools/validate_d_multi_order.py`、`tools/validate_integration.py`、`tools/validate_b_camera_route.py` 只做分析/验收，不进入主线运行路径。
+> 主线与"仅分析验证"的区分：真正跑完整状态机放箱/取箱流程的入口是 3 个——`python main.py`（单任务放箱）、`python tools/run_a04_layer_delivery.py`（30 单取/放回归，同一 `d_delivery_task` 链路）与 C 独立演示 `python -m modules.controller_a04_mission`（含 L2 动态避障）。其余 `evaluate_vision.py`（二维码识别评测）、`tools/validate_d_visual_error.py`（图像层视觉误差）、`tools/validate_d_pose_guidance.py`（D6 位姿引导）、`tools/validate_d_radius_sensitivity.py`（D7 敏感性）、`tools/validate_d_qr_routes.py`、`tools/validate_d_a03_planning.py`、`tools/benchmark_astar.py`、`tools/validate_d_multi_order.py`、`tools/validate_integration.py`、`tools/validate_b_camera_route.py` 只做分析/验收，不进入主线运行路径。
 
 ## 全流程运行总结（2027-01-01 回归）
 
 先说明口径：下面这张表的 **6 行是 6 个可独立运行的入口（命令/回归项）**，不是流程步数。每个入口内部跑的都是同一条状态机流程（`modules/state_machine.py`），完整为 **3 个导航态 + 7 个作业相位 + 终态**：
 
 - 放箱：`START → PLAN → DRIVE → RAISE → IDENTIFY → ALIGN → FORK → LOWER → RETRACT → RESET → DONE`
-- 取货：`START → PLAN → DRIVE → RAISE → IDENTIFY → ALIGN → FORK → PICKUP → RETRACT → RESET → DONE`
+- 取箱：`START → PLAN → DRIVE → RAISE → IDENTIFY → ALIGN → FORK → PICKUP → RETRACT → RESET → DONE`
 - 任一相位门控失败或超时：`→ SAFE_STOP`（不会带病继续）。
-  其中 `START/PLAN/DRIVE` 是导航三态（读任务/规划/跟踪），`RAISE/IDENTIFY/ALIGN/FORK/LOWER(取货 PICKUP)/RETRACT/RESET` 是 `A04_PHASES`/`A04_RETRIEVE_PHASES` 七相位。旧差速参考闭环 `modules.simulation` 的六状态流（`START→PLAN→DRIVE→IDENTIFY→DROP→DONE`）是冻结基线，A04 通道在其上增加七相位。
+  其中 `START/PLAN/DRIVE` 是导航三态（读任务/规划/跟踪），`RAISE/IDENTIFY/ALIGN/FORK/LOWER(取箱 PICKUP)/RETRACT/RESET` 是 `A04_PHASES`/`A04_RETRIEVE_PHASES` 七相位。旧差速参考闭环 `modules.simulation` 的六状态流（`START→PLAN→DRIVE→IDENTIFY→DROP→DONE`）是冻结基线，A04 通道在其上增加七相位。
 
 叉唇让位修正后从干净库状态重跑全部流程，记录如下（数值为一次回归结果，重跑因随机种子/环境可能略有差异）：
 
 | 回归项（入口） | 命令 | 内部流程概要 | 结果 |
 |---|---|---|---|
 | 主线单任务（放箱） | `python main.py`（=`--demo`） | 读 `config/d_delivery_example.json` → `START → PLAN`（50×40 地图 + R=2 膨胀，A* 世界 (14,4) → B1 前对接位 (14,23)，27 步）→ `DRIVE`（跟踪到站）→ 放箱七相位 `RAISE→IDENTIFY→ALIGN→FORK→LOWER→RETRACT→RESET` → `DONE` → 写 `outputs/unified_delivery/` | **PASS**：5.40 m / 28.10 s / 0 碰撞 / 终点 0.037123 m、2.5196° / 七相位 ALLOW |
-| 主线批量取放（30 单） | `python tools/run_a04_layer_delivery.py --orders config/d_orders_30.json --mode both` | 30 单逐单走同一条 `d_delivery_task` 链路：`START→PLAN→DRIVE` 后放箱 1 次（七相位含 LOWER）+ 取货 1 次（七相位含 PICKUP：RAISE 停 H−470 → FORK 先降 34 mm 到让位位 H−504 → 伸叉 → PICKUP 升 34 mm → RETRACT 带箱收回）→ `DONE` | `all_passed: true`，放 30 + 取 30 = **60/60**，0 碰撞，最大位置误差 0.037252 m / 航向 2.951° / 横向 32.4 mm / 叉尖余量 83.5 mm |
+| 主线批量取放（30 单） | `python tools/run_a04_layer_delivery.py --orders config/d_orders_30.json --mode both` | 30 单逐单走同一条 `d_delivery_task` 链路：`START→PLAN→DRIVE` 后放箱 1 次（七相位含 LOWER）+ 取箱 1 次（七相位含 PICKUP：RAISE 停 H−470 → FORK 先降 34 mm 到让位位 H−504 → 伸叉 → PICKUP 升 34 mm → RETRACT 带箱收回）→ `DONE` | `all_passed: true`，放 30 + 取 30 = **60/60**，0 碰撞，最大位置误差 0.037252 m / 航向 2.951° / 横向 32.4 mm / 叉尖余量 83.5 mm |
 | C 独立端到端（含 L2） | `python -m modules.controller_a04_mission` | `START→PLAN→DRIVE`（含动态行人 P1 y=10、P2 y=25 + 虚拟 LiDAR 近距门控 0.10 m + 局部重规划 + 安全停等）→ 七相位主控 → `DONE` | `DONE`：578 步 / 28.90 s / 0 碰撞 / 行人最小 0.5855 m / 重规划 4 次 / 终点 0.0329 m、2.770° / **PASS** |
 | C 控制器自检 | `python -m modules.controller_a04` | 逐层核对扫码位 H−470 / 落箱位 H−490 / 叉唇让位位 H−504、Lift −210..+1340、Fork 670=390+280、停靠 ±80 mm / ±3°、横移 ≤3 mm 与放/取七相位门控 | 全 **PASS** |
 | C 参考闭环基线 | `python -m modules.simulation` | 差速参考模型闭环：规划→跟踪→识别（失败重试 3 次）→投放 → 可选 LiDAR/行人 | `DONE`：547 步 / 27.30 s / 0 碰撞 / 0.0329 m、2.661°；空白码 → `SAFE_STOP`（重试 3 次） |
-| 单元测试 | `python -m unittest discover -s tests`；A 包同命令 | 地图、规划、控制、执行器、传感、视觉、D6 类别/位姿、A04 几何门控、参数四方一致、30 单回归等 | 根 **222 项 OK**；`A_Cainiao_AGV` **30 项 OK** |
+| 单元测试 | `python -m unittest discover -s tests`；A 包同命令 | 地图、规划、控制、执行器、传感、视觉、D6 类别/位姿、A04 几何门控、参数四方一致、30 单回归等 | 根 **226 项 OK**；`A_Cainiao_AGV` **30 项 OK** |
 
-**相位门控（流程安全性）**：每个相位在 `modules/controller_a04.py` 内有进入门控与拒绝原因：停靠位姿超 ±80 mm / ±3° 拒绝举升伸叉；`IDENTIFY` 校验货物码 `AGV-BIN-*`（cargo）内容；`FORK` 前用下层相机校验层口牌 `RACK-<排><组>-L<层>`（shelf）；放箱 `LOWER` 到落箱位 H−490 落箱、`RETRACT` 必须先降到让位位 H−504 才允许空叉收回；取货 `FORK` 必须先降到让位位 H−504 才允许空叉前伸、`PICKUP` 从让位位升 34 mm 回到 H−470 才允许带箱收回。任一条件不满足即停在当前相位并记录原因，不会带病伸叉/落箱/行驶；错码、落箱失败、叉未复位时车辆不进入行驶。
+**相位门控（流程安全性）**：每个相位在 `modules/controller_a04.py` 内有进入门控与拒绝原因：停靠位姿超 ±80 mm / ±3° 拒绝举升伸叉；`IDENTIFY` 校验货物码 `AGV-BIN-*`（cargo）内容；`FORK` 前用下层相机校验层口牌 `RACK-<排><组>-L<层>`（shelf）；放箱 `LOWER` 到落箱位 H−490 落箱、`RETRACT` 必须先降到让位位 H−504 才允许空叉收回；取箱 `FORK` 必须先降到让位位 H−504 才允许空叉前伸、`PICKUP` 从让位位升 34 mm 回到 H−470 才允许带箱收回。任一条件不满足即停在当前相位并记录原因，不会带病伸叉/落箱/行驶；错码、落箱失败、叉未复位时车辆不进入行驶。
 
 ## D 侧专项验收与回归
 
@@ -94,7 +94,7 @@ python tools/validate_integration.py
 | `python evaluate_vision.py --frames 120 --seed 42` | ≥100 帧二维码扰动评测（B 侧单因素梯度：亮度/旋转/模糊/遮挡，默认 `--source sensor` 走 `modules/image_disturbance`） | `outputs/vision_sensor/`：120 帧逐帧图 + `qr_decode.json` + `gradient_summary.csv`，正确率 98.3%（118/120） |
 | `python tools/scan_qr_brightness.py` | 二维码亮度单因素敏感性扫描（29 个亮度点） | `outputs/qr_brightness_scan/`：29 点 21 正确，`亮度敏感性分析.md`（分析项，非回归门槛） |
 | `python tools/generate_b_a04_dataset.py` / `generate_b_pose_dataset.py` / `generate_b_three_codes.py` | A04 二维码数据集生成（货物码/位姿真值/三类码）；位姿集默认 `--lens-height 0.30` | `data/qr_dataset_a04/`（173 文件）、`data/qr_dataset_pose_h030/`（102，h=0.30 补测：解码 99/100、位姿有效 99/100）、`data/qr_dataset_pose/`（102，h≈0.32 历史对照）、`data/qr_dataset_three/`（174） |
-| `python tools/validate_b_camera_route.py` | 三类码相机路由验证（下视/货物/下层相机分工，越过错误相机不识别） | 162/162，跨相机误识 0 |
+| `python tools/validate_b_camera_route.py` | 三类码相机路由验证（A04 三相机分工：下层 `lower_layer_camera`→`RACK-*`、载货 `inward_cargo_camera`→`AGV-BIN-*`、下视 `front_down_camera`→`LMK-*`，`top_camera` 预留无读码，越过错误相机不识别） | 162/162，三相机各 54 帧，跨相机误识 0（`data/qr_dataset_three/camera_route_validation.json`） |
 | A 包：`A_Cainiao_AGV` 下 `python scripts/run_map.py`、`python scripts/validate_a04_layer_access.py`、`python -m unittest discover -s tests` | 地图/膨胀/敏感性图、六层分层存取几何验收与测试（运行前设 `PYTHONPATH="D:/AGV_Project/A_Cainiao_AGV;D:/AGV_Project"`） | `A_Cainiao_AGV/outputs/`（map_raw/map_inflated、`metrics.json`、`sensitivity_R.png`、`a04_geometry_checks.json`、`a04_layer_table.csv` 等）；A 测试 30 项 OK |
 
 以上入口与全量 `python -m unittest discover -s tests` 均可在干净库状态下直接运行（除 A 包需切到 `A_Cainiao_AGV` 目录并设置 `PYTHONPATH` 外，均在仓库根目录运行）。
@@ -169,7 +169,7 @@ pose = cell_to_pose(path[0], 0.1)
 result = decode_qr("qr.png")
 ```
 
-C 联调时参考 `modules/simulation.py`，D 侧 A04 统一任务编排参考 `modules/d_delivery_task.py`（`channel="a04"`）。参数变化需同步记录依据。测试已覆盖任务书 T1–T5 的规划、跟踪、视觉与闭环，并补充随机目标导航、失败注入、手算对标与单因素敏感性分析（根 222 项 + A 包 30 项 unittest 全部通过）。物理距离/方向估计由 D6 位姿引导给出（标称内参、非实物标定），目标高度与机构包络已由 A Rev.2 定稿（Lift −210..+1340、Fork 670、672×418×2136 mm）；接触/重力/力控求解与实物标定不在纯仿真范围内。
+C 联调时参考 `modules/simulation.py`，D 侧 A04 统一任务编排参考 `modules/d_delivery_task.py`（`channel="a04"`）。参数变化需同步记录依据。测试已覆盖任务书 T1–T5 的规划、跟踪、视觉与闭环，并补充随机目标导航、失败注入、手算对标与单因素敏感性分析（根 226 项 + A 包 30 项 unittest 全部通过）。物理距离/方向估计由 D6 位姿引导给出（标称内参、非实物标定），目标高度与机构包络已由 A Rev.2 定稿（Lift −210..+1340、Fork 670、672×418×2136 mm）；接触/重力/力控求解与实物标定不在纯仿真范围内。
 
 ## Gitee 协作
 
@@ -226,11 +226,11 @@ git pull --ff-only origin main
 
 双击 `simulator/agv_a04_simulator.html`（无需服务器与第三方依赖）即可操作完整项目流程：30 个真实订单与 50×40 世界地图来自 `config/d_orders_30.json`、`config/a03_map_raw.json`，由 `python simulator/build_simulator.py` 注入生成。
 
-支持放箱/取货切换、启动/暂停/单步/倍速、膨胀半径 R 单因素切换、LiDAR 19 射线与巡逻行人、C3 故障注入（面距/航向/横偏/二维码/行人侵入），并联动显示 A* 路径、实际轨迹、七相位 FSM、H−470/H−490/H−504 侧视机构动画与实时指标、原因码日志。
+支持放箱/取箱切换、启动/暂停/单步/倍速、膨胀半径 R 单因素切换、LiDAR 19 射线与巡逻行人、C3 故障注入（面距/航向/横偏/二维码/行人侵入），并联动显示 A* 路径、实际轨迹、七相位 FSM、H−470/H−490/H−504 侧视机构动画与实时指标、原因码日志。
 
 新增「三维结构」视图：正交斜投影 + 画家算法绘制 AGV-A04-L 车体（672×418）、四个麦克纳姆轮、升降门架与托台、两级伸缩货叉（390+280）、料箱二维码面、车头 LiDAR 19 射线扇区、0.30 m 镜高相机及目标层货架；可拖拽旋转、滚轮缩放、调俯仰、切爆炸视图与部件标注。机构相对位移按项目实际 mm 口径 1:1 显示（H−470 扫码 / H−490 落箱 / H−504 让位），车轮纹路随行驶时间旋转、行动段显示速度矢量与三段流程徽标。
 
-「当前操作指令」面板按相位给出具体操作、执行机构、目标值与门控原因码；「全流程作业时间轴」把作业拆为 ① 取货/装载 → ② 行动/转运 → ③ 放货/交接，点击「全流程闭环演示」可自动串联三段（取货单完成后载箱转运至下一单放货），完成态逐段打勾。
+「当前操作指令」面板按相位给出具体操作、执行机构、目标值与门控原因码；「全流程作业时间轴」把作业拆为 ① 取箱/装载 → ② 行动/转运 → ③ 放箱/交接，点击「全流程闭环演示」可自动串联三段（取箱单完成后载箱转运至下一单放箱），完成态逐段打勾。
 
 ## 故障分级应急处置与恢复（C5）
 

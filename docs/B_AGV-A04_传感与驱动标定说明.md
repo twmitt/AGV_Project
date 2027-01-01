@@ -276,7 +276,9 @@ python -m unittest discover -s tests         # 全量回归
 
 此前 `verify_fork_code` / `ForkContentGate` / `verify_cargo_identity` / `A04Actuator` 只在测试与数据集脚本里调用，没有进入实际任务流；本节记录接线后的真实口径与代码位置。
 
-### 7.1 两个码、两台相机、两个相位（不再混用）
+### 7.1 两组门控：两台作业相机、两个码、两个相位（三相机中的两台，不再混用）
+
+> 注：A04 共三台作业相机（见 §2 / `a04.cameras`）；本节只涉及 IDENTIFY/FORK 两相位门控所用的 `inward_cargo_camera` 与 `lower_layer_camera`，第三台 `front_down_camera`（车头下视，h=0.30 m）读 `LMK-*` 用于定位与相对位姿解算，不参与此处码内容门控。
 
 | 相位 | 相机 | 码内容 / 类别 | 来源 | 接口 | 失败原因码 |
 |---|---|---|---|---|---|
@@ -303,8 +305,8 @@ python -m unittest discover -s tests         # 全量回归
 
 - 端到端 `run_a04_mission(draw=False)`（放箱）：`DONE`，七相位全过，`IDENTIFY.cargo_check = {content: AGV-BIN-001, category: cargo, ok: True}`，`FORK.layer_code_check = {content: RACK-A1-L6, category: shelf, ok: True, in_scan_position: True}`，末态执行器 `stowed=True`、`faults=[]`。
 - 注入错层口码（`camera_feed=SyntheticA04CameraFeed(..., plate_code="RACK-A1-L5")`）：`FORK` 拒绝 → `SAFE_STOP`、原因码 `E_LAYER_CODE`、`Fork_X=0`。
-- **取货 `retrieve` 边界（让位修正后已闭环）**：C 侧 `RAISE` 停在扫码位 `H−470` 并在该位完成层口码内容校验；`FORK` 先由 `H−470` 降 34 mm 到叉唇让位位 `H−504`（叉齿顶 `H−14`、叉唇顶 `H−2`）再空叉伸入，`PICKUP` 从让位位升 34 mm（14 让位间隙 + 20 托起）回 `H−470`，`RETRACT` 空叉收回。B 对层口码的距离/位置校验在 `H−470` 扫码位完成，`FORK` 段为 `slot_clear_insert` 仅记录唇顶高度。
-- 仍为仿真口径：帧为投影渲染，非真实相机；执行器为运动学限幅模型；`retrieve` 扫码位已与 C 对齐（RAISE 停 H−470、FORK 降至让位位 H−504、PICKUP 升 34 回 H−470）。测试：`tests/test_a04_flow_wiring.py` 15 项、`tests/test_sensor.py` 57 项，全量 `python -m unittest discover -s tests` 222 项通过。
+- **取箱 `retrieve` 边界（让位修正后已闭环）**：C 侧 `RAISE` 停在扫码位 `H−470` 并在该位完成层口码内容校验；`FORK` 先由 `H−470` 降 34 mm 到叉唇让位位 `H−504`（叉齿顶 `H−14`、叉唇顶 `H−2`）再空叉伸入，`PICKUP` 从让位位升 34 mm（14 让位间隙 + 20 托起）回 `H−470`，`RETRACT` 空叉收回。B 对层口码的距离/位置校验在 `H−470` 扫码位完成，`FORK` 段为 `slot_clear_insert` 仅记录唇顶高度。
+- 仍为仿真口径：帧为投影渲染，非真实相机；执行器为运动学限幅模型；`retrieve` 扫码位已与 C 对齐（RAISE 停 H−470、FORK 降至让位位 H−504、PICKUP 升 34 回 H−470）。测试：`tests/test_a04_flow_wiring.py` 15 项、`tests/test_sensor.py` 57 项，全量 `python -m unittest discover -s tests` 226 项通过。
 
 ---
 
@@ -322,4 +324,4 @@ python -m unittest discover -s tests         # 全量回归
 | 包络 | 运动 x −145…820、收拢 x ±320、外廓 640×418 | **运动 x −310…890；收拢 x −320…352、672×418（半对角 395.7 < 400）** | `a04.camera_envelope`、`a04_camera_envelope_audit()` |
 | 不变量 | — | 层口牌中心 (480,H,−147)、扫码位 H−470、下层相机标定、`ForkContentGate` 与 retrieve 位置校验逻辑不变 | 测试断言 |
 
-验收：`python -m unittest tests.test_sensor tests.test_a04_flow_wiring` **72 项通过**；全量 **222 项通过**（2027-01-01 让位修正后重跑；含 C 新增仪表盘航向用例）；`A04Actuator` 收到 670 指令不钳位、不记 `limit_fork_extended`，到 670 时 `fork_extended=True`、`faults=[]`；按 Rev.2 回填 spec（670/500/3°）后 `A04TaskController` 七相位走通，FORK 670 理论用时 3.0 s（自检 3.000 s）、峰值 0.335 m/s、两级位置 390/280/670。
+验收：`python -m unittest tests.test_sensor tests.test_a04_flow_wiring` **72 项通过**；全量 **226 项通过**（2027-01-01 让位修正后重跑；含 C 新增仪表盘航向用例）；`A04Actuator` 收到 670 指令不钳位、不记 `limit_fork_extended`，到 670 时 `fork_extended=True`、`faults=[]`；按 Rev.2 回填 spec（670/500/3°）后 `A04TaskController` 七相位走通，FORK 670 理论用时 3.0 s（自检 3.000 s）、峰值 0.335 m/s、两级位置 390/280/670。
