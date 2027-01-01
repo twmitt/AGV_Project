@@ -1,7 +1,7 @@
 """C 控制模块：AGV-A04 货架分层存取控制适配层（改后方案 / 含放箱与取箱交接）。
 
 依据《A04货架分层存取_分工改动清单.docx》§0.3/§0.4/C1–C5 与 A 包落地模型口径：
-- 收拢地面投影 670×418 mm（含车前固定地面下视相机外廓），半对角线 394.85 mm
+- 收拢地面投影 672×418 mm（后侧Accent −320 至车前固定地面下视相机 +352），半对角线 395.70 mm
   < 0.40 m -> 0.20 m/格下 R=2 覆盖不变，50×40 官方地图不变、至 B1 前对接位 A* 27 步（5.40 m）；
   固定门架高 2136 mm；
 - 改后行程：Lift_Y 双向 −210..+1340 mm（清单 A3 写 −180，A03 已作废；L1 落箱需 −190、
@@ -72,10 +72,10 @@ class A04Structure:
     map_height_cells: int = 40
     resolution_m: float = 0.20
     inflation_radius_cells: int = 2
-    design_radius_m: float = 0.40          # 半对角线 394.85 mm 向上取整，R=2 不变
-    # 外形包络（收拢 670 含车前固定地面下视相机外廓；Fork_X=670 时叉尖 x=890 mm，
+    design_radius_m: float = 0.40          # 半对角线 395.70 mm 向上取整，R=2 不变
+    # 外形包络（收拢 672 含后侧Accent −320 与车前固定地面下视相机 +352；Fork_X=670 时叉尖 x=890 mm，
     # 按旧口径 820+120 同式重算保守总长 890+120=1010 mm）
-    stowed_length_mm: float = 670.0
+    stowed_length_mm: float = 672.0
     stowed_width_mm: float = 418.0
     mast_height_mm: float = 2136.0
     extended_length_mm: float = 1010.0
@@ -575,7 +575,7 @@ def a04_motion_guard(prev_omega: float, cmd_omega: float, dt_s: float,
 
 
 def a04_avoidance_config(spec: A04Structure = A04_SPEC) -> AvoidanceConfig:
-    """A04 行驶圆 0.40 m 的动态避障口径（与 A04 Rev.2 半对角线 394.85 mm 对齐）。"""
+    """A04 行驶圆 0.40 m 的动态避障口径（与 A04 Rev.2 半对角线 395.70 mm 对齐）。"""
     return replace(a03_avoidance_config(A03_SPEC),
                    robot_radius_m=spec.design_radius_m)
 
@@ -1387,8 +1387,8 @@ if __name__ == "__main__":
     assert A04_SPEC.fork_stroke_mm == 670.0
     assert A04_SPEC.fork_stage1_mm + A04_SPEC.fork_stage2_mm == A04_SPEC.fork_stroke_mm
     assert A04_SPEC.fork_penetration_mm == 390.0 and A04_SPEC.tote_penetration_mm == 102.0
-    assert A04_SPEC.stowed_length_mm == 670.0 and A04_SPEC.extended_length_mm == 1010.0
-    assert abs(audit["half_diagonal_mm"] - 394.85) < 0.01
+    assert A04_SPEC.stowed_length_mm == 672.0 and A04_SPEC.extended_length_mm == 1010.0
+    assert abs(audit["half_diagonal_mm"] - 395.70) < 0.01
     assert abs(fork_duration_s() - 3.0) < 1e-6
     assert abs(A04_SPEC.fork_speed_mps - 0.335) < 1e-9
     assert abs(A04_SPEC.fork_accel_mps2 - 0.335) < 1e-9

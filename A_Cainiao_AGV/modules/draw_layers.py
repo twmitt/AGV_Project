@@ -21,7 +21,8 @@ def render_six_layer_shelves(params, path):
     d.text((72,30),"项目B ｜ 成员A · 结构与机构",font=F(24,True),fill=BLUE)
     d.text((72,68),"六层货架系统｜两排六组 · 每组六层",font=F(58,True),fill=INK)
     ss=params["shelf_system"]
-    d.text((74,144),"货架由9组减为6组；竖向设 L1–L6 六层，层板承载面距地 %s m，层距 %.2f m，净层高 %.2f m。" % (" / ".join("%.2f"%v for v in ss["layer_levels_m"]),ss["layer_pitch_m"],ss["layer_clear_height_m"]),font=F(25),fill=MUTED)
+    clear_note = ss.get("layer_clear_height_note", "净层高 = 层距 − 板厚0.02 − 安全余量0.01")
+    d.text((74,144),"六组六层（2排×3列）；竖向设 L1–L6，层板承载面距地 %s m，层距 %.2f m，%s。" % (" / ".join("%.2f"%v for v in ss["layer_levels_m"]),ss["layer_pitch_m"],clear_note),font=F(23),fill=MUTED)
     # 卡片
     d.rounded_rectangle((60,204,910,1174),radius=26,fill="#FFFFFF",outline="#D5DEE9",width=2)
     d.rounded_rectangle((940,204,2340,1174),radius=26,fill="#FFFFFF",outline="#D5DEE9",width=2)
@@ -66,7 +67,7 @@ def render_six_layer_shelves(params, path):
         x,y=params[key]; cx=ox+(x+0.5)*cell; cy=oy+(y+0.5)*cell; r=12
         d.ellipse((cx-r,cy-r,cx+r,cy+r),fill=col); _center(d,(cx-r,cy-r,cx+r,cy+r),letter,F(16,True),"white")
     d.text((ox,oy+ch*cell+20),"货架：2排 × 3列 = 6组（蓝色）；每组竖向6层，平面图为地面投影。",font=F(20),fill=INK)
-    d.text((ox,oy+ch*cell+57),"原9组货架减为6组后，南侧中部留出更大作业与回转空间。",font=F(19),fill=MUTED)
+    d.text((ox,oy+ch*cell+57),"六组按上、下两排布置；南侧中部保留作业与回转空间。",font=F(19),fill=MUTED)
     # 右侧：六层正视图
     d.text((980,226),"② 单组货架正视示意 ｜ 六层 L1–L6",font=F(28,True),fill=INK)
     rx0, rx1 = 1130, 1890
@@ -85,9 +86,10 @@ def render_six_layer_shelves(params, path):
     ]
     for i,h in enumerate(ss["layer_levels_m"]):
         yy=base_y-h*scale
-        # 层板
-        d.rectangle((rx0-10,yy-2,rx1+12,yy+16),fill="#E7A75A",outline="#A35A1D",width=2)
-        d.rectangle((rx0-10,yy-2,rx1+12,yy+5),fill="#FFBE73")
+        # 层板：厚20 mm，按382 px/m比例绘制（约8 px）
+        board_px=max(1,round(0.02*scale))
+        d.rectangle((rx0-10,yy-2,rx1+12,yy-2+board_px),fill="#E7A75A",outline="#A35A1D",width=2)
+        d.rectangle((rx0-10,yy-2,rx1+12,yy),fill="#FFBE73")
         # 摆放包裹（不同层不同排列）
         specs=parcel_specs[i%len(parcel_specs)]
         for j,(dx,pw,ph) in enumerate(specs):
@@ -114,7 +116,8 @@ def render_six_layer_shelves(params, path):
     d.polygon([(dimx,base_y),(dimx-9,base_y-16),(dimx+9,base_y-16)],fill=INK)
     d.text((dimx+18,(top_frame_y+base_y)//2-30),"架体高",font=F(22),fill=MUTED)
     d.text((dimx+18,(top_frame_y+base_y)//2+2),"%.2f m"%ss["shelf_frame_height_m"],font=F(25,True),fill=INK)
-    d.text((rx0-30,base_y+22),"层距 0.30 m  ·  净层高 0.27 m  ·  最下层板距地 0.30 m  ·  最上层板距地 1.80 m",font=F(21),fill=MUTED)
+    d.text((rx0-30,base_y+22),"层距 0.30 m  ·  净层高 0.27 m（0.30−板厚0.02−安全余量0.01）  ·  最下层板距地 0.30 m  ·  最上层板距地 1.80 m",font=F(18),fill=MUTED)
+    d.text((rx0-30,base_y+50),"注：每层放置的包裹为示意，非 A04 料箱（276(X)×210(Y)，宽184(Z)）；层板厚20 mm按比例绘制。",font=F(18),fill=MUTED)
     # 底部指标带
     d.rounded_rectangle((60,1204,2340,1324),radius=22,fill="#E3ECF7",outline="#D0DDEC",width=2)
     metrics=[("6 组","货架组数"),("2 排 × 3 列","平面布置"),("6 层 / 组","L1–L6"),("36 个","层位总数"),("0.30 m","层板间距")]

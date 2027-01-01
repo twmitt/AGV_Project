@@ -164,7 +164,7 @@ def _draw_map(draw, box, result, grid, inflated, params, start, goal):
             cx, cy = px_of_meter(r["x_m"], r["y_m"])
             draw.ellipse([cx - 5, cy - 5, cx + 5, cy + 5], fill=_ERR_POS)
     _text(draw, (ox, oy + cell * H + 6),
-          f"AGV-A04 收拢 670×418 mm · 半对角线 394.85 mm · R={params['inflation_radius_cells']}"
+          f"AGV-A04 收拢 672×418 mm · 半对角线 395.70 mm · R={params['inflation_radius_cells']}"
           f"({params['inflation_radius_cells'] * res:.2f} m) · A* {len(path)-1 if path else 0} 步",
           11, _SUB)
 
@@ -393,7 +393,7 @@ def _draw_a04_mechanism(draw, box, exec_audit):
                    fill=(148, 163, 184))
     draw.rectangle([mast_x - 42, base_y - 2136 * scale, mast_x + 42,
                     base_y - 2136 * scale + 14], fill=(37, 99, 235))
-    # 670×418 低底盘与四轮
+    # 672×418 低底盘与四轮
     draw.rounded_rectangle([mast_x - 90, base_y - 26, mast_x + 200, base_y],
                            radius=8, fill=(37, 99, 235))
     for wx in (mast_x - 55, mast_x + 165):
@@ -495,7 +495,7 @@ def render_a04_result(result, out_png, grid=None, inflated=None, params=None,
     draw.rectangle([0, 0, W, 88], fill=(30, 58, 95))
     _text(draw, (28, 15), "AGV-A04 升降托台 + 伸缩货叉 · 分层放箱/取箱交接与运行验证", 26, _CARD, True)
     _text(draw, (28, 55),
-          "收拢 670×418 mm · R=2 原地图可达 · Lift_Y −210..+1340 mm（含叉唇让位位） · Fork_X 670 mm（390+280）· "
+          "收拢 672×418 mm · R=2 原地图可达 · Lift_Y −210..+1340 mm（含叉唇让位位） · Fork_X 670 mm（390+280）· "
           "降 20 落箱/空叉收叉 · 麦轮横移精对准 ≤±3 mm · LiDAR 19 射线",
           13, (203, 213, 225))
     _text(draw, (W - 28, 34), "C 控制模块 · 对齐 A04 分工改动清单 §0.3/§0.4/C1–C5", 14, (203, 213, 225), anchor="rm")

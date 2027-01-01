@@ -30,10 +30,11 @@ RADIUS_M = 0.40
 RADIUS_CELLS = 2
 MAP_RESOLUTION_M = 0.20
 
-# 新增固定式地面下视相机后，车辆静止外廓变为 -318..+352 (X)。
-# 半对角线 sqrt(335^2 + 209^2)=394.9 mm < 400 mm，仍是 R=2。
+# 新增固定式地面下视相机后，后侧Accent到相机前缘的静止外廓为 -320..+352 (X)。
+# 车体含后侧Accent -320 与车头下视相机 +352，总长672；半对角线
+# sqrt(336^2 + 209^2)=395.70 mm < 400 mm，仍是 R=2。
 GROUND_CAMERA_FRONT_X_MM = 352.0
-OVERALL_X_MIN_MM = -318.0
+OVERALL_X_MIN_MM = -320.0
 OVERALL_X_MAX_MM = GROUND_CAMERA_FRONT_X_MM
 
 # ---------------------------------------------------------------------------
@@ -396,7 +397,7 @@ def layer_table() -> List[Dict[str, float]]:
 
 def camera_checks() -> Dict[str, object]:
     import math
-    # 对每层扫码位，下层相机与层口码面中心的几何关系
+# 对每层扫码位，层口相机（朝前，非下视，随托台）与层口码面中心的几何关系
     lower = []
     for name, h in zip(LAYER_NAMES, LAYER_HEIGHTS_MM):
         up = raise_lift_mm(h)
@@ -455,6 +456,12 @@ def camera_checks() -> Dict[str, object]:
             "center_mm": list(GROUND_CAMERA_CENTER_MM),
             "lens_mm": list(GROUND_CAMERA_LENS_MM),
             "working_distance_m": GROUND_CAMERA_WORKING_DISTANCE_M,
+            "height_m": 0.300,
+            "ground_coverage_m": {"z": 0.420, "x": 0.315},
+            "full_view_x_mm": [180.5, 495.5],
+            "occlusion_boundary_x_mm": 304.0,
+            "visible_x_after_occlusion_mm": [304.0, 495.5],
+            "occlusion_basis": "前保险杠下沿(318,125)视线极限；镜头(338,300)朝-Y",
         },
     }
 
@@ -537,7 +544,7 @@ def as_handoff() -> Dict[str, object]:
             "note": "顺序运动学；Tote 的 X/Y 由独立曲线驱动以表达脱叉，Parcel Lock 在 Tote 内。没有接触、重力、摩擦、力控或碰撞求解。",
         },
         "moving_envelope": {
-            "drive_envelope_mm": [-318.0, GROUND_CAMERA_FRONT_X_MM],
+        "drive_envelope_mm": [OVERALL_X_MIN_MM, GROUND_CAMERA_FRONT_X_MM],
             "working_tip_full_extension_x_mm": FORK_TIP_LOCAL_X_MM + FORK_TOTAL_STROKE_MM,
             "working_tote_full_extension_x_mm": [TOTE_FULL_EXT_X_MIN_MM, TOTE_FULL_EXT_X_MAX_MM],
         },

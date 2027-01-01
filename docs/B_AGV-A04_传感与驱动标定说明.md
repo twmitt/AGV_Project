@@ -19,7 +19,7 @@
 
 - 车体坐标（mm）：x 前向、y 向上、z 侧向，原点为车体中心地面投影；停靠时车中心到货架前立面 **x=+500 mm**，层口牌/层口码中心 **x=+480 mm**（凸出层口 20 mm）。
 - 场景沿用 A 包：50×40 格、0.20 m/格、R=2 格（0.40 m）、六层 L1–L6、层高 0.30/0.60/0.90/1.20/1.50/1.80 m、层净高 270 mm。
-- **A Rev.2 变更（已同步本文件/规格/代码）**：**层深 500 mm**（旧 400 作废；叉槽贯通 500、中心 z=±80、宽 34）、**Fork_X 0…670 mm 两级同步 390+280**（旧 600 作废）、lift 行程 **−210…+1340 mm**（清单 −180、首版 −200 作废；含 L1 落箱 −190 / 叉唇让位位 −204，下限留 6 mm 余量）、车体含地面相机收拢外廓 **670×418 mm**（半对角线 394.9 mm < 400 mm）、停靠门控容差 **80 mm / 3°**（与 D 侧 `dock_face_tol_m=0.08`、`heading_tol_deg=3.0` 统一）。
+- **A Rev.2 变更（已同步本文件/规格/代码）**：**层深 500 mm**（旧 400 作废；叉槽贯通 500、中心 z=±80、宽 34）、**Fork_X 0…670 mm 两级同步 390+280**（旧 600 作废）、lift 行程 **−210…+1340 mm**（清单 −180、首版 −200 作废；含 L1 落箱 −190 / 叉唇让位位 −204，下限留 6 mm 余量）、车体含地面相机收拢外廓 **672×418 mm**（半对角线 395.7 mm < 400 mm）、停靠门控容差 **80 mm / 3°**（与 D 侧 `dock_face_tol_m=0.08`、`heading_tol_deg=3.0` 统一）。
 - 落箱余量 δ=20 mm，料箱底初始高 490 mm：**扫码/伸叉位 lift_scan = H + 20 − 490 = H − 470 mm**，落箱位再降 20 mm = H − 490 mm。
 - 下层相机初始镜头 (210, 486, −147) mm，随托台升降：到位时 **镜头 y = 486 + lift = H + 16 mm**。
 
@@ -108,7 +108,7 @@
 ### 2.3 车头下视相机（B2②，A Rev.2）
 
 内参沿用 D6 位姿引导口径（fx=fy=457.0074、HFOV 70°、俯角 90°、QR 数据区 0.10 m、静区 4 模块），
-A Rev.2 安装位改为 **镜头 (338, 300, 0)、h=0.30 m**，并在车体总装中外伸到 x≤352（含相机外廓 670×418）。
+A Rev.2 安装位改为 **镜头 (338, 300, 0)、h=0.30 m**，并在车体总装中外伸到 x≤352（含相机外廓 672×418）。
 地面覆盖精确值 **0.420×0.315 m**，车体坐标足迹纵向 x∈[180.45, 495.55] mm、横向 z∈[−210.06, +210.06] mm；
 最远角斜距 0.399 m ≤ 0.50 m。**静区复核**：数据区 100 mm（21 模块）+ 两侧各 4 模块静区 = 总边 138.1 mm，
 地面成像 210.4 px（中心距 0.30 m 时模块 7.25 px），在 640×480 视场与 420×315 mm 覆盖内均有余量，静区不被裁切。
@@ -118,7 +118,7 @@ h 由 0.32→0.30 使像素放大 1.067 倍，未重采样重测（已在规格�
 ### 2.4 安装包络审计（`a04_camera_envelope_audit()`，A Rev.2）
 
 货叉+料箱运动包络：**x −310…890、y 458…700、z −100…100 mm**（两级叉 0…670 与料箱随动）；
-收拢外廓：**x −318…352、y 0…2136、z ±209 mm**（670×418）。托台/车架相机要求包络外净距 ≥20 mm；
+收拢外廓：**x −320…352、y 0…2136、z ±209 mm**（672×418）。托台/车架相机要求包络外净距 ≥20 mm；
 **载货相机装在二级叉属运动包络本体**，改为校核收拢在包络内、全伸镜头 x=407 距层板前缘名义 93 mm / 前冲 75 后 18 mm（>0 不碰）：
 
 | 相机 | 镜头 (mm) | 到运动包络净距/mm | 判定 |
@@ -260,7 +260,7 @@ python -m unittest discover -s tests         # 全量回归
 
 **仍需组内确认 / 未验证**
 
-1. **A**：Rev.2 已给 Lift −210（含叉唇让位位 −204）、Fork 670 两级、三相机安装位与层板 500 实体；仍需 A 确认：① `ShelfModule` 500 深在 0.20 m 地图上按 3 格/600 mm 占位后 D 重枚举对接格（原 136 格中 76 格在背面需剔除）；② 载货相机码面选 y=537（光轴高度）而非面中心 595，需 A 确认 Tote 后壁该高度可贴码且不被叉架遮挡；③ 相机支架/层口牌实体与相机外伸至 x=352 的 670×418 外廓已入总装；④ 叉唇让位 14 mm 段 Motion 在 SolidWorks 重解留档。
+1. **A**：Rev.2 已给 Lift −210（含叉唇让位位 −204）、Fork 670 两级、三相机安装位与层板 500 实体；仍需 A 确认：① `ShelfModule` 500 深在 0.20 m 地图上按 3 格/600 mm 占位后 D 重枚举对接格（原 136 格中 76 格在背面需剔除）；② 载货相机码面选 y=537（光轴高度）而非面中心 595，需 A 确认 Tote 后壁该高度可贴码且不被叉架遮挡；③ 相机支架/层口牌实体与相机外伸至 x=352 的 672×418 外廓已入总装；④ 叉唇让位 14 mm 段 Motion 在 SolidWorks 重解留档。
 2. **C**（已接线，待回填）：B 已把 `verify_cargo_identity`（IDENTIFY，`AGV-BIN-*`/cargo）、`ForkContentGate`（FORK 前，`RACK-*`/shelf）与 `A04Actuator`（六运动相位）接入七相位；请 C 回填 `A04Structure`：`fork_stroke_mm=670`、`fork_speed_mps=0.335`、`shelf_depth_mm=500`、`slot_length_mm=500`、`docking_distance_tol_mm=80`、`docking_heading_tol_deg=3.0`（B 规格已是 80/3，与 D 统一）；另请复核 `retrieve` 的 RAISE 停在 `H−490`（未到扫码位 `H−470`）是否改为先经 `H−470` 再伸叉。
 3. **D**：本数据集沿用 `disturb_image` 四类扰动与 `decode_qr`，未新增扰动类型；如需斜视/透视扰动进入 `evaluate_vision.py` 默认集，需 D 侧在评测映射中扩展键。
 4. **全部为设计标称/仿真**：相机内参、景深、安装位、执行器加速度均非实物标定；实机到位后须棋盘格标定并按实测更新 `b_sensor_spec.json`。执行器只做运动学限幅与状态输出，不含电机动力学、防坠制动力与结构强度校核（属 A）。下视相机识别率沿用 D6 h=0.32 数据集，未按 h=0.30 重测（仅几何复核）。
@@ -299,7 +299,7 @@ python -m unittest discover -s tests         # 全量回归
 - 端到端 `run_a04_mission(draw=False)`（放箱）：`DONE`，七相位全过，`IDENTIFY.cargo_check = {content: AGV-BIN-001, category: cargo, ok: True}`，`FORK.layer_code_check = {content: RACK-A1-L6, category: shelf, ok: True, in_scan_position: True}`，末态执行器 `stowed=True`、`faults=[]`。
 - 注入错层口码（`camera_feed=SyntheticA04CameraFeed(..., plate_code="RACK-A1-L5")`）：`FORK` 拒绝 → `SAFE_STOP`、原因码 `E_LAYER_CODE`、`Fork_X=0`。
 - **取货 `retrieve` 边界（让位修正后已闭环）**：C 侧 `RAISE` 停在扫码位 `H−470` 并在该位完成层口码内容校验；`FORK` 先由 `H−470` 降 34 mm 到叉唇让位位 `H−504`（叉齿顶 `H−14`、叉唇顶 `H−2`）再空叉伸入，`PICKUP` 从让位位升 34 mm（14 让位间隙 + 20 托起）回 `H−470`，`RETRACT` 空叉收回。B 对层口码的距离/位置校验在 `H−470` 扫码位完成，`FORK` 段为 `slot_clear_insert` 仅记录唇顶高度。
-- 仍为仿真口径：帧为投影渲染，非真实相机；执行器为运动学限幅模型；`retrieve` 扫码位已与 C 对齐（RAISE 停 H−470、FORK 降至让位位 H−504、PICKUP 升 34 回 H−470）。测试：`tests/test_a04_flow_wiring.py` 15 项、`tests/test_sensor.py` 57 项，全量 `python -m unittest discover -s tests` 208 项通过。
+- 仍为仿真口径：帧为投影渲染，非真实相机；执行器为运动学限幅模型；`retrieve` 扫码位已与 C 对齐（RAISE 停 H−470、FORK 降至让位位 H−504、PICKUP 升 34 回 H−470）。测试：`tests/test_a04_flow_wiring.py` 15 项、`tests/test_sensor.py` 57 项，全量 `python -m unittest discover -s tests` 221 项通过。
 
 ---
 
@@ -314,7 +314,7 @@ python -m unittest discover -s tests         # 全量回归
 | 停靠容差 | 100 mm / 5° | **80 mm / 3°**（与 D `dock_face_tol_m=0.08`、`heading_tol_deg=3.0` 统一） | `a04.baseline.docking_distance_tol_mm / docking_heading_tol_deg` |
 | 载货相机 | 托台侧 (300,600,130)，46.35° 斜视 179.7 mm，仅叉 0 可见 | **二级叉 center (−280,537,0)/lens (−263,537,0)，+X 正对料箱后向码面 x=−68 恒 195 mm；y=537 光轴高度；模块 6.77 px；料箱在叉上 0…670 全可见** | `a04.cameras.inward_cargo_camera`、`cargo_camera_geometry()`、`verify_cargo_identity(tote_on_fork=)` |
 | 地面下视相机 | (300,320,0)、h=0.32、覆盖 0.448×0.336、足迹 x 132…468 | **(338,300,0)、h=0.30、覆盖 0.420×0.315、足迹 x 180.45…495.55、z ±210.06，最远角斜距 0.399 m；静区 4 模块复核不受影响** | `a04.cameras.front_down_camera`、`down_camera_geometry()` |
-| 包络 | 运动 x −145…820、收拢 x ±320、外廓 640×418 | **运动 x −310…890；收拢 x −318…352、670×418（半对角 394.9 < 400）** | `a04.camera_envelope`、`a04_camera_envelope_audit()` |
+| 包络 | 运动 x −145…820、收拢 x ±320、外廓 640×418 | **运动 x −310…890；收拢 x −320…352、672×418（半对角 395.7 < 400）** | `a04.camera_envelope`、`a04_camera_envelope_audit()` |
 | 不变量 | — | 层口牌中心 (480,H,−147)、扫码位 H−470、下层相机标定、`ForkContentGate` 与 retrieve 位置校验逻辑不变 | 测试断言 |
 
-验收：`python -m unittest tests.test_sensor tests.test_a04_flow_wiring` **72 项通过**；全量 **208 项通过**（2027-01-01 让位修正后重跑；含 C 新增仪表盘航向用例）；`A04Actuator` 收到 670 指令不钳位、不记 `limit_fork_extended`，到 670 时 `fork_extended=True`、`faults=[]`；按 Rev.2 回填 spec（670/500/3°）后 `A04TaskController` 七相位走通，FORK 670 用时 3.05 s、峰值 0.335 m/s、两级位置 390/280/670。
+验收：`python -m unittest tests.test_sensor tests.test_a04_flow_wiring` **72 项通过**；全量 **221 项通过**（2027-01-01 让位修正后重跑；含 C 新增仪表盘航向用例）；`A04Actuator` 收到 670 指令不钳位、不记 `limit_fork_extended`，到 670 时 `fork_extended=True`、`faults=[]`；按 Rev.2 回填 spec（670/500/3°）后 `A04TaskController` 七相位走通，FORK 670 用时 3.05 s、峰值 0.335 m/s、两级位置 390/280/670。

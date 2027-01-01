@@ -97,7 +97,7 @@ class A04LayerDesignTests(unittest.TestCase):
 
     def test_camera_and_vehicle_envelope(self):
         e = d.envelope_checks()
-        self.assertEqual(e["overall_length_with_camera_mm"], 670.0)
+        self.assertEqual(e["overall_length_with_camera_mm"], 672.0)
         self.assertEqual(e["overall_width_mm"], 418.0)
         self.assertLess(e["overall_half_diagonal_mm"], d.RADIUS_M * 1000.0)
         self.assertEqual(d.RADIUS_CELLS, 2)

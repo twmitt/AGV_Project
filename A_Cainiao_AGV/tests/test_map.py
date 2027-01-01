@@ -124,10 +124,10 @@ class ShelfMapTests(unittest.TestCase):
     def test_robot_envelope_matches_radius_rounding(self):
         r = self.p["robot"]
         self.assertEqual(r["id"], "AGV-A04-L")
-        # A04-L Rev.2 收拢外廓：含车头下视相机 670×418×2136 mm
-        self.assertEqual((r["overall_length_m"], r["overall_width_m"], r["overall_height_m"]), (0.670, 0.418, 2.136))
+        # A04-L Rev.2 收拢外廓：含车头下视相机 672×418×2136 mm
+        self.assertEqual((r["overall_length_m"], r["overall_width_m"], r["overall_height_m"]), (0.672, 0.418, 2.136))
         half_diag = (r["overall_length_m"] ** 2 + r["overall_width_m"] ** 2) ** 0.5 / 2.0
-        self.assertAlmostEqual(half_diag, 0.39485, places=4)
+        self.assertAlmostEqual(half_diag, 0.39570, places=4)
         self.assertLessEqual(half_diag, r["radius_m"])
         self.assertEqual(r["radius_m"], 0.40)
         self.assertEqual(r["radius_cells"], 2)

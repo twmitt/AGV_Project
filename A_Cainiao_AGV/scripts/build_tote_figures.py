@@ -23,6 +23,7 @@ OUT = d_out = Path(__file__).resolve().parents[1] / "outputs" / "solidworks_tote
 PREV = OUT / "previews"
 LANE = "#EEF1F5"; INK = "#111A23"; MUTED = "#5D6C7D"; BLUE = "#155E9E"; ORANGE = "#F27A1A"
 GREEN = "#0FA77A"; RED = "#B43E33"; SILVER = "#B7C4D2"; BLUE_D = "#153C76"; WHITE = "#FFFFFF"
+PURPLE = "#7A4DB8"
 
 
 def T(dr, xy, s, size=20, bold=False, fill=INK):
@@ -50,6 +51,20 @@ def arrow(dr, p0, p1, fill=INK, width=3, head=12):
     for side in (-0.45, 0.45):
         dr.line((p1, (p1[0] - head * math.cos(ang + side), p1[1] - head * math.sin(ang + side))),
                 fill=fill, width=width)
+
+
+def dashed_line(dr, p0, p1, fill=MUTED, width=2, dash=12, gap=8):
+    """Simple dashed line for axis/reference marks."""
+    x0, y0 = p0; x1, y1 = p1
+    length = math.hypot(x1 - x0, y1 - y0)
+    if length <= 0:
+        return
+    ux, uy = (x1 - x0) / length, (y1 - y0) / length
+    pos = 0.0
+    while pos < length:
+        end = min(length, pos + dash)
+        dr.line((x0 + ux * pos, y0 + uy * pos, x0 + ux * end, y0 + uy * end), fill=fill, width=width)
+        pos += dash + gap
 
 
 def hdim(dr, x0, x1, y, label, fill=MUTED, up=True):
@@ -125,9 +140,9 @@ def overview():
     rect(360, tine_bot, 890, tine_top, fill="#B7C4D2", outline="#647586")
     rect(878, tine_top, 890, lip_top, fill="#9EADBE", outline="#647586")
     rrect(360, tine_bot - 10, 390, tine_top + 12, r=3, fill="#647586")
-    # 载货相机（随叉，支架装在横梁顶）与下层相机（随托台，支架装在托台顶）
+    # 载货相机（随叉，紫色）与层口相机（随托台，绿色）；都不同于车头固定下视相机。
     rect(381, tine_top + 12, 396, tine_top + 35, fill="#647586")
-    rect(390, tine_top + 35, 407, tine_top + 60, fill="#222C36", outline=ORANGE)
+    rect(390, tine_top + 35, 407, tine_top + 60, fill=PURPLE, outline="#3F2A66")
     rect(207, deck, 213, deck + 21, fill="#647586")
     dr.ellipse((pm(210) - 4, hm(deck + 24) - 4, pm(210) + 4, hm(deck + 24) + 4), fill=GREEN)
     # 层口码牌（L3，x=480 贴层板前缘）
@@ -135,23 +150,35 @@ def overview():
     # 解耦料箱（落箱后：底 900 在 L3 层板上，x=602..878）+ 内部包裹
     rrect(602, 900, 878, 1110, r=8, fill="#2D67B2", outline=BLUE_D, width=3)
     rect(620, 930, 860, 1080, fill="#B7865D")
-    # 主图尺寸与引线
-    arrow(dr, (pm(-360), hm(0)), (pm(-360), hm(2136)), MUTED, 2, 8)
-    arrow(dr, (pm(-360), hm(2136)), (pm(-360), hm(0)), MUTED, 2, 8)
-    T(dr, (94, 700), "2136", 15, True, MUTED)
+    # 主图左侧 Y 向虚线标尺：0 / 900 / 1800 / 2136 mm
+    ruler_x = 100
+    dashed_line(dr, (ruler_x, hm(0)), (ruler_x, hm(2136)), MUTED, 2, 12, 8)
+    for level in (0, 900, 1800, 2136):
+        yy = hm(level)
+        dr.line((ruler_x - 8, yy, ruler_x + 8, yy), fill=MUTED, width=2)
+        T(dr, (60, yy - 9), str(level), 13, True, MUTED)
     arrow(dr, (pm(500), 1138), (pm(1000), 1138), BLUE, 2, 8)
     arrow(dr, (pm(1000), 1138), (pm(500), 1138), BLUE, 2, 8)
     T(dr, (pm(500), 1145), "层板深 500（贯通槽 500）", 14, True, BLUE)
-    T(dr, (112, 1150), "车体 640×418（含车头下视相机总外廓 670×418）", 13, False, MUTED)
+    T(dr, (112, 1128), "车体 640×418（含后侧Accent与车头相机）", 12, False, MUTED)
+    T(dr, (112, 1148), "总外廓 672×418 mm（R=2）", 12, True, MUTED)
     # 部件引线（主图只放短标签，直接标在部件旁）
     T(dr, (250, 846), "升降托台", 14, True, BLUE)
     arrow(dr, (292, 842), (pm(60), hm(802) + 2), BLUE, 2, 7)
     T(dr, (286, 726), "两级伸缩货叉", 14, True, MUTED)
     arrow(dr, (384, 748), (pm(360) - 2, hm(893)), "#647586", 2, 7)
     T(dr, (pm(618), 720), "料箱", 13, True, WHITE)
-    T(dr, (pm(608), 740), "276×210", 11, False, "#E3EDF7")
-    T(dr, (318, 752), "下层相机", 11, True, GREEN)
-    arrow(dr, (354, 764), (362, 773), GREEN, 2, 5)
+    T(dr, (pm(608), 738), "276(X)×210(Y)", 10, False, "#E3EDF7")
+    T(dr, (pm(608), 752), "宽184(Z)", 10, False, "#E3EDF7")
+    # 主视图载货相机引线标签（紫色实心块，区别于车头下视相机）
+    dr.rounded_rectangle((250, 600, 458, 648), radius=7, fill="#FFFFFF", outline=PURPLE, width=2)
+    T(dr, (262, 608), "载货相机（随二级叉）", 11, True, PURPLE)
+    T(dr, (262, 626), "随叉平移，全伸 x=407", 10, False, PURPLE)
+    arrow(dr, (370, 648), (433, 752), PURPLE, 2, 5)
+    # 层口相机：朝前看层口码，不是下视；侧视圆点为 z=-147 外挂
+    T(dr, (252, 744), "层口相机（朝前，非下视，随托台）", 11, True, GREEN)
+    T(dr, (252, 760), "z=-147外挂；距叉齿46、料箱48，不干涉", 9, False, MUTED)
+    arrow(dr, (246, 780), (357, 780), GREEN, 2, 5)
     T(dr, (262, 986), "下视相机（固定车头）", 11, True, ORANGE)
     arrow(dr, (396, 993), (417, 998), ORANGE, 2, 5)
 
@@ -182,13 +209,13 @@ def overview():
         dr.line((qx(xd), qy(920), qx(min(878, xd + 8)), qy(920)), fill=RED, width=2)
     # 载货相机（随叉，支架在横梁顶）、层口码牌
     qrect(381, tine_top + 12, 396, tine_top + 35, fill="#647586")
-    qrect(390, tine_top + 35, 407, tine_top + 60, fill="#222C36", outline=ORANGE)
+    qrect(390, tine_top + 35, 407, tine_top + 60, fill=PURPLE, outline="#3F2A66")
     qrect(472, 875, 488, 925, fill="#F2C58A", outline=ORANGE)
     # 解耦料箱与包裹
     qrrect(602, 900, 878, 1110, r=10, fill="#2D67B2", outline=BLUE_D, width=3)
     qrect(620, 930, 860, 1080, fill="#B7865D")
-    T(dr, (qx(630), qy(1070)), "解耦料箱 276×184×210", 15, True, WHITE)
-    T(dr, (qx(652), qy(1020)), "（内为包裹）", 14, False, "#E3EDF7")
+    T(dr, (qx(630), qy(1070)), "解耦料箱 276(X)×210(Y)", 15, True, WHITE)
+    T(dr, (qx(630), qy(1042)), "宽184(Z)（内为包裹）", 13, False, "#E3EDF7")
 
     def qdim(x0, x1, py, label, fill=INK, size=14):
         arrow(dr, (qx(x0), py), (qx(x1), py), fill, 2, 7)
@@ -201,7 +228,7 @@ def overview():
     qdim(890, 1000, qy(1145), "叉尖余 110", RED)
     qdim(500, 1000, qy(820) + 30, "层板深 500 / 贯通槽 500", BLUE)
     # 引线标注（直接标在图上）
-    T(dr, (742, 470), "载货相机（随叉）", 13, True, ORANGE)
+    T(dr, (742, 470), "载货相机（随二级叉，随叉平移）", 13, True, PURPLE)
     arrow(dr, (800, 486), (qx(395) - 1, qy(952)), ORANGE, 2, 5)
     # 镜头→箱后壁 195 mm
     arrow(dr, (qx(407), 455), (qx(602), 455), MUTED, 2, 6)
@@ -224,7 +251,7 @@ def overview():
     yi = lambda y: 1130 - S3 * y
     T(dr, (742, 686), "车头下视相机（固定安装，镜头朝下）", 17, True, BLUE)
     # 车体前段、支架、相机
-    dr.rounded_rectangle((xi(150), yi(260), xi(318), yi(115)), radius=10, fill="#1E4F9C", outline=BLUE_D, width=2)
+    dr.rounded_rectangle((xi(150), yi(260), xi(318), yi(125)), radius=10, fill="#1E4F9C", outline=BLUE_D, width=2)
     T(dr, (xi(170), yi(175)), "车体（前段）", 13, True, WHITE)
     dr.rectangle((xi(300), yi(330), xi(325), yi(260)), fill="#8C9AAA", outline="#5B6B7C")
     dr.rectangle((xi(325), yi(334), xi(352), yi(300)), fill="#222C36", outline=ORANGE, width=2)
@@ -253,18 +280,19 @@ def overview():
     # 工作距离 0.30 m
     arrow(dr, (1200, yi(300) + 6), (1200, yi(0) - 4), ORANGE, 2, 7)
     arrow(dr, (1200, yi(0) - 4), (1200, yi(300) + 6), ORANGE, 2, 7)
-    T(dr, (1208, 942), "0.30 m", 13, True, ORANGE)
+    T(dr, (1208, 942), "h=0.30 m", 13, True, ORANGE)
     T(dr, (1205, 986), "读地面地标码 LMK-*", 12, False, INK)
-    T(dr, (1205, 1012), "全视场 315×420 mm", 12, False, MUTED)
+    T(dr, (1205, 1012), "覆盖 0.420×0.315 m（Z×X）", 12, False, MUTED)
     T(dr, (1205, 1038), "车体挡 x<304（灰）", 12, False, "#8C9AAA")
     T(dr, (1205, 1064), "可用 x>304（橙），≈190×420", 12, True, "#C05A00")
     T(dr, (1205, 1090), "LMK 码 138 放可见区，码心 x≈407", 12, False, INK)
     T(dr, (1205, 1116), "固定，不随托台/叉动", 12, False, INK)
-    T(dr, (760, 1148), "地面 y=0｜全视场 x 180.5…495.5；被车体挡 x 180.5…304，有效可见 x 304…495.5；LMK 码须放有效区", 12, False, MUTED)
+    T(dr, (760, 1126), "地面 y=0｜全视场 x 180.5…495.5；被车体挡 x 180.5…304，有效可见 x 304…495.5；LMK 码须放有效区", 12, False, MUTED)
+    T(dr, (760, 1152), "遮挡边界 x≈304：按前保险杠下沿 (318,125) 的视线极限；地面覆盖 0.420(Z)×0.315(X) m，h=0.30 m。", 12, True, "#C05A00")
 
     # right key cards
     items = [
-        ("640×418 mm", "底盘；静态R=2（0.40 m）", "带固定下视相机外廓670×418，半对角394.9 mm"),
+        ("672×418 mm", "含车头相机；R=2（0.40 m）", "底盘640×418；半对角线395.70 mm <400"),
         ("-210…+1340 mm", "Lift_Y双向；L1落箱-190/让位-204", "让位位=落箱位再降14；下限-210留6 mm"),
         ("670 mm = 390+280", "两级伸缩 Fork_X", "料箱 x=602..878；叉尖 x=890；横梁/相机随叉留在层前"),
         ("H=300…1800 mm", "六层；落箱δ=20 + 让位14", "raise=H+20-490；release=H-490；clear=H-504"),
@@ -282,17 +310,18 @@ def overview():
     f.rounded_card(im, (55, 1220, 2345, 1332), radius=22, fill="#E1EAF5", outline="#CFDCEC")
     dr = ImageDraw.Draw(im)
     T(dr, (88, 1236), "采用参数", 25, True, BLUE)
-    T(dr, (250, 1236), "Fork_X=670（两级 390+280）、层板深 500、贯通槽 500（槽中心 ±80、槽宽 34）、料箱 276×210、落箱 δ=20、叉唇让位 14。", 24, True, INK)
+    T(dr, (250, 1236), "Fork_X=670（两级 390+280）、层板深 500、贯通槽 500（槽中心 ±80、槽宽 34）、料箱 276(X)×210(Y)，宽184(Z)、落箱 δ=20、叉唇让位 14。", 20, True, INK)
     T(dr, (88, 1284), "本图按 a04_layer_design.py（Rev.2）参数等比例绘制，不是 CAD 截图；质量/质心、叉挠度、门架屈曲仅预算级初算，FEA/样机试验未完成。", 16, False, MUTED)
+    T(dr, (88, 1308), "相机图例：绿点=层口相机（朝前/非下视/随托台）；紫块=载货相机（随二级叉/随叉平移，全伸x=407）；橙框=车头下视相机（固定）。", 13, True, MUTED)
     out = OUT / "A04L_overview.png"; OUT.mkdir(parents=True, exist_ok=True); im.convert("RGB").save(out, optimize=True); return out
 
 
 def tolerance_figure():
-    W, H = 2400, 1420
+    W, H = 2400, 1460
     im = Image.new("RGBA", (W, H), LANE); dr = ImageDraw.Draw(im)
     sheet_header(dr, "A 组｜±80 mm 停靠误差裁决",
                  "为什么不能按 Fork_X=600 / 层板深400 建",
-                 "车体系坐标：货架前缘随停靠误差平移；料箱前移至叉唇处后仍保持双端完整承托")
+                 "旧 Fork_X=600 / 层板400 方案（已否决）对照；车体系坐标：货架前缘随停靠误差平移，料箱前移至叉唇后保持双端完整承托")
     T(dr, (1660, 128), "红线=叉尖890　蓝线=横梁前390　橙线=载货相机407", 17, True, "#DDEBFA")
     rows = [
         ("名义停靠", 0, "层板前500 / 后1000", "料箱后壁进层 102；叉尖距后板 110", "#155E9E"),
@@ -336,13 +365,14 @@ def tolerance_figure():
             hdim(dr, xmap(878), xmap(back), y - 112, "前端余 %d" % (back - 878), col)
             hdim(dr, xmap(890), xmap(back), y + 98, "叉尖余 %d" % (back - 890), col, up=False)
     # bottom notes
-    f.rounded_card(im, (55, 1138, 2345, 1394), radius=22, fill="#E1EAF5", outline="#CFDCEC")
+    f.rounded_card(im, (55, 1138, 2345, 1442), radius=22, fill="#E1EAF5", outline="#CFDCEC")
     dr = ImageDraw.Draw(im)
     T(dr, (88, 1154), "裁决口径", 25, True, BLUE)
     notes = [
         "1) Fork_X=600 / 层板400：后溜80时料箱后壁有80 mm在层外；若把料箱前移补足，前冲时叉尖/横梁会撞后板或层板前缘，因此必须同时改行程与层板深度。",
         "2) 本方案 Fork_X=670、层板深500、贯通槽500；按±80最终校核：后溜后壁进22、前冲叉尖余30、横梁余30、载货相机余13。几何硬极限后溜102、前冲110（−102/+110）。料箱全伸x=602..878，叉尖x=890。",
         "3) 槽中心z=±80、槽宽34、贯通500；叉齿z=±66..94（宽28，侧隙3）。料箱底实际由中条z=-63..+63支承126 mm；清单中116 mm是误把两槽全宽都从184中减去，不能据此低估支承。",
+        "4) 竖向另有叉唇让位14 mm：落箱后再降到 H−504（L1/L2/L3= −204/+96/+396 mm），本图仅校核水平±80结论，不受竖向让位影响。",
     ]
     yy = 1200
     for j, s in enumerate(notes):
@@ -353,12 +383,12 @@ def tolerance_figure():
     out = OUT / "A04L_tolerance_envelope.png"; im.convert("RGB").save(out, optimize=True); return out
 
 
-def line_chart(dr, box, xs, ys, title, ymin, ymax, color, phase_bounds):
+def line_chart(dr, box, xs, ys, title, ymin, ymax, color, phase_bounds, yticks):
     x0, y0, x1, y1 = box
     dr.rounded_rectangle((x0, y0, x1, y1), radius=16, fill="#FFFFFF", outline="#D8E0EA")
     T(dr, (x0 + 22, y0 + 14), title, 20, True, INK)
     gx0, gtop, gx1, gbottom = x0 + 65, y0 + 58, x1 - 24, y1 - 48
-    for val in (ymin, (ymin + ymax) / 2, ymax):
+    for val in yticks:
         yy = gbottom - (val - ymin) / (ymax - ymin) * (gbottom - gtop)
         dr.line((gx0, yy, gx1, yy), fill="#E1E8F0", width=1)
         T(dr, (gx0 - 52, yy - 11), "%d" % round(val), 13, False, MUTED)
@@ -380,7 +410,7 @@ def motion_sequence():
     im = Image.new("RGBA", (W, H), LANE); dr = ImageDraw.Draw(im)
     sheet_header(dr, "A 组｜顺序运动学时间轴（默认 L3 示意）",
                  "升 → 校验窗口 → 两级伸叉 → 降20落箱 + 降14让位 → 空叉退 → 托台复位",
-                 "两级叉同时伸出/收回各3.0 s（非串行）；总峰值335 mm/s；14.0 s / 141帧 / 5马达。QR识别本身不在Motion内。")
+                 "两级叉同时伸出/收回各3.0 s（非串行）；总峰值335 mm/s；14.0 s / 141帧 / 5马达。QR识别不在A Motion内；C/D运行态在IDENTIFY后另有ALIGN横移精对准（≤±3 mm）。")
     # timeline
     f.rounded_card(im, (55, 200, 2345, 373), radius=22)
     dr = ImageDraw.Draw(im)
@@ -392,30 +422,40 @@ def motion_sequence():
         dr.rounded_rectangle((pa + 2, 226, pb - 2, 300), radius=10, fill=colors[name])
         T(dr, (pa + 10, 241), name, 19, True, WHITE)
         T(dr, (pa + 10, 270), "%.1f–%.1f s" % (a, b), 14, False, WHITE)
+        if name == "LOWER":
+            T(dr, (pa + 10, 286), "降34(20+14)", 11, False, WHITE)
     for tv in range(15):
         px = x0 + tv / 14 * (x1 - x0)
         T(dr, (px - 8, 326), "%d" % tv, 14, False, MUTED)
-    T(dr, (90, 342), "料箱在4.0–7.0 s随伸叉前移；7.6 s落箱后托台再降14 mm让位，空叉收回/托台复位时Tote x/y保持不动。", 15, True, MUTED)
+    T(dr, (90, 342), "7.0–7.6 s托台降34 mm：先20 mm落箱（Tote底到层板、Tote_Y=410），再14 mm到让位位396；空叉收回/托台复位时Tote x/y保持不动。", 15, True, MUTED)
     # charts
     rows = d.sample_schedule("L3", 0.05)
     ts = [r["t_s"] for r in rows]
     pb = [(a, b, n) for n, a, b, _ in d.PHASES]
     line_chart(dr, (55, 400, 1130, 790), ts, [r["lift_y"] for r in rows],
-               "Lift_Y / mm（L3：0→430→396→0）", -50, 500, "#2D67B2", pb)
+               "Lift_Y / mm（L3：0→430→396→0）", 0, 500, "#2D67B2", pb,
+               [0, 200, 400, 500])
     line_chart(dr, (1165, 400, 2345, 790), ts, [r["fork_total_mm"] for r in rows],
-               "Fork_X 两级合计 / mm（0→670→0）", -50, 720, "#F27A1A", pb)
+               "Fork_X 两级合计 / mm（0→670→0）", 0, 720, "#F27A1A", pb,
+               [0, 200, 400, 600])
     line_chart(dr, (55, 820, 1130, 1210), ts, [r["tote_x"] for r in rows],
-               "Tote_X / mm（0→670，空叉收回时不动）", -50, 720, "#0FA77A", pb)
+               "Tote_X / mm（0→670，空叉收回时不动）", 0, 720, "#0FA77A", pb,
+               [0, 200, 400, 600])
     line_chart(dr, (1165, 820, 2345, 1210), ts, [r["tote_y"] for r in rows],
-               "Tote_Y / mm（随升/降到层位后保持）", -50, 500, "#7A4DB8", pb)
+               "Tote_Y / mm（随升/降到层位后保持）", 0, 500, "#7A4DB8", pb,
+               [0, 200, 400, 500])
     # layer table
     f.rounded_card(im, (55, 1243, 2345, 1470), radius=20, fill="#E1EAF5", outline="#CFDCEC")
     dr = ImageDraw.Draw(im)
     T(dr, (88, 1258), "L1–L6 层位行程（mm）", 23, True, BLUE)
     colx = [600, 810, 970, 1130, 1290, 1450, 1610, 1770, 1930, 2090]
-    heads = ["层", "层高H", "RAISE lift", "落箱/让位", "料箱底升起", "落箱后", "相机扫码高", "Fork_X", "槽/板深", "状态"]
+    heads = ["层", "层高H", "RAISE lift", "落箱/让位", "托举位料箱底(H+20)", "落箱后", "镜头高(H+16)", "Fork_X", "槽/板深", "状态"]
     for xx, hh in zip(colx, heads):
-        T(dr, (xx, 1290), hh, 16, True, INK)
+        if hh == "托举位料箱底(H+20)":
+            T(dr, (xx, 1282), "托举位料箱底", 13, True, INK)
+            T(dr, (xx, 1298), "(H+20)", 13, True, INK)
+        else:
+            T(dr, (xx, 1290), hh, 16, True, INK)
     for j, row in enumerate(d.layer_table()):
         vals = [row["layer"], row["shelf_surface_y_mm"], row["raise_lift_mm"],
                 "%d/%d" % (row["lower_lift_mm"], row["clear_lift_mm"]),

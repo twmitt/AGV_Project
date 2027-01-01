@@ -29,10 +29,10 @@ class A04GeometryTests(unittest.TestCase):
     def test_stowed_footprint_covered_by_r2(self):
         grid, _ = load_world_map()
         audit = inflation_audit(grid, A04_SPEC, START, GOAL)
-        # Rev.2：670×418（含车前地面下视相机外廓），半对角线 394.85 mm < 400，R=2 不变
-        self.assertEqual(A04_SPEC.stowed_length_mm, 670.0)
+        # Rev.2：672×418（后侧Accent −320 至车前地面下视相机 +352），半对角线395.70<400，R=2不变
+        self.assertEqual(A04_SPEC.stowed_length_mm, 672.0)
         self.assertEqual(A04_SPEC.extended_length_mm, 1010.0)
-        self.assertAlmostEqual(audit["half_diagonal_mm"], 394.85, places=2)
+        self.assertAlmostEqual(audit["half_diagonal_mm"], 395.70, places=2)
         self.assertLessEqual(audit["half_diagonal_mm"], A04_SPEC.design_radius_m * 1000)
         self.assertTrue(audit["geometry_covered"])
         self.assertTrue(audit["reachable"])

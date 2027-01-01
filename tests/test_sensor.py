@@ -267,7 +267,7 @@ class A04CameraGeometryTests(unittest.TestCase):
         self.assertAlmostEqual(g["shelf_clearance_mm"]["overshoot_75"], 18.0)
 
     def test_down_camera_geometry(self):
-        """A Rev.2 A5：镜头 (338,300,0)、h=0.30 m、外廓 670×418。"""
+        """A Rev.2 A5：镜头 (338,300,0)、h=0.30 m、外廓 672×418。"""
         g = down_camera_geometry()
         cam = a04_spec()["cameras"]["front_down_camera"]
         self.assertEqual(g["lens_mm"], [338.0, 300.0, 0.0])
@@ -306,7 +306,7 @@ class A04CameraGeometryTests(unittest.TestCase):
         self.assertTrue(audit["all_ok"])
         self.assertEqual(audit["min_clearance_mm"], 20.0)
         self.assertEqual(audit["swept_volume_mm"]["x"], [-310.0, 890.0])
-        self.assertEqual(audit["stowed_envelope_mm"]["x"], [-318.0, 352.0])
+        self.assertEqual(audit["stowed_envelope_mm"]["x"], [-320.0, 352.0])
         cams = audit["cameras"]
         self.assertAlmostEqual(cams["lower_layer_camera"]["clearance_to_fork_tote_swept_mm"], 47.0)
         self.assertAlmostEqual(cams["front_down_camera"]["clearance_to_fork_tote_swept_mm"], 158.0)
@@ -322,7 +322,7 @@ class A04CameraGeometryTests(unittest.TestCase):
         for name, item in cams.items():
             self.assertTrue(item["within_stowed_envelope"], name)
             self.assertTrue(item["ok"], name)
-        # 下视相机在车头 x=338 ≤ 收拢前缘 352（含相机外廓 670×418）
+        # 下视相机在车头 x=338 ≤ 收拢前缘 352（含相机外廓 672×418）
         lens = cams["front_down_camera"]["lens_mm"]
         self.assertEqual(lens, [338.0, 300.0, 0.0])
         self.assertLessEqual(lens[0], 352.0)

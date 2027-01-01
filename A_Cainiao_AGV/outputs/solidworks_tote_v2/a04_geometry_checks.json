@@ -4,9 +4,9 @@
     "base_length_mm": 640.0,
     "base_width_mm": 418.0,
     "ground_camera_front_x_mm": 352.0,
-    "overall_length_with_camera_mm": 670.0,
+    "overall_length_with_camera_mm": 672.0,
     "overall_width_mm": 418.0,
-    "overall_half_diagonal_mm": 394.85,
+    "overall_half_diagonal_mm": 395.7,
     "radius_mm": 400.0,
     "required_radius_cells": 2
   },
@@ -341,7 +341,22 @@
         300.0,
         0.0
       ],
-      "working_distance_m": 0.3
+      "working_distance_m": 0.3,
+      "height_m": 0.3,
+      "ground_coverage_m": {
+        "z": 0.42,
+        "x": 0.315
+      },
+      "full_view_x_mm": [
+        180.5,
+        495.5
+      ],
+      "occlusion_boundary_x_mm": 304.0,
+      "visible_x_after_occlusion_mm": [
+        304.0,
+        495.5
+      ],
+      "occlusion_basis": "前保险杠下沿(318,125)视线极限；镜头(338,300)朝-Y"
     }
   },
   "limits": {

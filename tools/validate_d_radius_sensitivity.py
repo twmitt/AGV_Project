@@ -150,8 +150,8 @@ def render_markdown(rows, start, goal, res, order_stats):
                          + " 是目标格（B1 前对接位）本身落入 B 排货架膨胀带：对接位距货架前立面仅 "
                          "0.50 m，R≥3 格（0.60 m）即覆盖目标格；这是对接面距决定的几何上限，"
                          "不是主通道封堵。")
-    lines.append("- AGV-A04 Rev.2 收拢包络 670×418 mm（含车前地面下视相机外廓），半对角线 "
-                 "394.85 mm 向上取整为 2 格（R=0.40 m），落在可达区间且规划路径逐段车身包络"
+    lines.append("- AGV-A04 Rev.2 收拢包络 672×418 mm（含车前地面下视相机外廓），半对角线 "
+                 "395.70 mm 向上取整为 2 格（R=0.40 m），落在可达区间且规划路径逐段车身包络"
                  "检查无碰撞；与 A `parameters_tote.json` 的 `radius_cells=2`、C `A04Structure` "
                  "的 `design_radius_m=0.40` 一致。")
     if order_stats:
@@ -163,12 +163,12 @@ def render_markdown(rows, start, goal, res, order_stats):
         "",
         "## 半径口径说明（AGV-A04 Rev.2）",
         "",
-        "- **冻结基线 R=0.40 m（2 格 @0.20 m/格）**：A04 Rev.2 收拢外廓 670×418 mm 半对角线 "
-        "394.85 mm < 400 mm，向上取整 2 格；`A_Cainiao_AGV/parameters_tote.json`、D 侧 "
+        "- **冻结基线 R=0.40 m（2 格 @0.20 m/格）**：A04 Rev.2 收拢外廓 672×418 mm 半对角线 "
+        "395.70 mm < 400 mm，向上取整 2 格；`A_Cainiao_AGV/parameters_tote.json`、D 侧 "
         "`d_a04_docking.A04_SPEC.shelf_occupy_cells=3` 的货架占位与 C 侧 `A04Structure` "
         "均按此口径，50×40 官方地图（含 3 格货架占位）至 B1 前对接位 A* 27 步（5.40 m）可达。",
         "- **R=0.60 m 起不可达（仅指 B1 前对接位）**：B1 前对接位距 B 排货架前立面 0.50 m，"
-        "目标格中心在 R=3 格（0.60 m）时被膨胀带覆盖；A04 收拢态半对角 394.85 mm 取 R=2 格，"
+        "目标格中心在 R=3 格（0.60 m）时被膨胀带覆盖；A04 收拢态半对角 395.70 mm 取 R=2 格，"
         "仍在可达区间。",
         "- **R=0.80 m / 1.00 m 不可达**：膨胀带封堵主通道与目标格，仅作敏感性上界；A04 收拢态不需要"
         "该半径（旧 A03-R 关节臂方案已随仓库清理移除，其 R2 后伸问题不再适用）。",
@@ -225,7 +225,7 @@ def main():
                "radii": public, "order_reachability": order_stats,
                "radius_policy": {
                    "a04_rev2_m": 0.40,
-                   "a04_rev2_note": ("AGV-A04 Rev.2 收拢外廓 670×418 mm 半对角线 394.85 mm 向上取整为 2 格"
+                   "a04_rev2_note": ("AGV-A04 Rev.2 收拢外廓 672×418 mm 半对角线 395.70 mm 向上取整为 2 格"
                                      "（0.40 m @0.20 m/格），与 parameters_tote.json radius_cells=2、"
                                      "C A04Structure.design_radius_m=0.40 一致"),
                    "sensitivity_upper_m": 1.00,
