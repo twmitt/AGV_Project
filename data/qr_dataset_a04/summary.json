@@ -356,10 +356,8 @@
   },
   "down_camera": {
     "camera": "front_down_camera",
-    "source_dataset": "data/qr_dataset_pose",
-    "frames": 100,
-    "decode_rate": 0.98,
-    "pose_valid_rate": 0.98,
+    "source_dataset": "data/qr_dataset_pose_h030",
+    "history_dataset": "data/qr_dataset_pose（h≈0.32 m 近似集，保留作对照）",
     "lens_mm": [
       338.0,
       300.0,
@@ -371,7 +369,22 @@
       "fore_aft": 0.3151,
       "nominal_note": "A Rev.2 标称约 0.42×0.32 m；按 h=0.30 m、HFOV 70°、4:3 精确覆盖 0.420×0.315 m（A 交接 JSON working_distance_m=0.3）"
     },
-    "note": "A Rev.2 安装位 (338,300,0)、h=0.30 m、fx=457.0074、HFOV 70°、数据区 0.10 m；识别率沿用 D6 h=0.32 m 的 100 帧带真值位姿集（未按 h=0.30 重采样重测）"
+    "frames": 100,
+    "decode_rate": 0.99,
+    "pose_valid_rate": 0.99,
+    "max_pos_err_m": 0.0032,
+    "max_ang_err_deg": 2.861,
+    "gt_z_m": 0.3005,
+    "render": {
+      "lens_height_m": 0.3,
+      "module_px_nominal": 7.2541,
+      "module_px_rendered": 7.2414,
+      "data_side_px": 152.34,
+      "total_box_px": 210.0,
+      "supersample": 32,
+      "method": "QR 32× 超采样后最近邻缩到目标像素（模块像素可为非整数，保持黑白硬边）"
+    },
+    "note": "A Rev.2 安装位 (338,300,0)、h=0.30 m、fx=457.0074、HFOV 70°、数据区 0.10 m；识别/位姿取 h=0.30 m 100 帧补测集（模块 7.254 px、gt_z≈0.3005 m，seed=42）；唯一失败为旋转 25° 的 1 帧 not_detected"
   },
   "overall_measured_frames": 171,
   "overall_content_match_ok": 165,

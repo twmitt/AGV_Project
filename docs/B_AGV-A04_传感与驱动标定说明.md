@@ -112,8 +112,9 @@ A Rev.2 安装位改为 **镜头 (338, 300, 0)、h=0.30 m**，并在车体总装
 地面覆盖精确值 **0.420×0.315 m**，车体坐标足迹纵向 x∈[180.45, 495.55] mm、横向 z∈[−210.06, +210.06] mm；
 最远角斜距 0.399 m ≤ 0.50 m。**静区复核**：数据区 100 mm（21 模块）+ 两侧各 4 模块静区 = 总边 138.1 mm，
 地面成像 210.4 px（中心距 0.30 m 时模块 7.25 px），在 640×480 视场与 420×315 mm 覆盖内均有余量，静区不被裁切。
-识别率沿用 `data/qr_dataset_pose` 100 帧（h=0.32 m 口径）带真值位姿集：解码 98/100、位姿有效 98/100；
-h 由 0.32→0.30 使像素放大 1.067 倍，未重采样重测（已在规格标注 `carried_over_from_D6_h0.32_not_remeasured`）。
+识别率已按 h=0.30 m 补测：`data/qr_dataset_pose_h030` 100 帧（`tools/generate_b_pose_dataset.py --lens-height 0.30`，模块 7.254 px、数据区 152.3 px、真值深度 0.3005 m）
+**解码 99/100、位姿有效 99/100**（最大位置误差 0.0032 m、最大角度误差 2.861°；唯一失败为旋转 25° 的 1 帧未检出 `not_detected`）。
+历史 h≈0.32 m 近似集 `data/qr_dataset_pose`（整数 7 px 渲染，98/100、0.0022 m / 3.522°）保留作对照，规格 `a04.cameras.front_down_camera.recognition` 已指向新集。
 
 ### 2.4 安装包络审计（`a04_camera_envelope_audit()`，A Rev.2）
 
@@ -258,12 +259,16 @@ python -m unittest tests.test_sensor -v      # B 侧标定/校验/执行器测�
 python -m unittest discover -s tests         # 全量回归
 ```
 
-**仍需组内确认 / 未验证**
+**已关闭（原「仍需组内确认」项，2027-01-01 按最新 main 复核）**
 
-1. **A**：Rev.2 已给 Lift −210（含叉唇让位位 −204）、Fork 670 两级、三相机安装位与层板 500 实体；仍需 A 确认：① `ShelfModule` 500 深在 0.20 m 地图上按 3 格/600 mm 占位后 D 重枚举对接格（原 136 格中 76 格在背面需剔除）；② 载货相机码面选 y=537（光轴高度）而非面中心 595，需 A 确认 Tote 后壁该高度可贴码且不被叉架遮挡；③ 相机支架/层口牌实体与相机外伸至 x=352 的 672×418 外廓已入总装；④ 叉唇让位 14 mm 段 Motion 在 SolidWorks 重解留档。
-2. **C**（已接线，待回填）：B 已把 `verify_cargo_identity`（IDENTIFY，`AGV-BIN-*`/cargo）、`ForkContentGate`（FORK 前，`RACK-*`/shelf）与 `A04Actuator`（六运动相位）接入七相位；请 C 回填 `A04Structure`：`fork_stroke_mm=670`、`fork_speed_mps=0.335`、`shelf_depth_mm=500`、`slot_length_mm=500`、`docking_distance_tol_mm=80`、`docking_heading_tol_deg=3.0`（B 规格已是 80/3，与 D 统一）；另请复核 `retrieve` 的 RAISE 停在 `H−490`（未到扫码位 `H−470`）是否改为先经 `H−470` 再伸叉。
-3. **D**：本数据集沿用 `disturb_image` 四类扰动与 `decode_qr`，未新增扰动类型；如需斜视/透视扰动进入 `evaluate_vision.py` 默认集，需 D 侧在评测映射中扩展键。
-4. **全部为设计标称/仿真**：相机内参、景深、安装位、执行器加速度均非实物标定；实机到位后须棋盘格标定并按实测更新 `b_sensor_spec.json`。执行器只做运动学限幅与状态输出，不含电机动力学、防坠制动力与结构强度校核（属 A）。下视相机识别率沿用 D6 h=0.32 数据集，未按 h=0.30 重测（仅几何复核）。
+- **A**：① 对接格重枚举 —— D 已完成：30 单 30 个不同 `goal_cell`/`shelf_cell`，覆盖六组货架 L1–L6（`config/d_orders_30.json`，候选 60 格）；② 载货相机码面 y=537 —— A 的 `a04_handoff.json:cameras.cargo_camera` 已确认 `code_at_y537_fits_tote_rear_wall=true`、`fork_obstruction=false`；③ 三相机安装 / 括号与外伸 x=352 的 672×418 外廓 —— A 已入总装并重绘 A 侧图（`560c142`）；④ 叉唇让位 14 mm —— A `motion.phases.LOWER` 已注明“降 34 mm：20 落箱 + 14 让位”，Motion 14.0 s / 141 帧已重解留档。
+- **C**：`A04Structure` 已回填 `fork_stroke_mm=670`、`shelf_depth_mm=500`、`slot_length_mm=500`、`docking_distance_tol_mm=80`、`docking_heading_tol_deg=3.0`、收拢 672×418；`retrieve` 的 `RAISE` 已停 `H−470` 扫码，`FORK` 先降到让位位 `H−504` 再入槽。
+- **B**：A04 三相机与贴码位、D6 位姿参数已按 A Rev.2 标称对齐，`data/b_sensor_spec.json:a04.rev2_sync.open_with_C` 已置“已关闭”。
+
+**仍未验证 / 边界**
+
+1. **D**：本数据集沿用 `disturb_image` 四类扰动与 `decode_qr`，未新增扰动类型；如需斜视/透视扰动进入 `evaluate_vision.py` 默认集，需 D 侧在评测映射中扩展键。`modules/d_pose_guidance.ideal_corners()` 仍按整数 `qr_box_size_px=7` 重建理想角点，若要把 h=0.30 补测集接进 `validate_d_pose_guidance.py` 回归，需改为按实际像素边长的亚像素角点（本次补测的真值取自生成器 `labels_pose.csv` 自身，未改 D 侧模块）。
+2. **全部为设计标称/仿真**：相机内参、景深、安装位、执行器加速度均非实物标定；实机到位后须棋盘格标定并按实测更新 `b_sensor_spec.json`。执行器只做运动学限幅与状态输出，不含电机动力学、防坠制动力与结构强度校核（属 A）。下视 h=0.30 已补 100 帧合成集并重测，但帧源仍为投影渲染，非真实相机实拍。
 
 ---
 
@@ -282,7 +287,7 @@ python -m unittest discover -s tests         # 全量回归
 
 ### 7.2 接线后各相位的执行器与门控
 
-- `RAISE` / `LOWER` / `PICKUP` / `RESET`：`A04Actuator.command_lift(target, dt=0.05)` 按 0.3305 m/s、0.5 m/s² 限幅走到目标位；`FORK` / `RETRACT` 用 `command_fork(target, dt, gate_open=...)`（A Rev.2：0.335 m/s、0.335 m/s²，0→670 约 3.05 s；`detail.actuator` 含 `fork_stage_positions_mm`/`fork_stage_limit_switches`）。
+- `RAISE` / `LOWER` / `PICKUP` / `RESET`：`A04Actuator.command_lift(target, dt=0.05)` 按 0.3305 m/s、0.5 m/s² 限幅走到目标位；`FORK` / `RETRACT` 用 `command_fork(target, dt, gate_open=...)`（A Rev.2：0.335 m/s、0.335 m/s²，0→670 理论 3.0 s（自检输出 3.000 s）；`detail.actuator` 含 `fork_stage_positions_mm`/`fork_stage_limit_switches`）。
 - `FORK`：先判层口码（`allow_fork`），仅当层口码 ok 且横移/LiDAR/包络/对接门控都通过才伸叉；否则 `command_fork(..., gate_open=False)`，货叉保持 0 mm，`allow_fork_extend=False`。
 - 连续 3 次层口码失败：`ForkContentGate.safe_stop_required=True` → `A04Actuator.set_estop(True)`（防坠抱闸），`reset_estop()` 须先回 STOW。
 - 每个相位 `detail.actuator` 记录 `target_mm / reached / steps / duration_s / peak_speed_mps / limit_switches / faults`；`audit()` 新增 `code_gate` 与 `actuator` 两块证据（`cargo_check`、`layer_plate_code`、`layer_check`、`safe_stop_required`、`actuator.status()`）。
@@ -317,4 +322,4 @@ python -m unittest discover -s tests         # 全量回归
 | 包络 | 运动 x −145…820、收拢 x ±320、外廓 640×418 | **运动 x −310…890；收拢 x −320…352、672×418（半对角 395.7 < 400）** | `a04.camera_envelope`、`a04_camera_envelope_audit()` |
 | 不变量 | — | 层口牌中心 (480,H,−147)、扫码位 H−470、下层相机标定、`ForkContentGate` 与 retrieve 位置校验逻辑不变 | 测试断言 |
 
-验收：`python -m unittest tests.test_sensor tests.test_a04_flow_wiring` **72 项通过**；全量 **221 项通过**（2027-01-01 让位修正后重跑；含 C 新增仪表盘航向用例）；`A04Actuator` 收到 670 指令不钳位、不记 `limit_fork_extended`，到 670 时 `fork_extended=True`、`faults=[]`；按 Rev.2 回填 spec（670/500/3°）后 `A04TaskController` 七相位走通，FORK 670 用时 3.05 s、峰值 0.335 m/s、两级位置 390/280/670。
+验收：`python -m unittest tests.test_sensor tests.test_a04_flow_wiring` **72 项通过**；全量 **221 项通过**（2027-01-01 让位修正后重跑；含 C 新增仪表盘航向用例）；`A04Actuator` 收到 670 指令不钳位、不记 `limit_fork_extended`，到 670 时 `fork_extended=True`、`faults=[]`；按 Rev.2 回填 spec（670/500/3°）后 `A04TaskController` 七相位走通，FORK 670 理论用时 3.0 s（自检 3.000 s）、峰值 0.335 m/s、两级位置 390/280/670。

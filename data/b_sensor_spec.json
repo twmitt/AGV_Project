@@ -716,12 +716,13 @@
         },
         "alignment": "内参沿用 D6 pose_guidance（fx=457.0074、HFOV 70°、静区 4 模块、QR 数据区 0.10 m）；A Rev.2 改安装位到 (338,300,0)、h=0.30 m，无内参/FOV 变更",
         "recognition": {
-          "dataset": "data/qr_dataset_pose",
+          "dataset": "data/qr_dataset_pose_h030",
+          "history_dataset": "data/qr_dataset_pose（h≈0.32 m 近似集，98/100，保留作对照）",
           "frames": 100,
-          "decode_rate": 0.98,
-          "pose_valid_rate": 0.98,
-          "status": "carried_over_from_D6_h0.32_not_remeasured",
-          "note": "沿用 D6 带真值位姿 100 帧（原口径 h=0.32 m）；Rev.2 h=0.30 使同一码面像素放大 0.32/0.30≈1.067 倍（模块 7.25 px），几何上不劣化，但未用 h=0.30 重采样重测"
+          "decode_rate": 0.99,
+          "pose_valid_rate": 0.99,
+          "status": "remeasured_h0.30",
+          "note": "h=0.30 m 补测集（tools/generate_b_pose_dataset.py；模块 7.254 px、gt_z≈0.3005 m、seed=42）：解码 99/100、位姿有效 99/100、最大位置误差 0.0032 m、最大角度误差 2.861°；唯一失败为旋转 25° 的 1 帧 not_detected"
         },
         "ground_footprint_car_frame_mm": {
           "fore_aft": [
@@ -1034,7 +1035,7 @@
         "FORK 限速按 Rev.2 Motion 3 s/670 mm 重标：0.335 m/s、0.335 m/s²（旧 0.075 m/s 作废）"
       ],
       "not_changed": "层口牌中心 x=+480 mm、扫码位 lift=H−470、下层相机标定与 ForkContentGate/retrieve 位置校验逻辑",
-      "open_with_C": "C 侧 A04Structure 仍是 fork_stroke_mm=600 / shelf_depth_mm=400 / docking_heading_tol_deg=5；B 侧 A04Actuator 已按 670 放行，C 回填 670/500/3 后无需改 B。两级口径：Stage1_X 0..390（相对托台）、Stage2_X_relative 0..280（相对一级）、Stage2_X_absolute=Fork_X 0..670，按行程比例同步。"
+      "open_with_C": "已关闭：C 侧 A04Structure 已回填 fork_stroke_mm=670、shelf_depth_mm=500、slot_length_mm=500、docking_distance_tol_mm=80、docking_heading_tol_deg=3.0、stowed=672×418，retrieve 的 RAISE 停 H−470 扫码、FORK 先降到让位位 H−504；B 侧无需再改。两级口径不变：Stage1_X 0..390（相对托台）、Stage2_X_relative 0..280（相对一级）、Stage2_X_absolute=Fork_X 0..670，按行程比例同步。"
     }
   }
 }

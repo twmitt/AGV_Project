@@ -7,7 +7,7 @@
 - 下层相机 lower_layer_camera：L1–L6 层口货架码 RACK-*，扫码位 lift=H−470（B1）；
 - 载货相机 inward_cargo_camera：A Rev.2 装在二级叉 (−263,537,0) 正对料箱后向码面 AGV-BIN-*，
   距离 195 mm（B2①）；
-- 车头下视相机 front_down_camera：沿用 D6 data/qr_dataset_pose 100 帧（B2②，不重测）。
+- 车头下视相机 front_down_camera：读 D6 h=0.30 m 补测集 data/qr_dataset_pose_h030（B2②）。
 
 固定 seed=42 可复现；输出 data/qr_dataset_a04/{frames,labels.csv,summary.json}。
 """
@@ -33,6 +33,39 @@ from modules.sensor_model import (
 
 SEED = 42
 OUT = ROOT / "data" / "qr_dataset_a04"
+POSE_H030 = ROOT / "data" / "qr_dataset_pose_h030"
+
+
+def _down_camera_summary(a04: dict) -> dict:
+    """车头下视相机识别/位姿汇总：读 h=0.30 m 补测集 manifest（缺失时回退历史口径）。"""
+    manifest = POSE_H030 / "manifest.json"
+    cam = a04["cameras"]["front_down_camera"]
+    block = {
+        "camera": "front_down_camera",
+        "source_dataset": "data/qr_dataset_pose_h030",
+        "history_dataset": "data/qr_dataset_pose（h≈0.32 m 近似集，保留作对照）",
+        "lens_mm": cam["lens_mm"],
+        "lens_height_m": cam["lens_height_above_ground_m"],
+        "ground_cover_m": cam["ground_cover_m"],
+    }
+    if manifest.exists():
+        m = json.loads(manifest.read_text(encoding="utf-8"))
+        block.update({
+            "frames": m["count"],
+            "decode_rate": m["decode_success_rate"],
+            "pose_valid_rate": m["pose_valid_rate"],
+            "max_pos_err_m": m["max_pos_err_m"],
+            "max_ang_err_deg": m["max_ang_err_deg"],
+            "gt_z_m": m["gt_z_m_range"][0],
+            "render": m.get("render"),
+            "note": "A Rev.2 安装位 (338,300,0)、h=0.30 m、fx=457.0074、HFOV 70°、数据区 0.10 m；"
+                    "识别/位姿取 h=0.30 m 100 帧补测集（模块 7.254 px、gt_z≈0.3005 m，seed=42）；"
+                    "唯一失败为旋转 25° 的 1 帧 not_detected",
+        })
+    else:  # 兜底：未生成补测集时退回历史 h≈0.32 m 集数值
+        block.update({"frames": 100, "decode_rate": 0.98, "pose_valid_rate": 0.98,
+                      "note": "历史 h≈0.32 m 口径（data/qr_dataset_pose）"})
+    return block
 
 # 单因素梯度（沿用 B 扰动梯度，与 D 的 vision_evaluation 一致）
 GRADIENTS = OrderedDict([
@@ -280,17 +313,7 @@ def generate() -> dict:
             "by_disturbance": {k: _finish_bucket(v) for k, v in cargo_by_dist.items()},
             "failed_frames": cargo_failures,
         },
-        "down_camera": {
-            "camera": "front_down_camera",
-            "source_dataset": "data/qr_dataset_pose",
-            "frames": 100,
-            "decode_rate": 0.98,
-            "pose_valid_rate": 0.98,
-            "lens_mm": a04["cameras"]["front_down_camera"]["lens_mm"],
-            "lens_height_m": a04["cameras"]["front_down_camera"]["lens_height_above_ground_m"],
-            "ground_cover_m": a04["cameras"]["front_down_camera"]["ground_cover_m"],
-            "note": "A Rev.2 安装位 (338,300,0)、h=0.30 m、fx=457.0074、HFOV 70°、数据区 0.10 m；识别率沿用 D6 h=0.32 m 的 100 帧带真值位姿集（未按 h=0.30 重采样重测）",
-        },
+        "down_camera": _down_camera_summary(a04),
         "overall_measured_frames": layer_total + cargo_total,
         "overall_content_match_ok": l_match + c_match,
         "overall_content_match_rate": _rate(l_match + c_match, layer_total + cargo_total),

@@ -93,7 +93,7 @@ python tools/validate_integration.py
 | `python tools/validate_d_pose_guidance.py` | D6 位姿引导：`modules/d_pose_guidance.estimate_pose()` 对 B 100 帧带真值位姿集回归 | `outputs/d_pose_guidance/`，98/100 解码与位姿有效、最大位置误差 0.0022 m、最大角度误差 3.522°、与 B 标签逐帧一致 |
 | `python evaluate_vision.py --frames 120 --seed 42` | ≥100 帧二维码扰动评测（B 侧单因素梯度：亮度/旋转/模糊/遮挡，默认 `--source sensor` 走 `modules/image_disturbance`） | `outputs/vision_sensor/`：120 帧逐帧图 + `qr_decode.json` + `gradient_summary.csv`，正确率 98.3%（118/120） |
 | `python tools/scan_qr_brightness.py` | 二维码亮度单因素敏感性扫描（29 个亮度点） | `outputs/qr_brightness_scan/`：29 点 21 正确，`亮度敏感性分析.md`（分析项，非回归门槛） |
-| `python tools/generate_b_a04_dataset.py` / `generate_b_pose_dataset.py` / `generate_b_three_codes.py` | A04 二维码数据集生成（货物码/位姿真值/三类码） | `data/qr_dataset_a04/`（173 文件）、`data/qr_dataset_pose/`（102）、`data/qr_dataset_three/`（174） |
+| `python tools/generate_b_a04_dataset.py` / `generate_b_pose_dataset.py` / `generate_b_three_codes.py` | A04 二维码数据集生成（货物码/位姿真值/三类码）；位姿集默认 `--lens-height 0.30` | `data/qr_dataset_a04/`（173 文件）、`data/qr_dataset_pose_h030/`（102，h=0.30 补测：解码 99/100、位姿有效 99/100）、`data/qr_dataset_pose/`（102，h≈0.32 历史对照）、`data/qr_dataset_three/`（174） |
 | `python tools/validate_b_camera_route.py` | 三类码相机路由验证（下视/货物/下层相机分工，越过错误相机不识别） | 162/162，跨相机误识 0 |
 | A 包：`A_Cainiao_AGV` 下 `python scripts/run_map.py`、`python scripts/validate_a04_layer_access.py`、`python -m unittest discover -s tests` | 地图/膨胀/敏感性图、六层分层存取几何验收与测试（运行前设 `PYTHONPATH="D:/AGV_Project/A_Cainiao_AGV;D:/AGV_Project"`） | `A_Cainiao_AGV/outputs/`（map_raw/map_inflated、`metrics.json`、`sensitivity_R.png`、`a04_geometry_checks.json`、`a04_layer_table.csv` 等）；A 测试 30 项 OK |
 
@@ -133,7 +133,7 @@ python tools/validate_integration.py
 |成员|主要文件|当前状态|
 |---|---|---|
 |A 结构与机构 · 李梦鑫|`A_Cainiao_AGV/`（`modules/map_model.py`、`scripts/a04_layer_design.py`、`parameters.json`、`config/a03_map_raw.json`、`outputs/solidworks_tote_v2/`）|六组六层 3 格货架地图（483 障碍、R=2、至 B1 前对接位 27 步）与 AGV-A04-L Rev.2 结构/两级伸缩叉模型（Fork 670、层板/槽 500、±80 门控、Lift −210..+1340）已落盘|
-|B 传感与驱动 · 蔡欣妍|`modules/sensor_model.py`、`modules/image_disturbance.py`、`modules/actuator.py`、`data/b_sensor_spec.json`、`docs/D6_*`|虚拟激光、图像扰动、限幅与 D6 三类二维码规范已实现；相机安装位置与贴码位置待确认|
+|B 传感与驱动 · 蔡欣妍|`modules/sensor_model.py`、`modules/image_disturbance.py`、`modules/actuator.py`、`data/b_sensor_spec.json`、`data/qr_dataset_a04/`、`data/qr_dataset_pose_h030/`、`docs/D6_*`|虚拟激光、图像扰动、限幅与 D6 三类/位姿口径已实现；A04 三相机安装位与贴码位按 A Rev.2 标称完成（层口码 171 帧 94.7%、货物码 100%、下视 h=0.30 补测 100 帧 99%）；实物标定未做|
 |C 控制系统 · 陈席熠|`modules/controller.py`、`controller_a03.py`、`controller_a04.py`、`controller_a04_mission.py`、`state_machine.py`、`simulation.py`、`pedestrian_avoidance.py`|跟踪、状态机、闭环仿真与 A04-L 七相位交接（RAISE→IDENTIFY→ALIGN→FORK→PICKUP/LOWER→RETRACT→RESET）已实现，A04 动态避障已接入|
 |D 软件算法（组长） · 李舒娴|`modules/astar.py`、`vision.py`、`evaluate_vision.py`、`d_*.py`、`tools/validate_*.py`、`tools/run_a04_layer_delivery.py`、`tests/test_*.py`|A*、二维码识别、统一报告、30 单回归、视觉误差、半径敏感性、类别校验、坐标统一与 D6 `estimate_pose()` 位姿引导；A04 正面 60 对接格枚举/重映射、实际到位几何门控（±80 mm / ±3° / 横向 ≤3 mm）已接入 C 七相位并回归通过|
 
