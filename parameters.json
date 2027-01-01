@@ -5,7 +5,7 @@
  "a04_structure_source": "A 李梦鑫：A_Cainiao_AGV/parameters_tote.json（Fork 670=390+280、层板/槽 500、支承 126、Lift -210..+1340（含叉唇让位位）、±80 mm、envelope 670x418x2136）",
  "a04_sensor_source": "B 蔡欣妍：data/b_sensor_spec.json 的 a04 段（执行器限幅/限位、相机标称、码校验、LiDAR）",
  "a04_controller_source": "C 陈席熠：modules/controller_a04.py 的 A04Structure（七相位门控、横偏迭代 ≤3 mm、货叉/举升梯形时长）",
- "a04_docking_source": "D 李婌娴：modules/d_a04_docking.py 的 A04_SPEC（60 个正面对接格枚举、到位几何审计）",
+ "a04_docking_source": "D 李舒娴：modules/d_a04_docking.py 的 A04_SPEC（60 个正面对接格枚举、到位几何审计）",
     "consistency_guard": "四处参数一致性由 tests/test_a04_param_consistency.py 守护，任一侧漂移即失败",
     "removed_legacy": "A03-R2 关节臂（302.85 kg 工程折算质量、STOW 半对角 0.89478 m、R=5 半径冲突）与旧四层驿站 20x20 配置（含 config/station_params.json）已不在仓库，不再作为参数依据"
   },
