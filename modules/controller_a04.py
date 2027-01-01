@@ -1428,8 +1428,12 @@ if __name__ == "__main__":
         retract_ev = [t["detail"] for t in rep["timeline"] if t["phase"] == "RETRACT"][0]
         assert retract_ev["stage1_mm"] == 390.0 and retract_ev["stage2_mm"] == 280.0
         if mode == "retrieve":
-            assert fork_ev["fork_lift_mm"] == rep["target_lift_release_mm"]
-            assert fork_ev["approach_lower_mm"] == 20.0
+            # 让位 14 引入后，retrieve 的 FORK 从扫码位 H−470 降 34 mm
+            # （14 让位间隙 + 20 落箱间隙）停在叉唇让位位 H−504，
+            # 不再是旧口径的 H−490 / 降 20 mm
+            assert fork_ev["fork_lift_mm"] == rep["target_lift_clear_mm"]
+            assert fork_ev["approach_lower_mm"] == (
+                rep["target_lift_scan_mm"] - rep["target_lift_clear_mm"])
     assert check_a04_stow(A04StowState())[0]
     assert not check_a04_stow(A04StowState(fork_extended_mm=100.0))[0]
     print("AGV-A04 货架分层放箱/取箱交接控制层自检通过")
