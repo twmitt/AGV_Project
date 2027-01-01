@@ -2,7 +2,8 @@
 
 分工依据：`docs/D6_位姿引导_B传感参数与位姿误差评估.md` §6
 - B：提供 `data/b_sensor_spec.json:pose_guidance` 相机内参、二维码物理边长、
-  到位精度阈值，以及 `data/qr_dataset_pose/` 带真值位姿的 100 帧扰动集；
+  到位精度阈值，以及 `data/qr_dataset_pose_h030/`（h=0.30 当前口径）与
+  `data/qr_dataset_pose/`（h≈0.32 历史对照）两套 100 帧带真值位姿扰动集；
 - D：本模块主责 `estimate_pose()`（solvePnP）与视觉对准伺服对接接口；
 - C：视觉对准控制；A：已锁定 AGV-A04-L Rev.2 三相机安装与标称内参（下层层口 / 朝内货物 / 车头下视；本模块用 `a04.cameras.front_down_camera` 读 LMK-）。
 
@@ -11,16 +12,24 @@
 并在其上叠加 D6 类别校验，不修改 B 的唯一分类入口 `classify_qr`。
 
 语义说明：单帧 `estimate_pose` 给出的是「相机坐标系下二维码相对位姿」，
-`distance_m` 是相机到码中心的斜距（标称约 0.311 m）；位姿是否有效
+`distance_m` 是相机到码中心的斜距（h=0.30 标称约 0.3005 m；历史整数 box=7
+近似集约 0.311 m）；位姿是否有效
 （位置误差 ≤0.10 m 且角度误差 ≤5°）需由 `pose_error()` 与参考/真值位姿比较，
 用 `is_pose_valid()` 判定，不能直接拿 `distance_m` 与 0.10 m 误差阈值比较。
+
+理想角点几何：`ideal_corners()` / `render_geometry()` 默认按镜头高
+`lens_height_above_ground_m`（A04 h=0.30 m）精确渲染：模块像素 =
+fx·(qr_data_side_m/21)/h（h=0.30 时 7.254 px，非整数），总边长取整后回算
+有效模块像素，得到亚像素角点，与 B 的 `tools/generate_b_pose_dataset.py`
+默认生成口径一致；传 `box_size_px=7` 则回退到历史整数像素/模块近似。
 """
 import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC_FILE = ROOT / "data" / "b_sensor_spec.json"
-DEFAULT_DATASET = ROOT / "data" / "qr_dataset_pose"
+DEFAULT_DATASET = ROOT / "data" / "qr_dataset_pose_h030"
+N_DATA_MODULES = 21  # QR version 1 数据区模块数
 
 
 def load_pose_guidance(spec_file=SPEC_FILE):
@@ -177,37 +186,95 @@ def reference_pose(guidance=None):
             np.array(ref["tvec"], dtype=np.float64))
 
 
-def ideal_corners(perturbation_type="none", value=0.0, guidance=None):
-    """标准图（或同角度图像旋转扰动）下二维码数据区四角像素坐标。
+def render_geometry(guidance=None, lens_height_m=None, box_size_px=None):
+    """标准地标图（正对、居中、静区 4 模块）的理想几何参数与四角点。
 
-    与 B 的 `tools/generate_b_pose_dataset.py:ideal_corners` 几何等价：
-    QR version 1 总模块数 = 21 + 2*border，数据区四角距整体边界 `border` 个模块。
+    与 B 的 `tools/generate_b_pose_dataset.py` 对齐：
+    - 默认（`box_size_px=None`）：按镜头高 `h` 精确渲染，h 默认取
+      `pose_guidance.lens_height_above_ground_m`（A04 为 0.30 m）。
+      模块像素 = fx·(qr_data_side_m/21)/h（h=0.30 时约 7.254 px，非整数），
+      总边长取整得 `box_side_px`，再回算有效模块像素并得亚像素角点；
+    - 历史近似（传 `box_size_px`，如 7）：整数像素/模块渲染，总边长
+      = (21+2·border)·box，对应 `data/qr_dataset_pose`（h≈0.311 m）旧集。
+
+    Returns:
+        dict: `mode`、`lens_height_m`、`module_px_nominal`、
+        `module_px_effective`、`box_side_px`、`origin_px`、`corners`(4×2 float32，
+        TL,TR,BR,BL 对应数据区四角)。
+    """
+    import numpy as np
+    pg = guidance or load_pose_guidance()
+    w_px, h_px = pg["image_width_px"], pg["image_height_px"]
+    border = pg["qr_border_modules"]
+    n_modules = N_DATA_MODULES + 2 * border
+    if box_size_px is not None:
+        box = float(box_size_px)
+        side_px = int(round(n_modules * box))
+        x0 = int((w_px - side_px) // 2)
+        y0 = int((h_px - side_px) // 2)
+        module_nominal = module_eff = box
+        lens_h = None
+        mode = "legacy_integer_box"
+    else:
+        if lens_height_m is None:
+            lens_height_m = pg["lens_height_above_ground_m"]
+        lens_h = float(lens_height_m)
+        fx = pg["camera_matrix"]["fx"]
+        module_nominal = fx * pg["qr_data_side_m"] / N_DATA_MODULES / lens_h
+        side_px = int(round(module_nominal * n_modules))
+        x0 = int(round((w_px - side_px) / 2.0))
+        y0 = int(round((h_px - side_px) / 2.0))
+        module_eff = side_px / float(n_modules)
+        mode = "lens_height_subpixel"
+    q = border * module_eff
+    corners = np.float32([
+        [x0 + q, y0 + q],
+        [x0 + side_px - q, y0 + q],
+        [x0 + side_px - q, y0 + side_px - q],
+        [x0 + q, y0 + side_px - q],
+    ])
+    return {
+        "mode": mode,
+        "lens_height_m": lens_h,
+        "module_px_nominal": float(module_nominal),
+        "module_px_effective": float(module_eff),
+        "box_side_px": int(side_px),
+        "origin_px": [int(x0), int(y0)],
+        "corners": corners,
+    }
+
+
+def ideal_corners(perturbation_type="none", value=0.0, guidance=None,
+                  lens_height_m=None, box_size_px=None):
+    """标准图（或旋转扰动 P2）下二维码数据区四角像素坐标。
+
+    默认按镜头高渲染（A04 h=0.30 m，模块 7.254 px，亚像素角点），与 B
+    `tools/generate_b_pose_dataset.py` 默认生成口径几何等价；传
+    `box_size_px=7` 回退到历史整数 box 近似（h≈0.311 m 旧集）。
     用于带真值位姿集回归时逐帧重建理想位姿，不依赖 qrcode 生成图。
     """
     import cv2
     import numpy as np
     pg = guidance or load_pose_guidance()
     w_px, h_px = pg["image_width_px"], pg["image_height_px"]
-    box = pg["qr_box_size_px"]
-    border = pg["qr_border_modules"]
-    side = (21 + 2 * border) * box
-    x, y = (w_px - side) // 2, (h_px - side) // 2
-    q = border * box
-    corners = np.float32([[x + q, y + q], [x + side - q, y + q],
-                          [x + side - q, y + side - q], [x + q, y + side - q]])
+    corners = render_geometry(pg, lens_height_m=lens_height_m,
+                              box_size_px=box_size_px)["corners"]
     if perturbation_type == "P2":
         matrix = cv2.getRotationMatrix2D((w_px / 2, h_px / 2), float(value), 1)
         corners = cv2.transform(corners.reshape(-1, 1, 2), matrix)
     return np.asarray(corners).reshape(4, 2)
 
 
-def ideal_pose(perturbation_type="none", value=0.0, guidance=None):
+def ideal_pose(perturbation_type="none", value=0.0, guidance=None,
+               lens_height_m=None, box_size_px=None):
     """逐帧理想真值位姿 `(rvec_gt, tvec_gt)`，供带真值位姿集误差评估使用。"""
     import cv2
     import numpy as np
     pg = guidance or load_pose_guidance()
     ok, rvec, tvec = cv2.solvePnP(
-        object_points(pg), ideal_corners(perturbation_type, value, pg),
+        object_points(pg),
+        ideal_corners(perturbation_type, value, pg,
+                      lens_height_m=lens_height_m, box_size_px=box_size_px),
         camera_matrix(pg), distortion_coeffs(pg), flags=cv2.SOLVEPNP_ITERATIVE)
     if not ok:
         raise RuntimeError("ideal_pose solvePnP 失败，请核对 pose_guidance 参数")

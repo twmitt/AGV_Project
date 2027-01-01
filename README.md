@@ -76,7 +76,7 @@ python tools/validate_integration.py
 | C 独立端到端（含 L2） | `python -m modules.controller_a04_mission` | `START→PLAN→DRIVE`（含动态行人 P1 y=10、P2 y=25 + 虚拟 LiDAR 近距门控 0.10 m + 局部重规划 + 安全停等）→ 七相位主控 → `DONE` | `DONE`：578 步 / 28.90 s / 0 碰撞 / 行人最小 0.5855 m / 重规划 4 次 / 终点 0.0329 m、2.770° / **PASS** |
 | C 控制器自检 | `python -m modules.controller_a04` | 逐层核对扫码位 H−470 / 落箱位 H−490 / 叉唇让位位 H−504、Lift −210..+1340、Fork 670=390+280、停靠 ±80 mm / ±3°、横移 ≤3 mm 与放/取七相位门控 | 全 **PASS** |
 | C 参考闭环基线 | `python -m modules.simulation` | 差速参考模型闭环：规划→跟踪→识别（失败重试 3 次）→投放 → 可选 LiDAR/行人 | `DONE`：547 步 / 27.30 s / 0 碰撞 / 0.0329 m、2.661°；空白码 → `SAFE_STOP`（重试 3 次） |
-| 单元测试 | `python -m unittest discover -s tests`；A 包同命令 | 地图、规划、控制、执行器、传感、视觉、D6 类别/位姿、A04 几何门控、参数四方一致、30 单回归等 | 根 **221 项 OK**；`A_Cainiao_AGV` **30 项 OK** |
+| 单元测试 | `python -m unittest discover -s tests`；A 包同命令 | 地图、规划、控制、执行器、传感、视觉、D6 类别/位姿、A04 几何门控、参数四方一致、30 单回归等 | 根 **222 项 OK**；`A_Cainiao_AGV` **30 项 OK** |
 
 **相位门控（流程安全性）**：每个相位在 `modules/controller_a04.py` 内有进入门控与拒绝原因：停靠位姿超 ±80 mm / ±3° 拒绝举升伸叉；`IDENTIFY` 校验货物码 `AGV-BIN-*`（cargo）内容；`FORK` 前用下层相机校验层口牌 `RACK-<排><组>-L<层>`（shelf）；放箱 `LOWER` 到落箱位 H−490 落箱、`RETRACT` 必须先降到让位位 H−504 才允许空叉收回；取货 `FORK` 必须先降到让位位 H−504 才允许空叉前伸、`PICKUP` 从让位位升 34 mm 回到 H−470 才允许带箱收回。任一条件不满足即停在当前相位并记录原因，不会带病伸叉/落箱/行驶；错码、落箱失败、叉未复位时车辆不进入行驶。
 
@@ -90,7 +90,7 @@ python tools/validate_integration.py
 | `python tools/validate_d_radius_sensitivity.py` | 车身膨胀半径 0.20 / 0.40 / 0.60 / 0.80 / 1.00 m 单因素敏感性 | [D7 车身膨胀半径敏感性分析](docs/D7_车身膨胀半径敏感性分析.md)：3 格货架图下起点 (14,4) → B1 前对接位 (14,23)，R=0.20/0.40 m 可达（25/27 步，5.00/5.40 m），R≥0.60 m 目标格被 B 排货架膨胀带覆盖不可达（对接位距前立面仅 0.50 m）；30 单可达率 R≤0.40 m 为 30/30、R≥0.60 m 为 0/30；R=0.40 m 为主线冻结基线（A04-L 半对角 395.70 mm） |
 | `python tools/validate_integration.py` | 地图/A*/控制/视觉集成验证（正式 1 次 + 30 个随机目标 + 空白二维码） | `outputs/integration_review.json`，`formal=DONE, samples=30, passed=30, blank=SAFE_STOP` |
 | `python tools/validate_d_qr_routes.py`、`python tools/validate_d_a03_planning.py`、`python tools/benchmark_astar.py` | 二维码路由、A03 规划与 A* 重复搜索计时 / BFS 核算 | `outputs/d_a03_planning/`、`outputs/astar_benchmark/` |
-| `python tools/validate_d_pose_guidance.py` | D6 位姿引导：`modules/d_pose_guidance.estimate_pose()` 对 B 100 帧带真值位姿集回归 | `outputs/d_pose_guidance/`，对历史 h≈0.32 集（`data/qr_dataset_pose`）回归：98/100 解码与位姿有效、最大位置误差 0.0022 m、最大角度误差 3.522°、与 B 标签逐帧一致；h=0.30 补测集 `data/qr_dataset_pose_h030` 结果为 99/100（见 B 标定说明 §2.3） |
+| `python tools/validate_d_pose_guidance.py` | D6 位姿引导：`modules/d_pose_guidance.estimate_pose()` 对 B 100 帧带真值位姿集回归 | `outputs/d_pose_guidance/`；默认跑当前 h=0.30 集 `data/qr_dataset_pose_h030`（按镜头高亚像素角点重建真值，模块 7.254 px、总边长 210 px、深度 0.3005 m）：99/100 解码与位姿有效、最大位置误差 0.0032 m、最大角度误差 2.861°、与 B 标签逐帧一致；`--dataset data/qr_dataset_pose` 回归历史 h≈0.32 集（整数 box=7）：98/100、0.0022 m / 3.522° |
 | `python evaluate_vision.py --frames 120 --seed 42` | ≥100 帧二维码扰动评测（B 侧单因素梯度：亮度/旋转/模糊/遮挡，默认 `--source sensor` 走 `modules/image_disturbance`） | `outputs/vision_sensor/`：120 帧逐帧图 + `qr_decode.json` + `gradient_summary.csv`，正确率 98.3%（118/120） |
 | `python tools/scan_qr_brightness.py` | 二维码亮度单因素敏感性扫描（29 个亮度点） | `outputs/qr_brightness_scan/`：29 点 21 正确，`亮度敏感性分析.md`（分析项，非回归门槛） |
 | `python tools/generate_b_a04_dataset.py` / `generate_b_pose_dataset.py` / `generate_b_three_codes.py` | A04 二维码数据集生成（货物码/位姿真值/三类码）；位姿集默认 `--lens-height 0.30` | `data/qr_dataset_a04/`（173 文件）、`data/qr_dataset_pose_h030/`（102，h=0.30 补测：解码 99/100、位姿有效 99/100）、`data/qr_dataset_pose/`（102，h≈0.32 历史对照）、`data/qr_dataset_three/`（174） |
@@ -169,7 +169,7 @@ pose = cell_to_pose(path[0], 0.1)
 result = decode_qr("qr.png")
 ```
 
-C 联调时参考 `modules/simulation.py`，D 侧 A04 统一任务编排参考 `modules/d_delivery_task.py`（`channel="a04"`）。参数变化需同步记录依据。测试已覆盖任务书 T1–T5 的规划、跟踪、视觉与闭环，并补充随机目标导航、失败注入、手算对标与单因素敏感性分析（根 221 项 + A 包 30 项 unittest 全部通过）。物理距离/方向估计由 D6 位姿引导给出（标称内参、非实物标定），目标高度与机构包络已由 A Rev.2 定稿（Lift −210..+1340、Fork 670、672×418×2136 mm）；接触/重力/力控求解与实物标定不在纯仿真范围内。
+C 联调时参考 `modules/simulation.py`，D 侧 A04 统一任务编排参考 `modules/d_delivery_task.py`（`channel="a04"`）。参数变化需同步记录依据。测试已覆盖任务书 T1–T5 的规划、跟踪、视觉与闭环，并补充随机目标导航、失败注入、手算对标与单因素敏感性分析（根 222 项 + A 包 30 项 unittest 全部通过）。物理距离/方向估计由 D6 位姿引导给出（标称内参、非实物标定），目标高度与机构包络已由 A Rev.2 定稿（Lift −210..+1340、Fork 670、672×418×2136 mm）；接触/重力/力控求解与实物标定不在纯仿真范围内。
 
 ## Gitee 协作
 

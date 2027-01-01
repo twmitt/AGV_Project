@@ -125,7 +125,9 @@ A04-L 标称改 0.30 m，见下表首行）。
   本评估所用的 0.10 m 二维码物理边长仍为仿真假设，实物贴标后需按实尺寸更新。
 - **D（软件算法）**：主责 `estimate_pose()`（solvePnP）与视觉对准伺服；直接复用
   `b_sensor_spec.json:pose_guidance` 的 `camera_matrix`/`object_points_m`/`qr_data_side_m` 与
-  `classify_qr` 的 `landmark` 分类口径。注意：`modules/d_pose_guidance.ideal_corners()` 仍按整数 `qr_box_size_px=7` 重建理想角点，
-  若要把 h=0.30 补测集接进 `validate_d_pose_guidance.py` 回归，需改成按实际像素边长的亚像素角点（h=0.30 集真值目前取自 `labels_pose.csv`）。
+  `classify_qr` 的 `landmark` 分类口径。`modules/d_pose_guidance.ideal_corners()`/`ideal_pose()` 已支持按镜头高 h 的亚像素角点
+  重建真值（默认取 `lens_height_above_ground_m`=0.30 m：模块 7.254 px、总边长 210 px、真值深度 0.3005 m；传 `box_size_px=7`
+  回退历史整数近似），`tools/validate_d_pose_guidance.py` 默认回归 h=0.30 集（99/100、0.0032 m / 2.861°），
+  `--dataset data/qr_dataset_pose` 回归历史 h≈0.32 集（98/100、0.0022 m / 3.522°），两集均逐帧与 B 标签一致。
 - **C（控制系统）**：视觉对准控制，以 h=0.30 补测集角度误差最大 2.861° 逼近 5° 阈值作安全裕度参考。
 - **B（本文件）**：参数、带真值位姿测试集（h=0.30 补测集 + 历史对照集）、位姿误差评估与失效边界，统一入库可复现。
