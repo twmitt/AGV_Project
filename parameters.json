@@ -2,10 +2,10 @@
   "_basis": "当前主线为成员 A 的 AGV-A04-L 货架分层存取 Rev.2（六组六层货架 50x40 格、0.20 m/格、R=2 格=0.40 m；车体包络 640x418 mm、含车头下视相机 670x418x2136 mm，半对角 394.85 mm < 400 mm；底盘沿用四轮麦克纳姆 0.37 m 轴距 / 0.35 m 轮距 / 0.06117 m 轮半径、速度上限 0.50 m/s、设计加速度 0.30 m/s²；Fork_X 0..670 mm、Lift_Y -210..+1340 mm（含叉唇让位位，L1 落箱 -190 / 让位 -204）、对接门控 ±80 mm / ≤3°）。结构自参数源为 A_Cainiao_AGV/parameters_tote.json，地图源为 config/a03_map_raw.json（A 官方 50x40 原始图）；旧 AGV-A03/A03-R/A03-R2 模型、D4 菜鸟驿站 20x20 旧场景已从仓库移除。virtual_laser 为 D2 旧兼容接口口径（9 射线），A04 主流程 LiDAR 见 modules/controller_a04.py A04Structure（19 射线 / FOV 180° / 2.5 m）",
   "_a04_scope_note": {
     "applies_to": "本文件数值（地图 50x40 / 0.20 m、R=2 格=0.40 m、轴距 0.37 m、轮距 0.35 m、0.50 m/s、0.30 m/s²、33 kg 级质量预算）为 AGV-A04-L 底盘与地图冻结口径（A04 沿用 A03 麦轮底盘）；A04 本体结构/行程/弯道门控不在本文件，见下列参数源",
-    "a04_structure_source": "A：A_Cainiao_AGV/parameters_tote.json（Fork 670=390+280、层板/槽 500、支承 126、Lift -210..+1340（含叉唇让位位）、±80 mm、envelope 670x418x2136）",
-    "a04_sensor_source": "B：data/b_sensor_spec.json 的 a04 段（执行器限幅/限位、相机标称、码校验、LiDAR）",
-    "a04_controller_source": "C：modules/controller_a04.py 的 A04Structure（七相位门控、横偏迭代 ≤3 mm、货叉/举升梯形时长）",
-    "a04_docking_source": "D：modules/d_a04_docking.py 的 A04_SPEC（60 个正面对接格枚举、到位几何审计）",
+ "a04_structure_source": "A 李梦鑫：A_Cainiao_AGV/parameters_tote.json（Fork 670=390+280、层板/槽 500、支承 126、Lift -210..+1340（含叉唇让位位）、±80 mm、envelope 670x418x2136）",
+ "a04_sensor_source": "B 蔡欣妍：data/b_sensor_spec.json 的 a04 段（执行器限幅/限位、相机标称、码校验、LiDAR）",
+ "a04_controller_source": "C 陈席熠：modules/controller_a04.py 的 A04Structure（七相位门控、横偏迭代 ≤3 mm、货叉/举升梯形时长）",
+ "a04_docking_source": "D 李婌娴：modules/d_a04_docking.py 的 A04_SPEC（60 个正面对接格枚举、到位几何审计）",
     "consistency_guard": "四处参数一致性由 tests/test_a04_param_consistency.py 守护，任一侧漂移即失败",
     "removed_legacy": "A03-R2 关节臂（302.85 kg 工程折算质量、STOW 半对角 0.89478 m、R=5 半径冲突）与旧四层驿站 20x20 配置（含 config/station_params.json）已不在仓库，不再作为参数依据"
   },
