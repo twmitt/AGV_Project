@@ -221,3 +221,9 @@ git pull --ff-only origin main
 当前主线运动与地图参数统一读取根目录 `parameters.json`（AGV-A04-L 口径：50×40 格、0.20 m/格、膨胀 2 格=0.40 m、轴距 0.37 m、轮距 0.35 m、线速度上限 0.50 m/s、角速度上限 1.0 rad/s、设计加速度 0.30 m/s²、周期 0.05 s、二维码重试 3 次、目标识别率 0.90），依据成员 A 的 AGV-A04-L Rev.2 改造说明（`A_Cainiao_AGV/docs/AGV-A04L_货架分层存取改造说明.md`）与 `A_Cainiao_AGV/parameters_tote.json`；虚拟激光沿用成员 B 的扰动与传感口径（0.60 m、9 射线、±60°、安全距离 0.20 m），相机规格与 B 侧单因素扰动梯度位于 `data/b_sensor_spec.json`。
 
 运行彩色路径演示使用 `python demo_astar.py`。视觉评测默认调用 B 的扰动函数，使用 B 侧单因素扰动范围。可用 `python evaluate_vision.py --source reference` 运行保留的历史参考实现。
+
+## 交互式仿真系统（浏览器直接运行）
+
+双击 `simulator/agv_a04_simulator.html`（无需服务器与第三方依赖）即可操作完整项目流程：30 个真实订单与 50×40 世界地图来自 `config/d_orders_30.json`、`config/a03_map_raw.json`，由 `python simulator/build_simulator.py` 注入生成。
+
+支持放箱/取货切换、启动/暂停/单步/倍速、膨胀半径 R 单因素切换、LiDAR 19 射线与巡逻行人、C3 故障注入（面距/航向/横偏/二维码/行人侵入），并联动显示 A* 路径、实际轨迹、七相位 FSM、H−470/H−490/H−504 侧视机构动画与实时指标、原因码日志。

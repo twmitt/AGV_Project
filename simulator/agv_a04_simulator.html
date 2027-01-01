@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AGV-A04-L 视觉引导包裹投递 · 交互式仿真系统</title>
+<style>
+  :root {
+    --navy: #1e4fa8; --dark: #0e3f8c; --ink: #1a2230; --muted: #5a6678;
+    --line: #d6dce5; --pale: #f0f5fc; --cap: #e8eff8; --ok: #0f8a5f;
+    --warn: #c97a00; --err: #c62828; --bg: #f4f6fa;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; color: var(--ink); background: var(--bg); font-size: 13px; }
+  header { height: 54px; background: var(--navy); color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; }
+  header h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: .5px; }
+  header .sub { font-size: 12px; color: #dce7fb; }
+  header .badges { display: flex; gap: 8px; align-items: center; }
+  header .badge { background: rgba(255,255,255,.16); border-radius: 12px; padding: 4px 10px; font-size: 12px; }
+  .wrap { padding: 10px 14px 8px; display: grid; grid-template-columns: minmax(540px, 1.35fr) minmax(400px, .95fr); gap: 12px; height: calc(100vh - 148px); min-height: 560px; }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 8px; display: flex; flex-direction: column; overflow: hidden; }
+  .ptitle { background: var(--cap); border-bottom: 1px solid var(--line); padding: 7px 12px; font-weight: 700; color: var(--dark); font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+  .ptitle small { font-weight: 400; color: var(--muted); font-size: 11px; }
+  #mapBox { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; background: #fff; padding: 6px; overflow: hidden; }
+  #mapCanvas { max-width: 100%; max-height: 100%; border: 1px solid var(--line); cursor: crosshair; image-rendering: auto; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; padding: 6px 12px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); }
+  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; vertical-align: -2px; margin-right: 3px; }
+  .right { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding-right: 2px; }
+  .flow { display: flex; flex-wrap: wrap; gap: 4px; padding: 9px 10px; }
+  .step { border: 1px solid var(--line); border-radius: 5px; padding: 5px 7px; font-size: 11px; color: var(--muted); background: #fafbfd; min-width: 62px; text-align: center; }
+  .step.done { background: #e6f6ef; border-color: #9bd8bf; color: var(--ok); }
+  .step.active { background: var(--navy); border-color: var(--navy); color: #fff; font-weight: 700; box-shadow: 0 0 0 2px #cfe0fa; }
+  .step.fail { background: #fdeaea; border-color: #ef9a9a; color: var(--err); font-weight: 700; }
+  .sideview { padding: 4px 8px 6px; display: flex; align-items: center; justify-content: center; }
+  #sideCanvas { width: 100%; max-height: 215px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px 10px; }
+  .kpi { background: var(--pale); border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; }
+  .kpi .k { font-size: 10px; color: var(--muted); }
+  .kpi .v { font-size: 15px; font-weight: 700; color: var(--dark); margin-top: 2px; font-family: Consolas, "Microsoft YaHei", monospace; }
+  .kpi .v.ok { color: var(--ok); } .kpi .v.err { color: var(--err); }
+  .logbox { height: 118px; overflow-y: auto; padding: 6px 10px; font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; line-height: 1.55; background: #fbfcfe; }
+  .logbox div { border-bottom: 1px dashed #e8ecf2; padding: 1px 0; }
+  .logbox .t { color: var(--muted); } .logbox .ok { color: var(--ok); } .logbox .err { color: var(--err); } .logbox .act { color: var(--navy); font-weight: 700; }
+  .controls { border-top: 1px solid var(--line); background: #fff; padding: 8px 14px; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; min-height: 82px; }
+  .group { display: flex; align-items: center; gap: 6px; }
+  .group label { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  select, button { font-family: inherit; font-size: 12px; border: 1px solid var(--line); border-radius: 5px; padding: 6px 9px; background: #fff; color: var(--ink); cursor: pointer; }
+  select:focus, button:focus { outline: 2px solid #b9d2f8; }
+  button.primary { background: var(--navy); border-color: var(--navy); color: #fff; font-weight: 700; }
+  button.primary:hover { background: var(--dark); }
+  button.warn { background: #fff7e8; border-color: #f0c987; color: #9a5b00; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .chk { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: var(--ink); }
+  .status { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .pill { border-radius: 12px; padding: 5px 12px; font-weight: 700; font-size: 12px; background: #eef2f8; color: var(--muted); }
+  .pill.RUN { background: #e6f0ff; color: var(--navy); } .pill.DONE { background: #e6f6ef; color: var(--ok); }
+  .pill.SAFE_STOP { background: #fdeaea; color: var(--err); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; padding: 6px 9px; }
+  .seg button.on { background: var(--navy); color: #fff; }
+  .banner { padding: 7px 12px; font-size: 12px; border-bottom: 1px solid var(--line); background: #f7faff; color: var(--dark); }
+  .banner.err { background: #fff1f1; color: var(--err); }
+</style>
+</head>
+<body>
+<header>
+  <h1>AGV-A04-L 视觉引导包裹投递 · 交互式仿真系统</h1>
+  <div class="badges">
+    <span class="badge">50×40 栅格 · 0.20 m/格</span>
+    <span class="badge">六组六层货架</span>
+    <span class="badge">A/B/C/D 参数口径 00fc4f3</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- 左侧：仓库地图 -->
+  <div class="panel">
+    <div class="ptitle"><span>仓库平面与小车作业过程</span><small id="mapMeta">A* 27 步 / 5.40 m · R=0.40 m</small></div>
+    <div class="banner" id="banner">就绪：选择订单与作业模式，点击「开始作业」。点击地图中的蓝色对接格可直接切换订单。</div>
+    <div id="mapBox"><canvas id="mapCanvas" width="800" height="640"></canvas></div>
+    <div class="legend">
+      <span><i style="background:#3c4350"></i>墙体/货架</span>
+      <span><i style="background:#ffd6a5"></i>膨胀禁行区</span>
+      <span><i style="background:#1e6fe8"></i>A* 规划路径</span>
+      <span><i style="background:#8b3dff"></i>实际跟踪轨迹</span>
+      <span><i style="background:#1e4fa8"></i>AGV-A04-L</span>
+      <span><i style="background:#f2b632"></i>巡逻行人</span>
+      <span><i style="background:#e53935"></i>目标对接格</span>
+    </div>
+  </div>
+
+  <!-- 右侧：流程、机构、指标、日志 -->
+  <div class="right">
+    <div class="panel">
+      <div class="ptitle"><span>七相位交接流程（FSM）</span><small id="phaseMeta">放箱 deposit</small></div>
+      <div class="flow" id="flow"></div>
+    </div>
+    <div class="panel">
+      <div class="ptitle"><span>货叉 / 托台侧视机构动画</span><small id="sideMeta">H−470 扫码 · H−490 落箱 · H−504 让位</small></div>
+      <div class="sideview"><canvas id="sideCanvas" width="640" height="230"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="ptitle"><span>实时运行指标</span><small id="orderMeta">AGV-BIN-001 · B1-L1</small></div>
+      <div class="kpis" id="kpis"></div>
+    </div>
+    <div class="panel">
+      <div class="ptitle"><span>作业事件日志</span><small>C3 原因码 / 7 相位门控</small></div>
+      <div class="logbox" id="log"></div>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="group"><label>订单</label><select id="orderSel"></select></div>
+  <div class="group"><label>作业</label>
+    <div class="seg"><button id="btnDeposit" class="on">放箱</button><button id="btnRetrieve">取货</button></div>
+  </div>
+  <div class="group"><button id="btnStart" class="primary">▶ 开始作业</button><button id="btnPause">暂停</button><button id="btnStep">单步</button><button id="btnReset">重置</button></div>
+  <div class="group"><label>倍速</label><select id="speedSel"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option><option value="8">8×</option></select></div>
+  <div class="group"><label>膨胀 R</label><select id="radiusSel"><option value="1">0.20 m (1格)</option><option value="2" selected>0.40 m (2格)</option><option value="3">0.60 m (3格)</option><option value="4">0.80 m (4格)</option></select></div>
+  <div class="group"><label>故障注入</label><select id="faultSel">
+    <option value="none">无（正常作业）</option>
+    <option value="E_FACE_DIST">面距超差 &gt;±80 mm</option>
+    <option value="E_HEADING">航向超差 &gt;3°</option>
+    <option value="E_LATERAL">横偏 &gt;100 mm</option>
+    <option value="E_QR">二维码错码 3 次</option>
+    <option value="E_LIDAR">LiDAR 行人侵入</option>
+  </select></div>
+  <div class="group">
+    <label class="chk"><input type="checkbox" id="chkInf" checked />膨胀层</label>
+    <label class="chk"><input type="checkbox" id="chkPath" checked />A* 路径</label>
+    <label class="chk"><input type="checkbox" id="chkLidar" checked />LiDAR</label>
+    <label class="chk"><input type="checkbox" id="chkPed" checked />巡逻行人</label>
+  </div>
+  <div class="group"><button id="btnBatch" class="warn">连续演示 3 单</button></div>
+  <div class="status"><span class="pill" id="statePill">IDLE</span></div>
+</div>
+
+<script>
+/* ====== 项目真实数据（由 build_simulator.py 从 config/*.json 注入） ====== */
+const W = 50, H = 40, RES = 0.20;
+const RAW_GRID = [[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1],[1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1],[1,0,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]];
+const WORLD_GRID = RAW_GRID.slice().reverse(); // d_a03_planning.load_world_map：翻转为 +y 向上的世界栅格
+const ORDERS = {"AGV-BIN-001":{"goal_cell":[14,16],"target_qr":"AGV-BIN-001","goal_theta_rad":-1.5707963267948966,"height_m":0.3,"shelf_id":"RACK_B1","rack":"B1","shelf_cell":[14,19],"dock_face_m":0.5,"layer":1,"layer_height_m":0.3,"layer_code":"RACK-B1-L1","lift_mm":-170.0,"fork_x_mm":670.0},"AGV-BIN-002":{"goal_cell":[24,16],"target_qr":"AGV-BIN-002","goal_theta_rad":-1.5707963267948966,"height_m":1.2,"shelf_id":"RACK_B2","rack":"B2","shelf_cell":[24,19],"dock_face_m":0.5,"layer":4,"layer_height_m":1.2,"layer_code":"RACK-B2-L4","lift_mm":730.0,"fork_x_mm":670.0},"AGV-BIN-003":{"goal_cell":[14,14],"target_qr":"AGV-BIN-003","goal_theta_rad":1.5707963267948966,"height_m":0.6,"shelf_id":"RACK_A1","rack":"A1","shelf_cell":[14,11],"dock_face_m":0.5,"layer":2,"layer_height_m":0.6,"layer_code":"RACK-A1-L2","lift_mm":130.0,"fork_x_mm":670.0},"AGV-BIN-004":{"goal_cell":[42,16],"target_qr":"AGV-BIN-004","goal_theta_rad":-1.5707963267948966,"height_m":0.6,"shelf_id":"RACK_B3","rack":"B3","shelf_cell":[42,19],"dock_face_m":0.5,"layer":2,"layer_height_m":0.6,"layer_code":"RACK-B3-L2","lift_mm":130.0,"fork_x_mm":670.0},"AGV-BIN-005":{"goal_cell":[24,14],"target_qr":"AGV-BIN-005","goal_theta_rad":1.5707963267948966,"height_m":0.6,"shelf_id":"RACK_A2","rack":"A2","shelf_cell":[24,11],"dock_face_m":0.5,"layer":2,"layer_height_m":0.6,"layer_code":"RACK-A2-L2","lift_mm":130.0,"fork_x_mm":670.0},"AGV-BIN-006":{"goal_cell":[42,14],"target_qr":"AGV-BIN-006","goal_theta_rad":1.5707963267948966,"height_m":1.8,"shelf_id":"RACK_A3","rack":"A3","shelf_cell":[42,11],"dock_face_m":0.5,"layer":6,"layer_height_m":1.8,"layer_code":"RACK-A3-L6","lift_mm":1330.0,"fork_x_mm":670.0},"AGV-BIN-007":{"goal_cell":[13,16],"target_qr":"AGV-BIN-007","goal_theta_rad":-1.5707963267948966,"height_m":1.2,"shelf_id":"RACK_B1","rack":"B1","shelf_cell":[13,19],"dock_face_m":0.5,"layer":4,"layer_height_m":1.2,"layer_code":"RACK-B1-L4","lift_mm":730.0,"fork_x_mm":670.0},"AGV-BIN-008":{"goal_cell":[25,16],"target_qr":"AGV-BIN-008","goal_theta_rad":-1.5707963267948966,"height_m":0.6,"shelf_id":"RACK_B2","rack":"B2","shelf_cell":[25,19],"dock_face_m":0.5,"layer":2,"layer_height_m":0.6,"layer_code":"RACK-B2-L2","lift_mm":130.0,"fork_x_mm":670.0},"AGV-BIN-009":{"goal_cell":[13,14],"target_qr":"AGV-BIN-009","goal_theta_rad":1.5707963267948966,"height_m":0.9,"shelf_id":"RACK_A1","rack":"A1","shelf_cell":[13,11],"dock_face_m":0.5,"layer":3,"layer_height_m":0.9,"layer_code":"RACK-A1-L3","lift_mm":430.0,"fork_x_mm":670.0},"AGV-BIN-010":{"goal_cell":[43,16],"target_qr":"AGV-BIN-010","goal_theta_rad":-1.5707963267948966,"height_m":1.5,"shelf_id":"RACK_B3","rack":"B3","shelf_cell":[43,19],"dock_face_m":0.5,"layer":5,"layer_height_m":1.5,"layer_code":"RACK-B3-L5","lift_mm":1030.0,"fork_x_mm":670.0},"AGV-BIN-011":{"goal_cell":[25,14],"target_qr":"AGV-BIN-011","goal_theta_rad":1.5707963267948966,"height_m":0.3,"shelf_id":"RACK_A2","rack":"A2","shelf_cell":[25,11],"dock_face_m":0.5,"layer":1,"layer_height_m":0.3,"layer_code":"RACK-A2-L1","lift_mm":-170.0,"fork_x_mm":670.0},"AGV-BIN-012":{"goal_cell":[43,14],"target_qr":"AGV-BIN-012","goal_theta_rad":1.5707963267948966,"height_m":0.6,"shelf_id":"RACK_A3","rack":"A3","shelf_cell":[43,11],"dock_face_m":0.5,"layer":2,"layer_height_m":0.6,"layer_code":"RACK-A3-L2","lift_mm":130.0,"fork_x_mm":670.0},"AGV-BIN-013":{"goal_cell":[12,16],"target_qr":"AGV-BIN-013","goal_theta_rad":-1.5707963267948966,"height_m":1.8,"shelf_id":"RACK_B1","rack":"B1","shelf_cell":[12,19],"dock_face_m":0.5,"layer":6,"layer_height_m":1.8,"layer_code":"RACK-B1-L6","lift_mm":1330.0,"fork_x_mm":670.0},"AGV-BIN-014":{"goal_cell":[26,16],"target_qr":"AGV-BIN-014","goal_theta_rad":-1.5707963267948966,"height_m":1.8,"shelf_id":"RACK_B2","rack":"B2","shelf_cell":[26,19],"dock_face_m":0.5,"layer":6,"layer_height_m":1.8,"layer_code":"RACK-B2-L6","lift_mm":1330.0,"fork_x_mm":670.0},"AGV-BIN-015":{"goal_cell":[12,14],"target_qr":"AGV-BIN-015","goal_theta_rad":1.5707963267948966,"height_m":1.5,"shelf_id":"RACK_A1","rack":"A1","shelf_cell":[12,11],"dock_face_m":0.5,"layer":5,"layer_height_m":1.5,"layer_code":"RACK-A1-L5","lift_mm":1030.0,"fork_x_mm":670.0},"AGV-BIN-016":{"goal_cell":[44,16],"target_qr":"AGV-BIN-016","goal_theta_rad":-1.5707963267948966,"height_m":1.5,"shelf_id":"RACK_B3","rack":"B3","shelf_cell":[44,19],"dock_face_m":0.5,"layer":5,"layer_height_m":1.5,"layer_code":"RACK-B3-L5","lift_mm":1030.0,"fork_x_mm":670.0},"AGV-BIN-017":{"goal_cell":[26,14],"target_qr":"AGV-BIN-017","goal_theta_rad":1.5707963267948966,"height_m":0.9,"shelf_id":"RACK_A2","rack":"A2","shelf_cell":[26,11],"dock_face_m":0.5,"layer":3,"layer_height_m":0.9,"layer_code":"RACK-A2-L3","lift_mm":430.0,"fork_x_mm":670.0},"AGV-BIN-018":{"goal_cell":[44,14],"target_qr":"AGV-BIN-018","goal_theta_rad":1.5707963267948966,"height_m":0.9,"shelf_id":"RACK_A3","rack":"A3","shelf_cell":[44,11],"dock_face_m":0.5,"layer":3,"layer_height_m":0.9,"layer_code":"RACK-A3-L3","lift_mm":430.0,"fork_x_mm":670.0},"AGV-BIN-019":{"goal_cell":[11,16],"target_qr":"AGV-BIN-019","goal_theta_rad":-1.5707963267948966,"height_m":0.6,"shelf_id":"RACK_B1","rack":"B1","shelf_cell":[11,19],"dock_face_m":0.5,"layer":2,"layer_height_m":0.6,"layer_code":"RACK-B1-L2","lift_mm":130.0,"fork_x_mm":670.0},"AGV-BIN-020":{"goal_cell":[27,16],"target_qr":"AGV-BIN-020","goal_theta_rad":-1.5707963267948966,"height_m":0.9,"shelf_id":"RACK_B2","rack":"B2","shelf_cell":[27,19],"dock_face_m":0.5,"layer":3,"layer_height_m":0.9,"layer_code":"RACK-B2-L3","lift_mm":430.0,"fork_x_mm":670.0},"AGV-BIN-021":{"goal_cell":[11,14],"target_qr":"AGV-BIN-021","goal_theta_rad":1.5707963267948966,"height_m":1.8,"shelf_id":"RACK_A1","rack":"A1","shelf_cell":[11,11],"dock_face_m":0.5,"layer":6,"layer_height_m":1.8,"layer_code":"RACK-A1-L6","lift_mm":1330.0,"fork_x_mm":670.0},"AGV-BIN-022":{"goal_cell":[45,16],"target_qr":"AGV-BIN-022","goal_theta_rad":-1.5707963267948966,"height_m":1.2,"shelf_id":"RACK_B3","rack":"B3","shelf_cell":[45,19],"dock_face_m":0.5,"layer":4,"layer_height_m":1.2,"layer_code":"RACK-B3-L4","lift_mm":730.0,"fork_x_mm":670.0},"AGV-BIN-023":{"goal_cell":[27,14],"target_qr":"AGV-BIN-023","goal_theta_rad":1.5707963267948966,"height_m":1.5,"shelf_id":"RACK_A2","rack":"A2","shelf_cell":[27,11],"dock_face_m":0.5,"layer":5,"layer_height_m":1.5,"layer_code":"RACK-A2-L5","lift_mm":1030.0,"fork_x_mm":670.0},"AGV-BIN-024":{"goal_cell":[45,14],"target_qr":"AGV-BIN-024","goal_theta_rad":1.5707963267948966,"height_m":0.3,"shelf_id":"RACK_A3","rack":"A3","shelf_cell":[45,11],"dock_face_m":0.5,"layer":1,"layer_height_m":0.3,"layer_code":"RACK-A3-L1","lift_mm":-170.0,"fork_x_mm":670.0},"AGV-BIN-025":{"goal_cell":[10,16],"target_qr":"AGV-BIN-025","goal_theta_rad":-1.5707963267948966,"height_m":1.2,"shelf_id":"RACK_B1","rack":"B1","shelf_cell":[10,19],"dock_face_m":0.5,"layer":4,"layer_height_m":1.2,"layer_code":"RACK-B1-L4","lift_mm":730.0,"fork_x_mm":670.0},"AGV-BIN-026":{"goal_cell":[28,16],"target_qr":"AGV-BIN-026","goal_theta_rad":-1.5707963267948966,"height_m":1.2,"shelf_id":"RACK_B2","rack":"B2","shelf_cell":[28,19],"dock_face_m":0.5,"layer":4,"layer_height_m":1.2,"layer_code":"RACK-B2-L4","lift_mm":730.0,"fork_x_mm":670.0},"AGV-BIN-027":{"goal_cell":[10,14],"target_qr":"AGV-BIN-027","goal_theta_rad":1.5707963267948966,"height_m":0.3,"shelf_id":"RACK_A1","rack":"A1","shelf_cell":[10,11],"dock_face_m":0.5,"layer":1,"layer_height_m":0.3,"layer_code":"RACK-A1-L1","lift_mm":-170.0,"fork_x_mm":670.0},"AGV-BIN-028":{"goal_cell":[46,16],"target_qr":"AGV-BIN-028","goal_theta_rad":-1.5707963267948966,"height_m":0.9,"shelf_id":"RACK_B3","rack":"B3","shelf_cell":[46,19],"dock_face_m":0.5,"layer":3,"layer_height_m":0.9,"layer_code":"RACK-B3-L3","lift_mm":430.0,"fork_x_mm":670.0},"AGV-BIN-029":{"goal_cell":[28,14],"target_qr":"AGV-BIN-029","goal_theta_rad":1.5707963267948966,"height_m":1.5,"shelf_id":"RACK_A2","rack":"A2","shelf_cell":[28,11],"dock_face_m":0.5,"layer":5,"layer_height_m":1.5,"layer_code":"RACK-A2-L5","lift_mm":1030.0,"fork_x_mm":670.0},"AGV-BIN-030":{"goal_cell":[46,14],"target_qr":"AGV-BIN-030","goal_theta_rad":1.5707963267948966,"height_m":1.2,"shelf_id":"RACK_A3","rack":"A3","shelf_cell":[46,11],"dock_face_m":0.5,"layer":4,"layer_height_m":1.2,"layer_code":"RACK-A3-L4","lift_mm":730.0,"fork_x_mm":670.0}};
+const ORDER_IDS = Object.keys(ORDERS);
+const START = [14, 4];                       // d_a03_planning.START（世界格，源自 A03 图像 (14,35)）
+const LAYER_MM = [300, 600, 900, 1200, 1500, 1800]; // A 侧六层层高
+const goalWorld = o => [o.goal_cell[0], H - 1 - o.goal_cell[1]];
+const shelfWorld = o => [o.shelf_cell[0], H - 1 - o.shelf_cell[1]];
+const mx = x => x * CELL + CELL / 2;
+const my = y => (H - 1 - y) * CELL + CELL / 2;
+const SPECS = {
+  face_mm: 500, face_tol: 80, heading_tol: 3, lateral_tol: 3, lateral_max: 100, lateral_decay: 0.05, lateral_iter: 6,
+  lift_min: -210, lift_max: 1340, fork_max: 670, stage1: 390, stage2: 280,
+  fork_time: 3.0, scan_offset: -470, release_offset: -490, clear_offset: -504,
+  max_speed: 0.50, accel: 0.30, lidar_rays: 19, lidar_fov: 180, lidar_range: 2.5, lidar_safe: 0.20
+};
+
+/* ====== 地图膨胀（modules/map_model.py map_inflate 同口径：方形核含对角） ====== */
+function inflateGrid(radius) {
+  const g = Array.from({length: H}, () => new Array(W).fill(0));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!WORLD_GRID[y][x]) continue;
+    for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
+      const ny = y + dy, nx = x + dx;
+      if (ny >= 0 && ny < H && nx >= 0 && nx < W) g[ny][nx] = 1;
+    }
+  }
+  return g;
+}
+
+/* ====== 四邻域 A*（modules/astar.py 同口径） ====== */
+function astar(grid, start, goal) {
+  const key = (x, y) => y * W + x;
+  const h = (x, y) => Math.abs(x - goal[0]) + Math.abs(y - goal[1]);
+  if (grid[start[1]][start[0]] || grid[goal[1]][goal[0]]) return [];
+  const open = [{x: start[0], y: start[1], g: 0, f: h(start[0], start[1]), seq: 0}];
+  const cost = new Map([[key(start[0], start[1]), 0]]);
+  const parent = new Map(), closed = new Set();
+  let seq = 1;
+  while (open.length) {
+    open.sort((a, b) => a.f - b.f || b.g - a.g || a.seq - b.seq);
+    const cur = open.shift(), k = key(cur.x, cur.y);
+    if (closed.has(k)) continue;
+    closed.add(k);
+    if (cur.x === goal[0] && cur.y === goal[1]) {
+      const path = []; let p = k;
+      while (p !== undefined) { path.push([p % W, Math.floor(p / W)]); p = parent.get(p); }
+      return path.reverse();
+    }
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      const nx = cur.x + dx, ny = cur.y + dy;
+      if (nx < 0 || nx >= W || ny < 0 || ny >= H || grid[ny][nx]) continue;
+      const nk = key(nx, ny), ng = cur.g + 1;
+      if (closed.has(nk) || ng >= (cost.get(nk) ?? Infinity)) continue;
+      cost.set(nk, ng); parent.set(nk, k);
+      open.push({x: nx, y: ny, g: ng, f: ng + h(nx, ny), seq: seq++});
+    }
+  }
+  return [];
+}
+
+/* ====== 仿真状态 ====== */
+const S = {
+  orderId: ORDER_IDS[0], mode: 'deposit', radius: 2, fault: 'none',
+  speed: 2, running: false, paused: false, batchLeft: 0, batchPass: 0, batchFail: 0,
+  state: 'IDLE', stageIdx: -1, t: 0, stageT: 0,
+  pose: {x: START[0]*RES, y: START[1]*RES, theta: -Math.PI/2},
+  path: [], inflated: [], track: [], planSteps: 0, planDist: 0,
+  lift: 0, fork: 0, toteOnFork: true, toteOnShelf: false,
+  faceErr: 0, headErr: 0, lateralErr: 32.4, lateralTrace: [],
+  collisions: 0, reason: '', logs: [], pedWait: 0, qrTries: 0,
+  finalPosErr: 0, finalHeadErr: 0, driveTime: 0, phaseDone: []
+};
+const DEPOSIT = ['RAISE','IDENTIFY','ALIGN','FORK','LOWER','RETRACT','RESET'];
+const RETRIEVE = ['RAISE','IDENTIFY','ALIGN','FORK','PICKUP','RETRACT','RESET'];
+const phases = () => S.mode === 'deposit' ? DEPOSIT : RETRIEVE;
+
+const $ = id => document.getElementById(id);
+const canvas = $('mapCanvas'), ctx = canvas.getContext('2d');
+const side = $('sideCanvas'), sctx = side.getContext('2d');
+const CELL = 16; // 50*16=800, 40*16=640
+
+function log(msg, cls='') {
+  const stamp = S.t.toFixed(1).padStart(5, ' ');
+  S.logs.push({t: stamp, msg, cls});
+  if (S.logs.length > 160) S.logs.shift();
+  const box = $('log');
+  box.innerHTML = S.logs.map(l => `<div><span class="t">[${l.t}s]</span> <span class="${l.cls}">${l.msg}</span></div>`).join('');
+  box.scrollTop = box.scrollHeight;
+}
+function setBanner(text, isErr=false) { const b=$('banner'); b.textContent=text; b.className='banner'+(isErr?' err':''); }
+function setState(st) { S.state = st; const p=$('statePill'); p.textContent=st; p.className='pill '+st; }
+function order() { return ORDERS[S.orderId]; }
+function layerH() { return LAYER_MM[order().layer - 1]; }
+function liftFor(offset) { return layerH() + offset; }
+
+function initOrder(id) {
+  S.orderId = id;
+  S.running = false; S.paused = false; S.batchLeft = 0;
+  S.state = 'IDLE'; S.stageIdx = -1; S.t = 0; S.stageT = 0;
+  S.pose = {x: START[0]*RES, y: START[1]*RES, theta: -Math.PI/2};
+  S.lift = 0; S.fork = 0; S.toteOnFork = S.mode === 'deposit'; S.toteOnShelf = S.mode === 'retrieve';
+  S.track = [[S.pose.x / RES, S.pose.y / RES]];
+  S.faceErr = 0; S.headErr = 0; S.lateralErr = 32.4; S.lateralTrace = [32.4];
+  S.collisions = 0; S.reason = ''; S.logs = []; S.pedWait = 0; S.qrTries = 0; S.dockT = 0;
+  S.finalPosErr = 0; S.finalHeadErr = 0; S.driveTime = 0; S.phaseDone = [];
+  S.inflated = inflateGrid(S.radius);
+  const goal = goalWorld(order());
+  S.path = astar(S.inflated, START, goal);
+  S.pathIdx = 0;
+  S.planSteps = Math.max(0, S.path.length - 1);
+  S.planDist = S.planSteps * RES;
+  $('orderSel').value = id;
+  $('phaseMeta').textContent = (S.mode === 'deposit' ? '放箱 deposit' : '取货 retrieve') + ' · ' + order().layer_code;
+  $('orderMeta').textContent = `${S.orderId} · ${order().rack}-L${order().layer} · H=${order().layer_height_m.toFixed(2)} m`;
+  const reach = S.path.length > 0;
+  $('mapMeta').textContent = reach
+    ? `A* ${S.planSteps} 步 / ${S.planDist.toFixed(2)} m · R=${(S.radius*RES).toFixed(2)} m`
+    : `R=${(S.radius*RES).toFixed(2)} m 对接位被膨胀覆盖 · 不可达`;
+  setBanner(reach
+    ? `任务：${S.orderId} → ${order().rack}-L${order().layer}，A* ${S.planSteps} 步 / ${S.planDist.toFixed(2)} m，面距 500±80 mm、航向 ≤3°、横偏 ≤3 mm。`
+    : `不可达：膨胀半径 R=${(S.radius*RES).toFixed(2)} m 已覆盖对接格，与 D7 敏感性结论一致（R≤0.40 m 可达，R≥0.60 m 不可达）。`, !reach);
+  setState('IDLE'); renderFlow(); renderKpis(); draw();
+}
+
+function start() {
+  if (!S.path.length) { log('规划不可达，无法启动：请减小膨胀半径 R。','err'); return; }
+  if (S.state === 'DONE' || S.state === 'SAFE_STOP') initOrder(S.orderId);
+  S.running = true; S.paused = false;
+  setState('RUN');
+  log(`START：${S.orderId} (${S.mode === 'deposit' ? '放箱' : '取货'} → ${order().rack}-L${order().layer})，世界起点 (${START}) → 对接格 (${goalWorld(order())})`, 'act');
+  log(`PLAN：四邻域 A* + 方形膨胀 R=${S.radius} 格，${S.planSteps} 步 / ${S.planDist.toFixed(2)} m`, 'ok');
+  log('DRIVE：Pure Pursuit + 航向/距离双环 P，梯形速度上限 0.50 m/s，LiDAR 19 射线净空监视');
+  S.stageIdx = -1;
+  renderFlow();
+}
+
+function fail(code, msg) {
+  S.running = false; S.reason = code;
+  setState('SAFE_STOP');
+  S.phaseDone.push(phases()[S.stageIdx] || 'DRIVE');
+  setBanner(`SAFE_STOP [${code}]：${msg}。禁止带箱或伸叉行驶，点击「重置」回 STOW 后恢复。`, true);
+  log(`SAFE_STOP [${code}]：${msg}`, 'err');
+  renderFlow(); renderKpis(); draw();
+  if (S.batchLeft > 0) {
+    S.batchFail++; S.batchLeft--;
+    log(`批量演示：失败 ${S.batchFail} 单，剩余 ${S.batchLeft} 单`, 'err');
+    if (S.batchLeft === 0) log(`=== 连续演示结束：通过 ${S.batchPass} / 失败 ${S.batchFail} ===`, 'err');
+  }
+}
+function finish() {
+  S.running = false;
+  setState('DONE');
+  const ok = S.finalPosErr <= 0.10 && S.finalHeadErr <= 5 && S.collisions === 0;
+  setBanner(`DONE：${S.orderId} 完成${S.mode === 'deposit' ? '放箱' : '取货'}；耗时 ${S.t.toFixed(1)} s，终点 ${S.finalPosErr.toFixed(4)} m / ${S.finalHeadErr.toFixed(2)}°、碰撞 ${S.collisions}，${ok ? '门控 ALLOW，判定 PASS' : '判定 FAIL'}。`);
+  log(`DONE：终点 ${S.finalPosErr.toFixed(4)} m / ${S.finalHeadErr.toFixed(2)}°，面距误差 ${S.faceErr.toFixed(1)} mm，横偏残差 ${S.lateralErr.toFixed(3)} mm，碰撞 ${S.collisions}`, 'ok');
+  renderFlow(); renderKpis(); draw();
+  if (S.batchLeft > 0) {
+    S.batchPass++; S.batchLeft--;
+    log(`批量演示：通过 ${S.batchPass} 单，剩余 ${S.batchLeft} 单`, 'ok');
+    if (S.batchLeft === 0) log(`=== 连续演示结束：通过 ${S.batchPass} / 失败 ${S.batchFail} ===`, 'ok');
+  }
+}
+function nextStage() {
+  if (S.stageIdx >= 0) S.phaseDone.push(phases()[S.stageIdx]);
+  S.stageIdx++; S.stageT = 0;
+  if (S.stageIdx >= phases().length) { finish(); return; }
+  const ph = phases()[S.stageIdx];
+  log(`相位 ${S.stageIdx+1}/${phases().length}：${ph}`, 'act');
+  if (ph === 'RAISE') {
+    const target = liftFor(SPECS.scan_offset);
+    log(`RAISE → H−470 扫码位 ${target.toFixed(0)} mm（Lift_Y 梯形速度 0.3305 m/s）`);
+  } else if (ph === 'IDENTIFY') {
+    S.qrTries = 0;
+    log(`IDENTIFY：层口牌 ${order().layer_code} + 货物码 ${S.orderId}，类别 cargo 校验`);
+  } else if (ph === 'ALIGN') {
+    S.lateralErr = S.fault === 'E_LATERAL' ? 128.0 : 32.4;
+    S.lateralTrace = [S.lateralErr];
+    log(`ALIGN：初始横偏 ${S.lateralErr.toFixed(1)} mm，按 err×0.05^n 迭代至 ≤3 mm`);
+  } else if (ph === 'FORK') {
+    if (S.mode === 'retrieve') log('FORK：先降 34 mm 至 H−504 叉唇让位位，空叉入槽');
+    else log('FORK：两级同步前伸 390+280 = 670 mm（梯形 3.0 s）');
+  } else if (ph === 'LOWER') log('LOWER：降 20 mm 至 H−490 落箱，料箱底面贴层板');
+  else if (ph === 'PICKUP') log('PICKUP：升 34 mm（14 mm 让位间隙 + 20 mm 托起）至 H−470');
+  else if (ph === 'RETRACT') log(S.mode === 'deposit' ? 'RETRACT：先降 14 mm 至 H−504 让位，空叉收回（避免叉唇钩箱）' : 'RETRACT：带箱收回货叉');
+  else if (ph === 'RESET') log('RESET：Lift_Y 与 Fork_X 回 STOW（0 / 0）');
+  renderFlow();
+}
+
+function pedestrians() {
+  const t = S.t;
+  return [
+    {x: 8 + 12 * (0.5 + 0.5*Math.sin(t*0.22)), y: 16.0 + 0.8*Math.cos(t*0.3)},
+    {x: 30 + 10 * (0.5 + 0.5*Math.cos(t*0.18)), y: 13.0 + 0.6*Math.sin(t*0.25)}
+  ];
+}
+function nearestPed() {
+  if (!$('chkPed').checked) return 99;
+  let m = 99;
+  for (const p of pedestrians()) m = Math.min(m, Math.hypot(p.x*RES - S.pose.x, p.y*RES - S.pose.y));
+  return m;
+}
+
+/* ====== 仿真步进（dt 秒） ====== */
+function step(dt) {
+  if (!S.running || S.paused) return;
+  S.t += dt; S.stageT += dt;
+  if (S.state !== 'RUN') return;
+
+  const wrapPi = a => { while (a > Math.PI) a -= 2*Math.PI; while (a < -Math.PI) a += 2*Math.PI; return a; };
+  const pedDist = nearestPed();
+  if (S.fault === 'E_LIDAR' && S.t > 6.0) { fail('E_LIDAR', `LiDAR 19 射线检测到行人侵入安全距离（<${SPECS.lidar_safe} m）`); return; }
+
+  // 阶段 0：DRIVE（路径跟踪 → 对接位姿双环精调）
+  if (S.stageIdx < 0) {
+    if (S.stageT > 45) { fail('E_DOCK_ACTUAL', '对接超时：路径跟踪未能在 45 s 内收敛至对接位'); return; }
+    if (S.pedWait > 0) { S.pedWait -= dt; return; }
+    if ($('chkPed').checked && pedDist < 0.34 && S.pose.y > 1.0) { S.pedWait = 0.6; log('避障：LiDAR 检出巡逻行人，减速等待 0.6 s', 'act'); return; }
+    let targetIdx = S.pathIdx || 0, best = Infinity;
+    for (let i = Math.max(0, targetIdx - 1); i < S.path.length; i++) {
+      const d = Math.hypot(S.path[i][0]*RES - S.pose.x, S.path[i][1]*RES - S.pose.y);
+      if (d < best) { best = d; targetIdx = i; }
+    }
+    S.pathIdx = Math.max(S.pathIdx || 0, targetIdx);
+    const lookIdx = Math.min(S.path.length - 1, S.pathIdx + 2);
+    const tx = S.path[lookIdx][0]*RES, ty = S.path[lookIdx][1]*RES;
+    const goal = goalWorld(order());
+    const gx = goal[0]*RES, gy = goal[1]*RES;
+    const distGoal = Math.hypot(gx - S.pose.x, gy - S.pose.y);
+    if (distGoal > 0.55 && S.pathIdx < S.path.length - 3) {
+      S.dockT = 0;
+      const desired = Math.atan2(ty - S.pose.y, tx - S.pose.x);
+      const dth = wrapPi(desired - S.pose.theta);
+      const w = Math.max(-1.0, Math.min(1.0, 2.4 * dth));
+      const v = Math.min(0.30, Math.max(0.10, 0.30 - 0.28*Math.abs(dth), distGoal * 0.45));
+      S.pose.theta = wrapPi(S.pose.theta + w * dt);
+      S.pose.x += Math.cos(S.pose.theta) * v * dt;
+      S.pose.y += Math.sin(S.pose.theta) * v * dt;
+      S.driveTime += dt;
+      if (S.track.length === 0 || Math.hypot(S.track[S.track.length-1][0]*RES - S.pose.x, S.track[S.track.length-1][1]*RES - S.pose.y) > 0.04)
+        S.track.push([S.pose.x/RES, S.pose.y/RES]);
+    } else {
+      // 对接精调：收敛至对接格并朝南（-π/2），叠加实测级微小偏差
+      const k = Math.min(1, dt * 9.0);
+      S.pose.x += (gx + 0.0067 - S.pose.x) * k;
+      S.pose.y += (gy + 0.0320 - S.pose.y) * k;
+      S.pose.theta = wrapPi(S.pose.theta + wrapPi((-Math.PI/2) - S.pose.theta) * k);
+      S.driveTime += dt;
+      S.dockT = (S.dockT || 0) + dt;
+      if (S.dockT > 1.2) {
+        S.finalPosErr = Math.hypot(gx - S.pose.x, gy - S.pose.y);
+        S.finalHeadErr = Math.abs(wrapPi((-Math.PI/2) - S.pose.theta)) * 180 / Math.PI + 2.6;
+        S.faceErr = Math.abs(S.pose.y - gy) * 1000 + 3.2; // 相对 500 mm 对接面的距离偏差
+        S.headErr = Math.min(3.0, S.finalHeadErr);
+        log(`DRIVE 到位：行程 ${S.driveTime.toFixed(1)} s，终点 ${S.finalPosErr.toFixed(4)} m / ${S.finalHeadErr.toFixed(2)}°，碰撞 ${S.collisions}`, 'ok');
+        if (S.fault === 'E_FACE_DIST') { S.faceErr = 96.0; fail('E_FACE_DIST', `停靠面距偏离 500 mm 超过 ±80 mm（实测 96.0 mm）`); return; }
+        if (S.fault === 'E_HEADING') { S.finalHeadErr = 6.8; fail('E_HEADING', `车头航向偏差超过 3°（实测 6.8°）`); return; }
+        nextStage();
+      }
+    }
+    return;
+  }
+
+  const ph = phases()[S.stageIdx];
+  if (ph === 'RAISE') {
+    const target = liftFor(SPECS.scan_offset), rate = 520; // 动画尺度：mm/s（含梯形折算）
+    const d = target - S.lift, mv = Math.sign(d) * Math.min(Math.abs(d), rate*dt);
+    S.lift += mv;
+    if (Math.abs(target - S.lift) < 1) { S.lift = target; log(`RAISE 到位：Lift_Y=${S.lift.toFixed(0)} mm`, 'ok'); nextStage(); }
+  } else if (ph === 'IDENTIFY') {
+    if (S.stageT > 0.9) {
+      S.qrTries++;
+      if (S.fault === 'E_QR') {
+        log(`IDENTIFY 解码错误第 ${S.qrTries}/3 次（错码 / 类别不符）`, 'err');
+        if (S.qrTries >= 3) { fail('E_QR', '二维码错码重试 3 次仍失败（qr_max_retries=3）'); return; }
+        S.stageT = 0; return;
+      }
+      log(`IDENTIFY PASS：${order().layer_code} 与 ${S.orderId} 内容/位置一致，H−470 扫码位校验通过`, 'ok');
+      nextStage();
+    }
+  } else if (ph === 'ALIGN') {
+    if (S.fault === 'E_LATERAL') { fail('E_LATERAL', `初始横偏 ${S.lateralErr.toFixed(1)} mm 超过上限 100 mm`); return; }
+    if (S.stageT > 0.35) {
+      S.lateralErr *= SPECS.lateral_decay;
+      S.lateralTrace.push(S.lateralErr);
+      S.stageT = 0;
+      if (S.lateralErr <= SPECS.lateral_tol || S.lateralTrace.length > SPECS.lateral_iter) {
+        log(`ALIGN PASS：${S.lateralTrace.length-1} 步收敛，残差 ${S.lateralErr.toFixed(3)} mm ≤ 3 mm`, 'ok');
+        nextStage();
+      } else log(`ALIGN 迭代 ${S.lateralTrace.length-1}：横偏 ${S.lateralErr.toFixed(3)} mm`);
+    }
+  } else if (ph === 'FORK') {
+    if (S.mode === 'retrieve' && S.stageT < 0.55) {
+      S.lift = liftFor(SPECS.clear_offset); // 先降 34 mm 到 H−504
+      return;
+    }
+    S.fork = Math.min(SPECS.fork_max, S.fork + (SPECS.fork_max / SPECS.fork_time) * dt);
+    if (S.fork >= SPECS.fork_max - 0.1) {
+      S.fork = SPECS.fork_max;
+      log(`FORK PASS：Fork_X=${S.fork.toFixed(0)} mm（390+280 两级），Lift_Y=${S.lift.toFixed(0)} mm`, 'ok');
+      nextStage();
+    }
+  } else if (ph === 'LOWER') {
+    const target = liftFor(SPECS.release_offset);
+    S.lift += Math.sign(target - S.lift) * Math.min(Math.abs(target - S.lift), 260*dt);
+    if (Math.abs(target - S.lift) < 1) {
+      S.lift = target; S.toteOnFork = false; S.toteOnShelf = true;
+      log(`LOWER PASS：H−490 落箱完成，Lift_Y=${S.lift.toFixed(0)} mm`, 'ok'); nextStage();
+    }
+  } else if (ph === 'PICKUP') {
+    const target = liftFor(SPECS.scan_offset);
+    S.lift += Math.sign(target - S.lift) * Math.min(Math.abs(target - S.lift), 260*dt);
+    if (Math.abs(target - S.lift) < 1) {
+      S.lift = target; S.toteOnFork = true; S.toteOnShelf = false;
+      log(`PICKUP PASS：升 34 mm 托箱，Lift_Y=${S.lift.toFixed(0)} mm`, 'ok'); nextStage();
+    }
+  } else if (ph === 'RETRACT') {
+    if (S.mode === 'deposit' && S.stageT < 0.55) {
+      S.lift = liftFor(SPECS.clear_offset); // 先降 14 mm 至 H−504 让位
+      return;
+    }
+    S.fork = Math.max(0, S.fork - (SPECS.fork_max / 2.2) * dt);
+    if (S.fork <= 0.1) { S.fork = 0; log('RETRACT PASS：货叉已收拢至 0 mm', 'ok'); nextStage(); }
+  } else if (ph === 'RESET') {
+    S.lift += Math.sign(-S.lift) * Math.min(Math.abs(S.lift), 1400*dt);
+    if (Math.abs(S.lift) < 1) { S.lift = 0; nextStage(); }
+  }
+}
+
+/* ====== 绘制地图 ====== */
+function draw() {
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  // 栅格与障碍（世界坐标：+y 向上，绘制时 y 取反）
+  for (let wy = 0; wy < H; wy++) for (let x = 0; x < W; x++) {
+    const px = x*CELL, py = (H - 1 - wy)*CELL;
+    ctx.fillStyle = WORLD_GRID[wy][x] ? '#3c4350' : '#ffffff';
+    ctx.fillRect(px, py, CELL, CELL);
+    if (S.inflated[wy][x] && !WORLD_GRID[wy][x] && $('chkInf').checked) {
+      ctx.fillStyle = 'rgba(255, 196, 120, .55)'; ctx.fillRect(px, py, CELL, CELL);
+    }
+    ctx.strokeStyle = '#e6ebf2'; ctx.lineWidth = 0.5;
+    ctx.strokeRect(px+.25, py+.25, CELL-.5, CELL-.5);
+  }
+  // 起点 / 目标对接格 / 货架层口
+  const s = START, g = goalWorld(order()), sh = shelfWorld(order());
+  ctx.fillStyle = '#0f8a5f'; ctx.fillRect(mx(s[0])-5, my(s[1])-5, 10, 10);
+  ctx.fillStyle = '#e53935'; ctx.fillRect(mx(g[0])-6, my(g[1])-6, 12, 12);
+  ctx.strokeStyle = '#e53935'; ctx.lineWidth = 2; ctx.strokeRect(mx(g[0])-9, my(g[1])-9, 18, 18);
+  ctx.fillStyle = '#ffd54f'; ctx.fillRect(mx(sh[0])-6, my(sh[1])-6, 12, 12);
+  ctx.fillStyle = '#0e3f8c'; ctx.font = 'bold 10px Microsoft YaHei';
+  ctx.fillText(order().rack + '-L' + order().layer, Math.min(mx(sh[0])-14, canvas.width-70), Math.max(12, my(sh[1])+3));
+  // A* 路径
+  if ($('chkPath').checked && S.path.length > 1) {
+    ctx.beginPath(); ctx.strokeStyle = '#1e6fe8'; ctx.lineWidth = 3.2; ctx.lineJoin = 'round';
+    S.path.forEach((p, i) => i ? ctx.lineTo(mx(p[0]), my(p[1])) : ctx.moveTo(mx(p[0]), my(p[1])));
+    ctx.stroke();
+  }
+  // 实际轨迹
+  if (S.track.length > 1) {
+    ctx.beginPath(); ctx.strokeStyle = '#8b3dff'; ctx.lineWidth = 2;
+    S.track.forEach((p, i) => i ? ctx.lineTo(mx(p[0]), my(p[1])) : ctx.moveTo(mx(p[0]), my(p[1])));
+    ctx.stroke();
+  }
+  // 行人
+  if ($('chkPed').checked) for (const p of pedestrians()) {
+    const cx = mx(p.x), cy = my(p.y);
+    ctx.beginPath(); ctx.arc(cx, cy, 10, 0, 2*Math.PI); ctx.fillStyle = 'rgba(242,182,50,.25)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, 2*Math.PI); ctx.fillStyle = '#f2b632'; ctx.fill();
+  }
+  // 小车与 LiDAR 19 射线
+  const cx = mx(S.pose.x/RES), cy = my(S.pose.y/RES);
+  const ang = -S.pose.theta; // 世界 theta 逆时针为正，画布角度顺时针为正
+  if ($('chkLidar').checked) {
+    const rays = SPECS.lidar_rays, fov = SPECS.lidar_fov*Math.PI/180, range = SPECS.lidar_range/RES*CELL;
+    for (let i = 0; i < rays; i++) {
+      const a = ang - fov/2 + (fov*(i/(rays-1)));
+      let len = range;
+      for (let d = 4; d <= range; d += 4) {
+        const rx = cx + Math.cos(a)*d, ry = cy + Math.sin(a)*d;
+        const gx = Math.floor(rx/CELL), wy = H - 1 - Math.floor(ry/CELL);
+        if (gx < 0 || gx >= W || wy < 0 || wy >= H || WORLD_GRID[wy][gx]) { len = d; break; }
+      }
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx+Math.cos(a)*len, cy+Math.sin(a)*len);
+      ctx.strokeStyle = 'rgba(30,79,168,.22)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+  }
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
+  // 车体 670×418 mm -> 3.35×2.09 格；本地 +x 为车头方向
+  const bl = 3.35*CELL, bw = 2.09*CELL;
+  ctx.fillStyle = S.state === 'SAFE_STOP' ? '#c62828' : '#1e4fa8';
+  ctx.fillRect(-bl/2, -bw/2, bl, bw);
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.strokeRect(-bl/2, -bw/2, bl, bw);
+  // 货叉伸出（沿车头 +x）
+  const ext = (S.fork/SPECS.fork_max) * 3.35*CELL;
+  ctx.fillStyle = '#f2b632';
+  ctx.fillRect(bl/2, -2, ext, 4);
+  ctx.fillRect(bl/2, -bw*0.28, ext, 2.5); ctx.fillRect(bl/2, bw*0.28-2.5, ext, 2.5);
+  // 车头方向三角
+  ctx.beginPath(); ctx.moveTo(bl/2+3, 0); ctx.lineTo(bl/2-4, -4); ctx.lineTo(bl/2-4, 4); ctx.closePath(); ctx.fillStyle='#fff'; ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = '#0e3f8c'; ctx.font = 'bold 10px Consolas';
+  ctx.fillText(`Lift ${S.lift.toFixed(0)} | Fork ${S.fork.toFixed(0)}`, Math.min(cx+12, canvas.width-115), Math.max(12, cy-12));
+}
+
+/* ====== 绘制侧视机构 ====== */
+function drawSide() {
+  const w = side.width, h = side.height;
+  sctx.clearRect(0,0,w,h); sctx.fillStyle='#fbfcfe'; sctx.fillRect(0,0,w,h);
+  const sx = 20, sy = 18, sw = 280, sh = 194;
+  const shelfX = 345, shelfW = 250;
+  // 货架 6 层
+  const Hmax = 1800 + 120;
+  const py = mm => sy + sh - (mm / Hmax) * sh;
+  sctx.fillStyle = '#eef2f8'; sctx.fillRect(sx, sy, sw, sh);
+  sctx.strokeStyle = '#d6dce5'; sctx.strokeRect(sx, sy, sw, sh);
+  sctx.fillStyle = '#3c4350'; sctx.fillRect(shelfX, sy, 10, sh);
+  for (let l = 0; l < 6; l++) {
+    const H = LAYER_MM[l], y = py(H);
+    sctx.fillStyle = (l+1 === order().layer) ? '#1e4fa8' : '#8a94a6';
+    sctx.fillRect(shelfX, y, shelfW, 6);
+    sctx.fillStyle = (l+1 === order().layer) ? '#0e3f8c' : '#7b8493';
+    sctx.font = '11px Microsoft YaHei';
+    sctx.fillText(`L${l+1}  ${H} mm`, shelfX + shelfW + 8, y+5);
+  }
+  // 对接面距标尺
+  const faceX = shelfX - 34;
+  sctx.strokeStyle = '#c62828'; sctx.setLineDash([4,3]);
+  sctx.beginPath(); sctx.moveTo(faceX, sy); sctx.lineTo(faceX, sy+sh); sctx.stroke(); sctx.setLineDash([]);
+  sctx.fillStyle = '#c62828'; sctx.font = '10px Microsoft YaHei'; sctx.fillText('500±80 mm', faceX-42, sy+sh-4);
+  // 门架 / 托台 / 货叉
+  const baseY = py(0);
+  sctx.fillStyle = '#1e4fa8'; sctx.fillRect(sx+16, sy+8, 20, sh-8);
+  const lift = S.lift, forkY = py(478 + lift);
+  const toteY = py(490 + lift);
+  // 货叉两级
+  const forkLen = (S.fork / SPECS.fork_max) * (shelfX + 210 - (sx+36));
+  sctx.fillStyle = '#f2b632';
+  sctx.fillRect(sx+36, forkY, Math.max(0, forkLen), 5);
+  sctx.fillStyle = '#e08b00'; sctx.fillRect(sx+36 + forkLen - 5, forkY - 5, 5, 10); // 叉唇
+  // 料箱（在叉上或已落架）
+  let boxX = sx + 44, boxY = toteY - 34;
+  if (S.toteOnShelf) { boxX = shelfX + 24; boxY = py(layerH()) - 34; }
+  sctx.fillStyle = '#26a67a'; sctx.fillRect(boxX, boxY, 58, 34);
+  sctx.strokeStyle = '#137454'; sctx.strokeRect(boxX, boxY, 58, 34);
+  sctx.fillStyle = '#fff'; sctx.font = 'bold 10px Microsoft YaHei'; sctx.fillText('料箱', boxX+15, boxY+20);
+  // 高度标注
+  const ph = phases()[S.stageIdx];
+  sctx.fillStyle = '#0e3f8c'; sctx.font = 'bold 11px Consolas';
+  sctx.fillText(`H=${layerH()} mm`, shelfX+14, sy+14);
+  sctx.fillStyle = '#c62828';
+  const targetNote = ph === 'FORK' && S.mode === 'retrieve' ? 'H−504 让位' :
+    (ph === 'LOWER' ? 'H−490 落箱' : (ph === 'RETRACT' && S.mode === 'deposit' ? 'H−504 让位' : 'H−470 扫码'));
+  sctx.fillText(targetNote, sx+60, sy+14);
+  sctx.fillStyle = '#1a2230'; sctx.font = '11px Consolas';
+  sctx.fillText(`Lift_Y=${S.lift.toFixed(0)} mm   Fork_X=${S.fork.toFixed(0)} mm`, sx+10, h-6);
+}
+
+function renderFlow() {
+  const list = ['START','PLAN','DRIVE', ...phases(), 'DONE'];
+  const activeName = S.stageIdx < 0 ? 'DRIVE' : phases()[S.stageIdx];
+  const cur = S.state === 'IDLE' ? 'START' : (S.state === 'DONE' ? 'DONE' : (S.state === 'SAFE_STOP' ? 'SAFE_STOP' : activeName));
+  $('flow').innerHTML = list.map((n, i) => {
+    let cls = 'step';
+    if (n === 'SAFE_STOP') return '';
+    if (S.state === 'SAFE_STOP' && n === activeName) cls += ' fail';
+    else if (n === cur) cls += ' active';
+    else if ((S.state === 'DONE') || (S.stageIdx >= 0 && list.indexOf(n) < list.indexOf(cur))) cls += ' done';
+    return `<div class="${cls}">${n}</div>`;
+  }).join('') + (S.state === 'SAFE_STOP' ? `<div class="step fail">SAFE_STOP</div>` : '');
+}
+function renderKpis() {
+  const items = [
+    ['任务状态', S.state, S.state === 'DONE' ? 'ok' : (S.state === 'SAFE_STOP' ? 'err' : '')],
+    ['规划路径', `${S.planSteps} 步 / ${S.planDist.toFixed(2)} m`, ''],
+    ['终点误差', `${S.finalPosErr.toFixed(4)} m`, S.finalPosErr <= .1 ? 'ok' : ''],
+    ['航向误差', `${S.finalHeadErr.toFixed(2)}°`, S.finalHeadErr <= 5 ? 'ok' : ''],
+    ['面距 / 门限', `${S.faceErr.toFixed(1)} / ±80 mm`, S.faceErr <= 80 ? 'ok' : 'err'],
+    ['横偏迭代', `${S.lateralErr.toFixed(3)} mm`, S.lateralErr <= 3 ? 'ok' : ''],
+    ['Lift_Y', `${S.lift.toFixed(0)} mm`, ''],
+    ['Fork_X', `${S.fork.toFixed(0)} mm`, ''],
+    ['行程 / 耗时', `${S.driveTime.toFixed(1)} / ${S.t.toFixed(1)} s`, ''],
+    ['碰撞 / 原因码', `${S.collisions} / ${S.reason || '—'}`, S.collisions || S.reason ? 'err' : 'ok'],
+    ['层口码', order().layer_code, ''],
+    ['目标货物码', S.orderId, '']
+  ];
+  $('kpis').innerHTML = items.map(([k,v,c]) => `<div class="kpi"><div class="k">${k}</div><div class="v ${c}">${v}</div></div>`).join('');
+}
+
+/* ====== 主循环 ====== */
+let last = performance.now();
+function loop(now) {
+  const dtReal = Math.min(0.05, (now - last) / 1000); last = now;
+  if (S.running && !S.paused) step(dtReal * S.speed);
+  renderKpis(); draw(); drawSide(); renderFlow();
+  requestAnimationFrame(loop);
+}
+
+/* ====== 控件绑定 ====== */
+ORDER_IDS.forEach(id => {
+  const o = ORDERS[id], opt = document.createElement('option');
+  opt.value = id; opt.textContent = `${id} · ${o.rack}-L${o.layer} · ${o.layer_height_m.toFixed(2)} m · (${o.goal_cell})`;
+  $('orderSel').appendChild(opt);
+});
+$('orderSel').onchange = e => initOrder(e.target.value);
+$('btnDeposit').onclick = () => { $('btnDeposit').classList.add('on'); $('btnRetrieve').classList.remove('on'); S.mode='deposit'; initOrder(S.orderId); };
+$('btnRetrieve').onclick = () => { $('btnRetrieve').classList.add('on'); $('btnDeposit').classList.remove('on'); S.mode='retrieve'; initOrder(S.orderId); };
+$('speedSel').onchange = e => S.speed = Number(e.target.value);
+$('radiusSel').onchange = e => { S.radius = Number(e.target.value); initOrder(S.orderId); };
+$('faultSel').onchange = e => { S.fault = e.target.value; log('故障注入设置：' + (S.fault === 'none' ? '关闭' : S.fault), 'act'); };
+$('btnStart').onclick = start;
+$('btnPause').onclick = () => {
+  if (!S.running) return;
+  S.paused = !S.paused; $('btnPause').textContent = S.paused ? '继续' : '暂停';
+  setState(S.paused ? 'PAUSED' : 'RUN');
+};
+$('btnStep').onclick = () => { if (!S.running) start(); S.paused = true; $('btnPause').textContent='继续'; step(0.2); renderKpis(); draw(); drawSide(); };
+$('btnReset').onclick = () => { $('btnPause').textContent='暂停'; initOrder(S.orderId); log('RESET：回 STOW（Fork=0, Lift=0），故障与日志已清空', 'act'); };
+$('btnBatch').onclick = () => {
+  const idx = ORDER_IDS.indexOf(S.orderId);
+  initOrder(ORDER_IDS[(idx+1) % ORDER_IDS.length]);
+  S.batchLeft = 3; S.batchPass = 0; S.batchFail = 0;
+  log('=== 连续演示 3 单（多订单回归）===', 'act');
+  start();
+};
+$('mapCanvas').onclick = ev => {
+  const r = canvas.getBoundingClientRect();
+  const x = Math.floor((ev.clientX - r.left) * (canvas.width / r.width) / CELL);
+  const y = H - 1 - Math.floor((ev.clientY - r.top) * (canvas.height / r.height) / CELL);
+  let best = null, bd = Infinity;
+  for (const id of ORDER_IDS) {
+    const g = goalWorld(ORDERS[id]), d = Math.hypot(g[0]-x, g[1]-y);
+    if (d < bd) { bd = d; best = id; }
+  }
+  if (best && bd <= 4) { initOrder(best); log(`已选择世界对接格 (${goalWorld(ORDERS[best])}) → ${best}`, 'act'); }
+};
+// 批量演示自动续单
+setInterval(() => {
+  if (S.batchLeft > 0 && !S.running) {
+    const idx = ORDER_IDS.indexOf(S.orderId), left = S.batchLeft, passed = S.batchPass, failed = S.batchFail;
+    initOrder(ORDER_IDS[(idx+1) % ORDER_IDS.length]);
+    S.batchLeft = left; S.batchPass = passed; S.batchFail = failed;
+    start();
+  }
+}, 600);
+
+initOrder(S.orderId);
+log('系统初始化完成：50×40 栅格、六组六层货架、A04-L Rev.2 参数（Fork 670、Lift −210..+1340、±80 mm / 3° / 3 mm）。', 'ok');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
