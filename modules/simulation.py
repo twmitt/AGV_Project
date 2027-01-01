@@ -42,8 +42,9 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
                 start_pose=None, arm_enabled=False, deploy_checker=None,
                 accel_limit_mps2=None, identify_validator=None, motion_validator=None,
                 cargo_stow_checker=None, pickplace_executor=None,
-                landmark_servo=None, lidar_feedback=None,
-                a04_enabled=False, a04_controller=None):
+                landmark_servo=None,                 lidar_feedback=None,
+                a04_enabled=False, a04_controller=None,
+                fault_recovery=False):
     """返回状态日志和轨迹。时间为仿真秒数，异常由调用者记录。
 
     pedestrians 可选：传入 Pedestrian 列表后启用移动行人动态避障（安全停等 +
@@ -73,6 +74,10 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
       逐相位执行举升、内容校验、横移精对准、伸叉、落箱/托起、收叉与复位门控；
       结果附加 a04_execution 与 a04_check。
     二者均默认关闭，不改变 D4 冻结流。
+    fault_recovery 可选（默认 False）：True 时在进入 SAFE_STOP 前调用
+    ``a04_controller.recover()`` 执行 C5 分级应急处置（重扫/重对准/停等清障/
+    受控退叉回 STOW/人工介入），对可恢复瞬时故障按上限重试当前相位；
+    默认 False 仅保留处置规划证据，状态流与既有回归完全一致。
     """
     res = params["resolution_m"]
     dt = params["dt_s"]
@@ -98,6 +103,8 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
     cargo_stow_check = None
     pickplace_execution = None
     landmark_check = None
+    recovery_records = []
+    drive_reason_code = None
     lidar_check = None
     lidar_steps = []
     a04_check = None
@@ -164,6 +171,7 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
                     wait_steps += 1
                 if safe_stop:
                     events["timeout"] = True
+                    drive_reason_code = "E_OBSTACLE_TIMEOUT"
             if lidar_feedback is not None:
                 ld_ok, ld_reason, ld_detail = lidar_feedback(pose, ped_poses)
                 lidar_check = ld_detail
@@ -173,6 +181,7 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
                 ped_d = ld_detail.get("min_pedestrian_distance_m")
                 if not ld_ok:
                     events["timeout"] = True
+                    drive_reason_code = "E_LIDAR"
                     avoid_action, avoid_reason = "LIDAR_BLOCKED", ld_reason
                 elif (not events.get("arrived") and not braking and ped_d is not None
                       and ped_d <= emergency_m):
@@ -200,12 +209,17 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
             if motion_validator is not None:
                 collision = collision or not motion_validator(previous_pose, pose)
             events["timeout"] = collision or events.get("timeout", False) or elapsed >= 180
+            if collision and drive_reason_code is None:
+                drive_reason_code = "E_COLLISION"
+            if elapsed >= 180 and drive_reason_code is None:
+                drive_reason_code = "E_DRIVE_FAULT"
             if cargo_stow_checker is not None:
                 stow_ok, stow_reason, stow_detail = cargo_stow_checker(cmd.v_mps, accel_now)
                 cargo_stow_check = {"ok": bool(stow_ok), "reason": stow_reason,
                                     "clearance": stow_detail}
                 if not stow_ok:
                     events["timeout"] = True
+                    drive_reason_code = "E_STOW"
             track.append({"time_s": elapsed, "x_m": pose.x_m, "y_m": pose.y_m,
                           "theta_rad": pose.theta_rad, "v_mps": cmd.v_mps,
                           "omega_radps": cmd.omega_radps, "left_mps": left,
@@ -285,6 +299,23 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
             events["a04_enabled"] = True
             events["a04_mode"] = getattr(a04_controller, "mode", "deposit")
         nxt = next_state(state, **events)
+        if (fault_recovery and nxt == State.SAFE_STOP
+                and a04_controller is not None and hasattr(a04_controller, "recover")):
+            rec = a04_controller.recover(
+                reason_code=(None if getattr(a04_controller, "reason_code", None)
+                             else drive_reason_code),
+                phase=state.value, pose=pose,
+                ped_poses=(fleet.poses if dynamic is not None else []),
+                grid=grid, inflated=map_inflate(grid, params["inflation_radius_cells"]))
+            recovery_records.append(rec)
+            retry_phase = rec.get("retry_phase", "")
+            if retry_phase in {s.value for s in State} and retry_phase != State.SAFE_STOP.value:
+                logs.append({"time_s": elapsed, "state": state.value,
+                             "next": retry_phase,
+                             "recovery_action": rec["decision"]["action"]})
+                drive_reason_code = None
+                state = State(retry_phase)
+                continue
         logs.append({"time_s": elapsed, "state": state.value, "next": nxt.value})
         state = nxt
     out = {"state": state.value, "logs": logs, "track": track, "path": path}
@@ -304,6 +335,12 @@ def run_mission(grid, start, goal, image, params, goal_theta_rad=0.0,
     if a04_controller is not None:
         out["a04_execution"] = a04_controller.audit()
         out["a04_check"] = a04_check
+        if fault_recovery:
+            out["fault_recovery"] = {
+                "enabled": True,
+                "records": recovery_records,
+                "summary": getattr(a04_controller.recovery, "summary", lambda: {})(),
+            }
     if dynamic is not None:
         out["avoidance"] = {
             "pedestrians": [{"pid": p.pid, "waypoints": list(p.waypoints),

@@ -227,3 +227,20 @@ git pull --ff-only origin main
 双击 `simulator/agv_a04_simulator.html`（无需服务器与第三方依赖）即可操作完整项目流程：30 个真实订单与 50×40 世界地图来自 `config/d_orders_30.json`、`config/a03_map_raw.json`，由 `python simulator/build_simulator.py` 注入生成。
 
 支持放箱/取货切换、启动/暂停/单步/倍速、膨胀半径 R 单因素切换、LiDAR 19 射线与巡逻行人、C3 故障注入（面距/航向/横偏/二维码/行人侵入），并联动显示 A* 路径、实际轨迹、七相位 FSM、H−470/H−490/H−504 侧视机构动画与实时指标、原因码日志。
+
+## 故障分级应急处置与恢复（C5）
+
+`modules/controller_fault_recovery.py` 按原因码自动选择处置策略，不放松门控、不改写实际到位几何证据：
+
+| 原因码 | 应急处置 | 重试上限 / 升级 |
+|---|---|---|
+| `E_FACE_DIST` / `E_HEADING` / `E_DOCK_ACTUAL` | `RE_DOCK`：计算面距/航向修正量，重新微调停靠并复核对接门控 | 2 次 → 人工介入 |
+| `E_LATERAL` | `RE_ALIGN`：重算 `err×0.05^n` 麦轮横移迭代 | 3 次 → 安全停机 |
+| `E_QR` / `E_SCAN_POS` / `E_LAYER_CODE` | `RE_SCAN`：托台回扫码位 H−470 重扫货物码/层口码 | 3 次 → 安全停机 |
+| `E_LIDAR` / `E_OBSTACLE_TIMEOUT` | `CLEAR_WAIT`：停等清障并复测 LiDAR 19 射线扇区 | 3 / 2 次 → 安全停机 |
+| `E_ACTUATOR` / `E_HANDOFF` / `E_SLOT_GEOM` / `E_COLLISION` | `CLEAR_FORK`：降至 H−504 让位位、受控收叉回 STOW；**放箱落箱失败时料箱仍在叉上，严禁带箱收叉**，仅退避至让位位请求人工 | 1 次 → 人工介入 |
+| `E_LIFT_RANGE` / `E_MAST_HEIGHT` / `E_STOW` / 超限 | `MANUAL_INTERVENTION` / `STOW_AND_STOP`：禁止自动动轴，需人工改派或确认 | 不自动恢复 |
+
+- `can_resume()` 核验恢复条件：fork=0、lift=0、上电、无急停、防坠未抱闸、LiDAR 净空，未回 STOW 不得恢复行驶（急停须先回 STOW 再 `reset_estop()`）。
+- `run_mission(..., fault_recovery=False)` 默认仅记录处置规划证据、保持冻结流不变；`fault_recovery=True` 启用自动应急处置与有限次当前相位重试，超时或超限仍 `SAFE_STOP` 并输出完整处置记录。
+- 单元测试：`python -m unittest tests.test_controller_fault_recovery`（含载箱不收叉、急停锁定、瞬时遮挡自动恢复等用例）。

@@ -32,7 +32,9 @@
   目标层 lift 在行程内、门架顶不超高、叉齿/叉槽/层板包络无碰撞、错码重试 ≤3，
   失败输出原因码并 SAFE_STOP；
 - C5 异常回退：落箱/取箱失败、卡叉、超行程、错码超时进 SAFE_STOP，
-  禁止带箱/伸叉行驶，复位回 STOW（fork=0、lift=0）后才允许恢复。
+  禁止带箱/伸叉行驶，复位回 STOW（fork=0、lift=0）后才允许恢复；
+  分级故障处置与恢复闭环见 controller_fault_recovery.py（按原因码重新停靠、
+  横移重对准、回扫码位重扫、LiDAR 停等清障、受控退叉回 STOW、急停人工介入）。
 
 边界（如实）：A 侧料箱与 TransferFork 实体解耦、货架层板叉槽、顺序 Motion 重算、
 质量/质心/门架屈曲/货叉挠度/防坠制动与倾覆校核尚未落地，本模块的交接时序与门控
@@ -606,7 +608,8 @@ class A04TaskController:
                  mode: str = "deposit", face_distance_mm: float = None,
                  heading_error_deg: float = 0.0, slot_offset_mm: float = 0.0,
                  docking_auditor=None,
-                 layer_code: str = None, camera_feed=None, actuator=None):
+                 layer_code: str = None, camera_feed=None, actuator=None,
+                 recovery_manager=None):
         """``expected_qr`` 是到站货物码 ``AGV-BIN-*``（cargo，D 订单 target_qr）；
         ``docking_auditor(pose) -> dict``（D 侧实际到位几何，方案一）：注入后对接门控
         以实际停靠位计算面距/航向/横向偏移，未注入时保持 C 侧名义口径；
@@ -641,6 +644,12 @@ class A04TaskController:
         self.reason_code = None
         self.last_lidar = None
         self.docking_detail = None
+        # C5 故障分级处置与恢复闭环（默认按原因码规划处置；显式 recover() 才执行动作）
+        from .controller_fault_recovery import FaultRecoveryManager
+        self.recovery = recovery_manager or FaultRecoveryManager(spec)
+        self.recovery_log = []
+        self.recovery_history = []
+        self.last_failed_phase = None
         # 方案一（D/C 合并）：注入实际到位几何 auditor（pose -> dict）后，面距/航向/
         # 横向偏移改由实际停靠位计算；未注入时保持 C 侧名义口径，既有回归不受影响。
         self.docking_auditor = docking_auditor
@@ -788,8 +797,11 @@ class A04TaskController:
         self.gates[phase] = bool(ok)
         if not ok:
             self.reason_code = reason_code
+            self.last_failed_phase = phase
             self.failures.append({"phase": phase, "reason": reason,
                                   "reason_code": reason_code})
+            self.recovery_log.append(
+                self.recovery.plan(reason_code, phase, detail, record=False).to_dict())
         self.timeline.append({"phase": phase, "ok": bool(ok),
                               "reason": reason, "reason_code": reason_code,
                               "lift_mm": round(self.lift_mm, 3),
@@ -1217,6 +1229,33 @@ class A04TaskController:
 
         raise ValueError(f"未知 A04 相位：{phase}")
 
+    def recover(self, reason_code: str = None, phase: str = None,
+                pose=None, ped_poses=None, grid=None, inflated=None) -> dict:
+        """C5 故障应急处置入口：按原因码分级处置并给出是否允许重试相位/恢复行驶。
+
+        由 ``run_mission(fault_recovery=True)`` 或上层显式调用；不改写既有门控判定
+        与 timeline，处置过程单独记入 ``recovery_history``。
+        """
+        code = reason_code or self.reason_code
+        last_fail = next((f for f in reversed(self.failures)
+                          if f.get("reason_code") == code), None)
+        detail = (last_fail or {}).get("detail")
+        if detail is None and self.timeline and not self.timeline[-1].get("ok"):
+            detail = self.timeline[-1].get("detail")
+        decision = self.recovery.plan(code, phase or self.last_failed_phase, detail)
+        execution = self.recovery.execute(self, decision, pose=pose,
+                                          ped_poses=ped_poses, grid=grid,
+                                          inflated=inflated)
+        resume_ok, resume_reason, resume_detail = self.recovery.can_resume(self)
+        record = {
+            "decision": decision.to_dict(),
+            "execution": execution,
+            "retry_phase": execution.get("retry_phase", ""),
+            "resume": {"ok": resume_ok, "reason": resume_reason, "detail": resume_detail},
+        }
+        self.recovery_history.append(record)
+        return record
+
     def audit(self) -> dict:
         """汇总 A04 交接相位门控、对接/交接状态与能力边界。"""
         half_diag = math.hypot(self.spec.stowed_length_mm, self.spec.stowed_width_mm) / 2.0
@@ -1267,6 +1306,13 @@ class A04TaskController:
             "reason_code": self.reason_code,
             "timeline": list(self.timeline),
             "failures": list(self.failures),
+            "fault_recovery": {
+                "version": self.recovery.VERSION,
+                "planned_actions": list(self.recovery_log),
+                "executions": list(self.recovery_history),
+                "can_resume": self.recovery.can_resume(self)[:2],
+                "attempts": dict(self.recovery.attempts),
+            },
             "lateral_tolerance_mm": self.spec.lateral_tolerance_mm,
             "lateral_max_error_mm": self.spec.lateral_max_error_mm,
             "lateral_iterations": self.lateral_iterations,
