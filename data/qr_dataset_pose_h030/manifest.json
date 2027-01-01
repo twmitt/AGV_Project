@@ -1,6 +1,6 @@
 {
   "generator": "tools/generate_b_pose_dataset.py",
-  "basis": "A_Cainiao_AGV/parameters_tote.json cameras.ground_camera + data/b_sensor_spec.json:a04.cameras.front_down_camera（AGV-A04-L Rev.2：lens=(338,300,0) 即镜高 0.30 m；内参 fx=457.0074 / 640×480 与旧 A03-R2 相同）+ modules/controller_a04.py camera_roles；B 侧按 A04 车头下视相机标称重标，替代已作废的 fx=700/300x300 旧假设与 A03-R2 腕部相机口径",
+  "basis": "A_Cainiao_AGV/parameters_tote.json cameras.ground_camera + data/b_sensor_spec.json:a04.cameras.front_down_camera（AGV-A04-L Rev.2：lens=(338,300,0) 即镜高 0.30 m；内参 fx=457.0074 / 640×480 与旧 A03-R2 相同）+ modules/sensor_model.a04_camera_roles()（a04.cameras 三相机定稿口径）；B 侧按 A04 车头下视相机标称重标，替代已作废的 fx=700/300x300 旧假设与 A03-R2 腕部相机口径",
   "camera_role": "front_down_camera（车头下视，光轴垂直向下读地面地标码 LMK-，解相对位姿）",
   "camera_status": "design_nominal_baseline_not_measured",
   "code_category": "landmark",
