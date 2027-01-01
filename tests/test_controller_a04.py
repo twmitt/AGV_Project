@@ -471,6 +471,21 @@ class A04MissionTests(unittest.TestCase):
         self.assertEqual(rejected["state"], "SAFE_STOP")
         self.assertEqual(rejected["a04_check"]["reason_code"], "E_FACE_DIST")
 
+    def test_dashboard_uses_a04_goal_heading(self):
+        """综合仪表盘应按 A04 对接航向（−π/2）判航向误差，而非默认 0°。"""
+        import tempfile
+        from modules.controller_a04_mission import run_a04_mission
+        from modules.controller_visualization import _a04_defaults, render_dashboard
+
+        result, _ = run_a04_mission(draw=False, out_dir=tempfile.mkdtemp())
+        grid, inflated, params, start, goal = _a04_defaults()
+        dash = render_dashboard(result, Path(tempfile.mkdtemp()) / "dashboard.png",
+                                grid, inflated, params, start, goal)
+        self.assertLessEqual(dash["heading_error_deg"], 5.0)
+        self.assertLessEqual(dash["position_error_m"], 0.10)
+        self.assertEqual(dash["collisions"], 0)
+        self.assertTrue(dash["pass"])
+
 
 if __name__ == "__main__":
     unittest.main()

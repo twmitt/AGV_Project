@@ -304,7 +304,10 @@ def render_dashboard(result, out_png, grid=None, inflated=None, params=None,
     path = result.get("path") or []
     state = result.get("state", "UNKNOWN")
     goal_pose = cell_to_pose(goal, res)
-    goal_theta = float(result.get("goal_theta_rad", 0.0))
+    # 与 render_a04_result 同口径：A04 任务目标航向为 −π/2（朝南正对 B 排货架），
+    # 存在 a04_mission.goal_theta_rad 时优先读取，避免按默认 0° 误判 ~90° 航向误差。
+    goal_theta = float((result.get("a04_mission") or {}).get(
+        "goal_theta_rad", result.get("goal_theta_rad", 0.0)))
     ts = [r["time_s"] for r in track]
     pos_err = [math.hypot(r["x_m"] - goal_pose.x_m, r["y_m"] - goal_pose.y_m) for r in track]
     head_err = [abs(math.degrees(_wrap_angle(goal_theta - r["theta_rad"]))) for r in track]
