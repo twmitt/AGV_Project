@@ -60,6 +60,32 @@
   .seg button.on { background: var(--navy); color: #fff; }
   .banner { padding: 7px 12px; font-size: 12px; border-bottom: 1px solid var(--line); background: #f7faff; color: var(--dark); }
   .banner.err { background: #fff1f1; color: var(--err); }
+
+  .viewbox { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; background: #fff; padding: 6px; overflow: hidden; }
+  #view3DBox { display: none; flex-direction: column; }
+  #isoCanvas { max-width: 100%; max-height: 100%; border: 1px solid var(--line); background: #f7faff; cursor: grab; }
+  #isoCanvas:active { cursor: grabbing; }
+  .iso-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 5px 10px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); }
+  .iso-tools button { padding: 3px 8px; font-size: 11px; }
+  .iso-tools button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .iso-tools input[type=range] { vertical-align: middle; width: 86px; }
+  .ptitle .tabs { display: inline-flex; gap: 4px; }
+  .ptitle .tabs button { font-size: 11px; padding: 3px 9px; }
+  .ptitle .tabs button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .timeline { display: flex; gap: 6px; padding: 9px 10px; }
+  .tseg { flex: 1; border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; background: #fafbfd; }
+  .tseg.on { background: #e6f0ff; border-color: #9dc0f5; box-shadow: 0 0 0 2px #d7e7ff; }
+  .tseg.done { background: #e6f6ef; border-color: #9bd8bf; }
+  .tseg .th { font-weight: 700; font-size: 12px; color: var(--dark); }
+  .tseg .td { font-size: 10.5px; color: var(--muted); margin-top: 3px; line-height: 1.55; }
+  .opbox { padding: 9px 12px; }
+  .opbox .op-title { font-size: 14px; font-weight: 700; color: var(--navy); }
+  .opbox .op-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .opbox ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.65; font-size: 12px; }
+  .opbox .op-meta { margin-top: 7px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .opbox .chip { background: var(--pale); border: 1px solid var(--line); border-radius: 4px; padding: 3px 7px; font-size: 11px; color: var(--dark); }
+  .bar { height: 7px; background: #e8edf5; border-radius: 4px; margin-top: 8px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--navy); width: 0; }
 </style>
 </head>
 <body>
@@ -75,10 +101,22 @@
 <div class="wrap">
   <!-- 左侧：仓库地图 -->
   <div class="panel">
-    <div class="ptitle"><span>仓库平面与小车作业过程</span><small id="mapMeta">A* 27 步 / 5.40 m · R=0.40 m</small></div>
+    <div class="ptitle"><span>仓库平面与小车三维结构</span>
+      <div class="tabs"><button id="tabMap" class="on">平面地图</button><button id="tab3D">三维结构</button></div>
+      <small id="mapMeta">A* 27 步 / 5.40 m · R=0.40 m</small></div>
     <div class="banner" id="banner">就绪：选择订单与作业模式，点击「开始作业」。点击地图中的蓝色对接格可直接切换订单。</div>
-    <div id="mapBox"><canvas id="mapCanvas" width="800" height="640"></canvas></div>
-    <div class="legend">
+    <div id="mapBox" class="viewbox"><canvas id="mapCanvas" width="800" height="640"></canvas></div>
+    <div id="view3DBox" class="viewbox"><canvas id="isoCanvas" width="980" height="620"></canvas></div>
+    <div class="iso-tools" id="isoTools" style="display:none">
+      <span>拖拽旋转 · 滚轮缩放</span>
+      <label>俯仰 <input type="range" id="isoElev" min="12" max="65" value="30" /></label>
+      <button id="isoReset">复位视角</button>
+      <button id="isoExplode">爆炸视图</button>
+      <button id="isoLabels" class="on">部件标注</button>
+      <button id="isoSpin">自动旋转</button>
+      <span id="isoMeta" style="margin-left:auto;font-family:Consolas"></span>
+    </div>
+    <div class="legend" id="mapLegend">
       <span><i style="background:#3c4350"></i>墙体/货架</span>
       <span><i style="background:#ffd6a5"></i>膨胀禁行区</span>
       <span><i style="background:#1e6fe8"></i>A* 规划路径</span>
@@ -91,6 +129,14 @@
 
   <!-- 右侧：流程、机构、指标、日志 -->
   <div class="right">
+    <div class="panel">
+      <div class="ptitle"><span>全流程作业时间轴（取货 → 行动 → 放货）</span><small id="chainMeta">单任务模式</small></div>
+      <div class="timeline" id="timeline"></div>
+    </div>
+    <div class="panel">
+      <div class="ptitle"><span>当前操作指令 · 机构具体动作</span><small id="opMeta">—</small></div>
+      <div class="opbox" id="opbox"></div>
+    </div>
     <div class="panel">
       <div class="ptitle"><span>七相位交接流程（FSM）</span><small id="phaseMeta">放箱 deposit</small></div>
       <div class="flow" id="flow"></div>
@@ -132,7 +178,7 @@
     <label class="chk"><input type="checkbox" id="chkLidar" checked />LiDAR</label>
     <label class="chk"><input type="checkbox" id="chkPed" checked />巡逻行人</label>
   </div>
-  <div class="group"><button id="btnBatch" class="warn">连续演示 3 单</button></div>
+  <div class="group"><button id="btnBatch" class="warn">连续演示 3 单</button><button id="btnChain" class="warn">全流程闭环演示</button></div>
   <div class="status"><span class="pill" id="statePill">IDLE</span></div>
 </div>
 
@@ -210,7 +256,8 @@ const S = {
   lift: 0, fork: 0, toteOnFork: true, toteOnShelf: false,
   faceErr: 0, headErr: 0, lateralErr: 32.4, lateralTrace: [],
   collisions: 0, reason: '', logs: [], pedWait: 0, qrTries: 0,
-  finalPosErr: 0, finalHeadErr: 0, driveTime: 0, phaseDone: []
+  finalPosErr: 0, finalHeadErr: 0, driveTime: 0, phaseDone: [],
+  chain: null, chainDone: []
 };
 const DEPOSIT = ['RAISE','IDENTIFY','ALIGN','FORK','LOWER','RETRACT','RESET'];
 const RETRIEVE = ['RAISE','IDENTIFY','ALIGN','FORK','PICKUP','RETRACT','RESET'];
@@ -301,8 +348,34 @@ function finish() {
     log(`批量演示：通过 ${S.batchPass} 单，剩余 ${S.batchLeft} 单`, 'ok');
     if (S.batchLeft === 0) log(`=== 连续演示结束：通过 ${S.batchPass} / 失败 ${S.batchFail} ===`, 'ok');
   }
+  // 全流程闭环演示：取货段完成 → 载箱行动 → 放货段
+  if (S.chain && S.chain.length) {
+    const seg = S.mode === 'retrieve' ? 'pick' : 'place';
+    if (!S.chainDone.includes(seg)) S.chainDone.push(seg);
+    S.chain.shift();
+    if (S.chain.length) {
+      const nextMode = S.chain[0], saved = S.logs.slice();
+      const nextId = ORDER_IDS[(ORDER_IDS.indexOf(S.orderId) + 3) % ORDER_IDS.length];
+      const go = () => {
+        S.mode = nextMode;
+        $('btnDeposit').classList.remove('on'); $('btnRetrieve').classList.remove('on');
+        $(nextMode === 'deposit' ? 'btnDeposit' : 'btnRetrieve').classList.add('on');
+        initOrder(nextId);
+        S.logs = saved;
+        log('=== 闭环演示第 2/3 段衔接：载箱转运至 ' + order().layer_code + '，随后执行放货交接 ===', 'act');
+        start();
+      };
+      if (typeof setTimeout === 'function') setTimeout(go, 900); else go();
+      return;
+    }
+    S.chain = null;
+    log('=== 全流程闭环演示完成：取货 → 行动 → 放货 三段全部通过 ===', 'ok');
+    setBanner('闭环演示完成：取货 → 行动 → 放货 全流程通过，可在「三维结构」视图回看机构动作。');
+  }
 }
 function nextStage() {
+  if (S.chain && S.stageIdx === -1 && S.chain.length === 1 && S.mode === 'deposit' && !S.chainDone.includes('drive'))
+    S.chainDone.push('drive');
   if (S.stageIdx >= 0) S.phaseDone.push(phases()[S.stageIdx]);
   S.stageIdx++; S.stageT = 0;
   if (S.stageIdx >= phases().length) { finish(); return; }
@@ -596,6 +669,289 @@ function drawSide() {
   sctx.fillText(`Lift_Y=${S.lift.toFixed(0)} mm   Fork_X=${S.fork.toFixed(0)} mm`, sx+10, h-6);
 }
 
+
+/* ====== 小车三维结构与机构动作（正交斜投影 + 画家算法） ====== */
+const iso = $('isoCanvas'), ictx = iso.getContext('2d');
+const V3 = { yaw: -0.62, elev: 0.52, zoom: 0.25, explode: false, labels: true,
+             spin: false, view: 'map', dragging: false, lx: 0, ly: 0 };
+let FACES = [], LABELS = [];
+
+function proj3(p) {
+  const ca = Math.cos(V3.yaw), sa = Math.sin(V3.yaw), ce = Math.cos(V3.elev), se = Math.sin(V3.elev);
+  const x = p[0], y = p[1], z = p[2];
+  return [ iso.width/2 + (-sa*x + ca*y)*V3.zoom,
+           iso.height*0.70 - (-se*ca*x - se*sa*y + ce*z)*V3.zoom,
+           ce*ca*x + ce*sa*y + se*z ];
+}
+function shade(hex, k) {
+  const n = parseInt(hex.slice(1), 16), c = v => Math.max(0, Math.min(255, Math.round(v*k)));
+  return 'rgb(' + c((n>>16)&255) + ',' + c((n>>8)&255) + ',' + c(n&255) + ')';
+}
+function face3(points, col, edge, sh, alpha) {
+  const pts = points.map(proj3);
+  FACES.push({pts: pts, d: pts.reduce((a,q)=>a+q[2],0)/pts.length,
+              col: col, edge: edge, sh: sh === undefined ? 1 : sh, alpha: alpha === undefined ? 1 : alpha});
+}
+function box3(cx, cy, cz, dx, dy, dz, col, edge, alpha) {
+  const x0=cx-dx/2, x1=cx+dx/2, y0=cy-dy/2, y1=cy+dy/2, z0=cz-dz/2, z1=cz+dz/2;
+  const P=[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]];
+  const F=[[0,1,2,3,.58],[4,5,6,7,1.16],[0,1,5,4,.96],[1,2,6,5,.78],[2,3,7,6,.68],[3,0,4,7,.86]];
+  for (const f of F) face3(f.slice(0,4).map(i=>P[i]), col, edge, f[4], alpha);
+}
+function wheel3(cx, cy, cz, r, w, col) {
+  const n = 10, pts = [];
+  for (let i=0;i<n;i++) { const a = 2*Math.PI*i/n + (S.driveTime*1.6)%0.5; pts.push([cx+r*Math.cos(a), cz+r*Math.sin(a)]); }
+  for (let i=0;i<n;i++) {
+    const a=pts[i], b=pts[(i+1)%n];
+    face3([[a[0],cy-w/2,a[1]],[b[0],cy-w/2,b[1]],[b[0],cy+w/2,b[1]],[a[0],cy+w/2,a[1]]],
+          col, '#33405a', 0.78 + 0.32*(a[1]-cz)/r);
+  }
+  face3(pts.map(q=>[q[0],cy+w/2,q[1]]), col, '#33405a', 1.05);
+  face3(pts.map(q=>[q[0],cy-w/2,q[1]]), col, '#33405a', 0.70);
+}
+function line3(a, b, col, width) {
+  const p=proj3(a), q=proj3(b);
+  ictx.save(); ictx.beginPath(); ictx.moveTo(p[0],p[1]); ictx.lineTo(q[0],q[1]);
+  ictx.strokeStyle=col; ictx.lineWidth=width||1; ictx.stroke(); ictx.restore();
+}
+function label3(name, p, dx, dy, col) { LABELS.push({name:name, p:p, dx:dx, dy:dy, col:col||'#0e3f8c'}); }
+function flush3() {
+  FACES.sort((a,b)=>a.d-b.d);
+  for (const f of FACES) {
+    ictx.save(); ictx.globalAlpha=f.alpha; ictx.beginPath();
+    f.pts.forEach((q,i)=> i ? ictx.lineTo(q[0],q[1]) : ictx.moveTo(q[0],q[1]));
+    ictx.closePath(); ictx.fillStyle=shade(f.col,f.sh); ictx.fill();
+    if (f.edge) { ictx.strokeStyle=f.edge; ictx.lineWidth=.8; ictx.stroke(); }
+    ictx.restore();
+  }
+  FACES=[];
+  if (V3.labels) {
+    ictx.font='10px Microsoft YaHei';
+    for (const L of LABELS) {
+      const p=proj3(L.p), tx=p[0]+L.dx, ty=p[1]+L.dy, bw=L.name.length*10+9;
+      ictx.strokeStyle='rgba(14,63,140,.55)'; ictx.lineWidth=1;
+      ictx.beginPath(); ictx.moveTo(p[0],p[1]); ictx.lineTo(tx,ty); ictx.stroke();
+      ictx.fillStyle=L.col; ictx.beginPath(); ictx.arc(p[0],p[1],2.4,0,7); ictx.fill();
+      ictx.fillStyle='rgba(255,255,255,.86)'; ictx.fillRect(tx-2,ty-11,bw,15);
+      ictx.fillStyle=L.col; ictx.fillText(L.name,tx+2,ty);
+    }
+  }
+  LABELS=[];
+}
+
+/* AGV-A04-L 三维机构：车体 670×418、四麦轮、门架、升降托台、
+   两级伸缩货叉（390+280）、料箱、车头 LiDAR / 相机，以及目标层货架。
+   机构相对位移按项目实际 mm 口径 1:1 显示（H−470 / H−490 / H−504）。 */
+function draw3D() {
+  const w=iso.width, h=iso.height;
+  ictx.clearRect(0,0,w,h); ictx.fillStyle='#f7faff'; ictx.fillRect(0,0,w,h);
+  // 地面参考网格
+  for (let v=-1200; v<=1600; v+=200) line3([v,-700,0],[v,700,0],'#dee6f1',1);
+  for (let v=-700; v<=700; v+=200) line3([-1200,v,0],[1600,v,0],'#dee6f1',1);
+
+  const E = V3.explode ? 1 : 0;
+  const zShelf = 700;                                   // 目标层板顶面（示意基准）
+  const rel = S.lift + 490 - layerH();                 // 料箱底面相对层板（mm，实际口径）
+  const zTote = zShelf + Math.max(-260, Math.min(40, rel));
+  const f1 = Math.min(S.fork, 390), f2 = Math.max(0, S.fork-390);
+  const shelfFront = 835, toteShelfX = shelfFront + 200, forkBase = 350;
+  // 料箱在叉上时随货叉 1:1 移动；落架后固定在层板中心
+  const toteX = S.toteOnShelf ? toteShelfX : toteShelfX - (670-S.fork);
+  const blue='#1e4fa8', dark='#16336b', steel='#8a94a6', gold='#f2b632';
+
+  // 货架：前立柱实、后立柱淡，目标层板 + 上下相邻层（淡色）
+  for (const xx of [shelfFront, shelfFront+520]) for (const yy of [-210, 210])
+    box3(xx+E*80, yy+E*40, 700, 50, 50, 1400, steel, '#6b7488', xx===shelfFront ? .9 : .42);
+  box3(shelfFront+260+E*80, E*40, zShelf-15, 520, 420, 30,
+       (order().layer%2 ? '#8fa4c4' : '#9aafc9'), '#5c6a80');
+  box3(shelfFront+260+E*80, E*40, zShelf-315, 520, 420, 18, '#c8d2e2', '#aab6c8', .32);
+  box3(shelfFront+260+E*80, E*40, zShelf+285, 520, 420, 18, '#c8d2e2', '#aab6c8', .32);
+  // 层口码牌
+  box3(shelfFront+E*80, -240+E*40, zShelf+70, 12, 90, 60, '#ffd54f', '#b18b00');
+
+  // 底盘 + 四个麦克纳姆轮
+  box3(0, 0, 190, 670, 418, 140, S.state==='SAFE_STOP' ? '#c62828' : blue, dark);
+  for (const xx of [-235, 235]) for (const yy of [-209, 209])
+    wheel3(xx, yy+E*55*(yy>0?1:-1), 76, 76, 70, '#39445c');
+  // 门架与升降托台
+  box3(-160-E*90, -175-E*60, 700, 70, 70, 1400, '#6f7b91', '#4e596d');
+  box3(-160-E*90,  175+E*60, 700, 70, 70, 1400, '#6f7b91', '#4e596d');
+  box3(-160-E*90, 0, 1400, 70, 420, 70, '#6f7b91', '#4e596d');
+  box3(120, 0, zTote-32+E*150, 700, 380, 40, '#2f6fd0', '#173e82');
+  // 两级伸缩货叉（左右各一）
+  const fz = zTote - 9 + E*150;
+  for (const yy of [-110, 110]) {
+    if (f1 > 1) box3(forkBase+f1/2+E*120, yy, fz, f1, 70, 18, gold, '#a97600');
+    if (f2 > 1) box3(forkBase+390+f2/2+E*220, yy, fz+11, f2, 58, 14, '#ffd166', '#a97600');
+  }
+  if (S.fork > 1) box3(forkBase+S.fork+E*220, 0, zTote+4+E*150, 14, 240, 26, '#e08b00', '#9a6000');
+  // 料箱（带二维码贴面）
+  const bx = toteX + (S.toteOnShelf ? E*80 : E*220);
+  const bz = (S.toteOnShelf ? zShelf : zTote) + 130 + (S.toteOnShelf ? 0 : E*150);
+  box3(bx, 0, bz, 400, 300, 260, '#26a67a', '#137454');
+  face3([[bx-199,-100,bz-60],[bx-199,100,bz-60],[bx-199,100,bz+60],[bx-199,-100,bz+60]],
+        '#f5f7fa', '#8894a6', 1);
+  // 车头 LiDAR 与相机
+  box3(335, 0, 265, 44, 64, 44, '#2b3b57', '#16233a');
+  box3(300, 125, 300, 42, 42, 42, '#3b4b6b', '#16233a');
+  flush3();
+
+  // LiDAR 19 射线（车头 180° 扇区，示意缩短）
+  if ($('chkLidar').checked) {
+    const rays=SPECS.lidar_rays, fov=SPECS.lidar_fov*Math.PI/180;
+    for (let i=0;i<rays;i++) {
+      const a=-fov/2+fov*i/(rays-1);
+      line3([355,0,265], [355+900*Math.cos(a), 900*Math.sin(a), 90], 'rgba(30,111,232,.30)', 1);
+    }
+  }
+  // 对接面距标尺
+  line3([335,-260,20],[shelfFront,-260,20],'#c62828',1.6);
+  line3([335,-260,-20],[335,-260,60],'#c62828',1.6);
+  line3([shelfFront,-260,-20],[shelfFront,-260,60],'#c62828',1.6);
+
+  // 行动段行驶矢量（麦轮驱动，车轮纹路随 driveTime 旋转）
+  if (S.stageIdx < 0 && S.state === 'RUN') {
+    line3([-360,0,70],[-620,0,70],'#8b3dff',3);
+    line3([-620,0,70],[-580,-30,70],'#8b3dff',3);
+    line3([-620,0,70],[-580,30,70],'#8b3dff',3);
+  }
+
+  // 部件标注
+  if (V3.labels) {
+    label3('AGV-A04-L 底盘 670×418', [0,0,190], -168, -30);
+    label3('麦克纳姆轮 ×4', [235,209,76], 34, 44);
+    label3('升降门架 / Lift_Y 导轨', [-160,175,1200], -186, -46);
+    label3('升降托台', [120,0,zTote-32+E*150], -140, -52);
+    if (f1>1) label3('一级货叉 390 mm', [forkBase+f1/2+E*120,-110,fz], -118, 34);
+    if (f2>1) label3('二级货叉 280 mm', [forkBase+390+f2/2+E*220,110,fz+11], 20, 34);
+    label3(S.toteOnShelf?'料箱（在货架层板）':'料箱（在货叉上）', [bx,0,bz], 20, -50, '#137454');
+    label3('车头 LiDAR 19 射线', [335,0,265], 34, -34);
+    label3('相机 镜高 0.30 m', [300,125,300], 42, -28);
+    label3('目标层板 ' + order().layer_code + ' · H=' + layerH() + ' mm', [shelfFront+260,0,zShelf], 20, -46, '#0e3f8c');
+    label3('对接面距 500±80 mm', [585,-260,20], -60, 30, '#c62828');
+  }
+  flush3();
+
+  // 视图 HUD
+  const ph = S.stageIdx < 0 ? 'DRIVE' : phases()[S.stageIdx];
+  ictx.fillStyle='rgba(255,255,255,.9)'; ictx.fillRect(10,10,268,104);
+  ictx.strokeStyle='#d6dce5'; ictx.lineWidth=1; ictx.strokeRect(10,10,268,104);
+  ictx.font='bold 13px Microsoft YaHei'; ictx.fillStyle='#0e3f8c';
+  ictx.fillText('AGV-A04-L 三维机构视图', 20, 30);
+  ictx.font='11px Consolas'; ictx.fillStyle='#1a2230';
+  ictx.fillText('相位 ' + ph + '  |  ' + (S.mode==='deposit'?'放箱 deposit':'取货 retrieve'), 20, 50);
+  ictx.fillText('Lift_Y ' + S.lift.toFixed(0) + ' mm  Fork_X ' + S.fork.toFixed(0) + ' mm', 20, 68);
+  ictx.fillText('料箱 ' + (S.toteOnShelf?'在货架层板':'在货叉上') + '  |  碰撞 ' + S.collisions, 20, 86);
+  ictx.fillText('视角 ' + Math.round(V3.yaw*180/Math.PI) + '° / 俯仰 ' + Math.round(V3.elev*180/Math.PI) + '°', 20, 104);
+  ictx.font='10px Microsoft YaHei'; ictx.fillStyle='#5a6678';
+  ictx.fillText('机构相对位移 1:1（H−470 扫码 / H−490 落箱 / H−504 让位）', 300, 22);
+  // 三段流程徽标
+  const tag = S.mode === 'retrieve' ? '① 取货 / 装载' : (S.stageIdx < 0 ? '② 行动 / 转运' : '③ 放货 / 交接');
+  ictx.fillStyle='rgba(30,79,168,.94)'; ictx.fillRect(w-194, 10, 184, 32);
+  ictx.fillStyle='#fff'; ictx.font='bold 14px Microsoft YaHei'; ictx.fillText(tag, w-180, 32);
+  if (S.stageIdx < 0 && S.state === 'RUN') {
+    ictx.fillStyle='#8b3dff'; ictx.font='11px Microsoft YaHei';
+    ictx.fillText('v ≤ 0.50 m/s · 麦轮驱动 / 纯跟踪', 300, 38);
+  }
+}
+
+/* ====== 当前操作指令：每一相位的具体动作、执行机构、目标值与门控 ====== */
+function opInfo() {
+  const ph = S.stageIdx < 0 ? 'DRIVE' : phases()[S.stageIdx];
+  const h = layerH(), code = order().layer_code;
+  const common = {
+    RAISE: {title:'RAISE · 升降托台至扫码位', sub:'把托台举到 H−470，为视觉校验让出正确高度',
+      steps:['Lift_Y 沿门架导轨上升，梯形速度 0.3305 m/s（下限 −210、上限 1340 mm）',
+             '目标高度 H−470 = ' + (h-470) + ' mm；升到位后触发层口牌识别',
+             '两轴限位与防坠抱闸持续生效，禁止带箱行驶'],
+      organ:'Lift_Y 升降轴 / 门架导轨', target:'Lift_Y → ' + (h-470) + ' mm（H−470）', gate:'E_LIFT_RANGE / E_MAST_HEIGHT'},
+    IDENTIFY: {title:'IDENTIFY · 层口码与货物码双校验', sub:'在 H−470 扫码位完成内容 + 位置双重确认',
+      steps:['相机读取层口牌 ' + code + '，与订单层号比对（类别 layer）',
+             '解码货物码 ' + S.orderId + '，类别 cargo；位置须落在扫码位视场中心',
+             '失败重试最多 3 次（qr_max_retries=3），仍失败上报 E_QR / E_SCAN_POS'],
+      organ:'B 侧相机 / decode_qr 冻结接口', target:'层口码 + 货物码一致', gate:'E_QR / E_SCAN_POS / E_LAYER_CODE'},
+    ALIGN: {title:'ALIGN · 麦轮横移纠偏', sub:'把叉槽横偏迭代收敛到 ≤3 mm 再允许伸叉',
+      steps:['初始横偏 32.4 mm，按 err × 0.05^n 逐次横移（n ≤ 6）',
+             '每步复测叉槽中心，残差 ≤3 mm 判定收敛',
+             '初始横偏 >100 mm 或 6 步未收敛则拒绝伸叉'],
+      organ:'麦克纳姆轮横移 / 视觉位姿引导', target:'横偏 ≤3 mm，上限 100 mm / 6 步', gate:'E_LATERAL'},
+    RESET: {title:'RESET · 两轴回 STOW', sub:'收尾复位，为下一单或恢复行驶做准备',
+      steps:['Lift_Y 与 Fork_X 同时回到 0 / 0（STOW）',
+             '核验空载、无急停、防坠未锁、LiDAR 净空（C5 恢复条件）',
+             '复位完成后才允许再次调度行驶'],
+      organ:'Lift_Y + Fork_X 双轴', target:'Fork_X=0，Lift_Y=0', gate:'E_STOW / E_ACTUATOR'},
+    DRIVE: {title:'行动 · A* 规划、跟踪与对接精调', sub:'从起点行驶到 ' + code + ' 对接格，体现完整行动过程',
+      steps:['四邻域 A* + 方形核膨胀 R=' + (S.radius*RES).toFixed(2) + ' m，规划 ' + S.planSteps + ' 步 / ' + S.planDist.toFixed(2) + ' m',
+             'Pure Pursuit 前视点跟踪 + 航向/距离双环 P，梯形速度 ≤0.50 m/s',
+             '车头 LiDAR 19 射线（180° / 2.5 m）监视行人，近距停等 0.6 s 后继续',
+             '末端收敛至对接格并朝南 −90°，复核面距 500±80 mm、航向 ≤3°、横偏 ≤3 mm'],
+      organ:'麦克纳姆轮底盘 / 车头 LiDAR', target:'终点 ≤0.10 m / 5°，0 碰撞', gate:'E_DOCK_ACTUAL / E_LIDAR / E_FACE_DIST / E_HEADING'}
+  };
+  const byMode = {
+    deposit: {
+      FORK: {title:'FORK · 两级同步前伸（载箱）', sub:'带箱伸叉进入目标层槽位',
+        steps:['Fork_X 一级 390 mm、二级 280 mm 同步伸出，合计 670 mm',
+               '梯形速度 0.335 m/s，全程 3.0 s；伸叉前复核横偏 ≤3 mm',
+               '料箱随叉前移，底面高于层板 20 mm（H−470）'],
+        organ:'Fork_X 两级伸缩货叉', target:'Fork_X → 670 mm（3.0 s）', gate:'E_SLOT_GEOM / E_HANDOFF'},
+      LOWER: {title:'LOWER · 下降 20 mm 落箱', sub:'把料箱底面放到层板上，完成放货',
+        steps:['Lift_Y 从 H−470 下降 20 mm 至 H−490 落箱位',
+               '料箱底面贴 ' + code + ' 层板，载荷由货架承担',
+               '落箱确认后料箱状态由「在货叉上」切为「在货架层板」'],
+        organ:'Lift_Y 升降轴', target:'Lift_Y → ' + (h-490) + ' mm（H−490）', gate:'E_HANDOFF / E_LIFT_RANGE'},
+      RETRACT: {title:'RETRACT · H−504 让位后空叉收回', sub:'14 mm 叉唇让位，避免收叉钩箱',
+        steps:['先降 14 mm 至 H−504 让位位，使叉唇脱离料箱底面',
+               'Fork_X 从 670 mm 受控收回至 0（2.2 s），此时为空叉',
+               '禁止带箱或伸叉行驶，收叉完成进入 RESET'],
+        organ:'Lift_Y + Fork_X 联动', target:'Fork_X → 0，Lift 先至 H−504', gate:'E_ACTUATOR / E_HANDOFF'}
+    },
+    retrieve: {
+      FORK: {title:'FORK · 让位后空叉入槽', sub:'先降到 H−504，再空叉伸入料箱底部',
+        steps:['先降 34 mm 至 H−504 叉唇让位位（低于层板 14 mm）',
+               'Fork_X 两级前伸 390+280 = 670 mm（3.0 s），空叉插入箱底槽',
+               '伸叉过程中料箱仍在层板上，不发生托举'],
+        organ:'Lift_Y + Fork_X 两级伸缩货叉', target:'Fork_X → 670 mm，Lift=H−504', gate:'E_SLOT_GEOM / E_HANDOFF'},
+      PICKUP: {title:'PICKUP · 升 34 mm 托箱取货', sub:'14 mm 让位间隙 + 20 mm 托起，把料箱转移到叉上',
+        steps:['Lift_Y 从 H−504 上升 34 mm 至 H−470 扫码位',
+               '货叉上表面高于层板 20 mm，料箱离板由货叉承载',
+               '料箱状态切为「在货叉上」，完成取货'],
+        organ:'Lift_Y 升降轴', target:'Lift_Y → ' + (h-470) + ' mm（H−470）', gate:'E_HANDOFF / E_LIFT_RANGE'},
+      RETRACT: {title:'RETRACT · 带箱收回货叉', sub:'把料箱从层板拉回车体上方',
+        steps:['Fork_X 从 670 mm 受控收回至 0（2.2 s）',
+               '料箱随货叉同步后移，保持在叉上不滑落',
+               '收叉完成后进入 RESET，回 STOW 后方可载箱行驶'],
+        organ:'Fork_X 两级伸缩货叉', target:'Fork_X → 0', gate:'E_ACTUATOR / E_HANDOFF'}
+    }
+  };
+  return (byMode[S.mode] && byMode[S.mode][ph]) || common[ph] || common.DRIVE;
+}
+const OP_DUR = {DRIVE:20,RAISE:3.2,IDENTIFY:1.2,ALIGN:2.6,FORK:3.6,LOWER:1.4,PICKUP:1.4,RETRACT:3.0,RESET:2.2};
+function renderOp() {
+  const ph = S.stageIdx < 0 ? 'DRIVE' : phases()[S.stageIdx];
+  const o = opInfo(), pct = Math.min(100, S.stageT / (OP_DUR[ph]||2) * 100);
+  $('opMeta').textContent = ph + ' · ' + (S.stageIdx>=0 ? (S.stageIdx+1)+'/'+phases().length : '行驶段');
+  $('opbox').innerHTML = '<div class="op-title">' + o.title + '</div><div class="op-sub">' + o.sub + '</div>'
+    + '<ul>' + o.steps.map(t=>'<li>'+t+'</li>').join('') + '</ul>'
+    + '<div class="op-meta"><span class="chip">执行机构：'+o.organ+'</span><span class="chip">目标：'+o.target+'</span>'
+    + '<span class="chip">门控：'+o.gate+'</span></div>'
+    + '<div class="bar"><i style="width:'+pct.toFixed(0)+'%"></i></div>';
+}
+function renderTimeline() {
+  const ph = S.stageIdx < 0 ? 'DRIVE' : phases()[S.stageIdx];
+  const active = S.mode==='retrieve' ? 'pick' : (ph==='DRIVE' ? 'drive' : 'place');
+  const segs = [
+    ['pick','① 取货 / 装载','RAISE 升至扫码位 → IDENTIFY 双码校验 → ALIGN 横偏收敛 → FORK 空叉入槽 → PICKUP 托箱 → RETRACT 带箱收叉'],
+    ['drive','② 行动 / 转运','四邻域 A* 规划 → Pure Pursuit + 双环 P 跟踪 → LiDAR 19 射线避障 → 对接精调（面距/航向/横偏）'],
+    ['place','③ 放货 / 交接','RAISE → IDENTIFY → ALIGN → FORK 载箱伸叉 → LOWER 落箱 → RETRACT 让位收叉 → RESET 回 STOW']
+  ];
+  $('chainMeta').textContent = S.chain ? ('闭环演示 · ' + (S.mode==='retrieve'?'取货段':'行动 / 放货段')) : '单任务模式（可点「全流程闭环演示」串联三段）';
+  $('timeline').innerHTML = segs.map(([k,t,d]) => {
+    const done = S.chain ? S.chainDone.includes(k) : (S.state==='DONE' && !S.chain);
+    const cls = 'tseg' + (done ? ' done' : (k===active && S.state==='RUN' ? ' on' : ''));
+    return '<div class="'+cls+'"><div class="th">'+t+(done?' ✓':'')+'</div><div class="td">'+d+'</div></div>';
+  }).join('');
+}
+
 function renderFlow() {
   const list = ['START','PLAN','DRIVE', ...phases(), 'DONE'];
   const activeName = S.stageIdx < 0 ? 'DRIVE' : phases()[S.stageIdx];
@@ -632,7 +988,12 @@ let last = performance.now();
 function loop(now) {
   const dtReal = Math.min(0.05, (now - last) / 1000); last = now;
   if (S.running && !S.paused) step(dtReal * S.speed);
-  renderKpis(); draw(); drawSide(); renderFlow();
+  if (V3.view === '3d') {
+    if (V3.spin) V3.yaw += 0.004 * S.speed;
+    draw3D();
+    $('isoMeta').textContent = 'yaw ' + Math.round(V3.yaw*180/Math.PI) + '° · elev ' + Math.round(V3.elev*180/Math.PI) + '° · ' + V3.zoom.toFixed(2) + ' px/mm';
+  }
+  renderKpis(); draw(); drawSide(); renderFlow(); renderOp(); renderTimeline();
   requestAnimationFrame(loop);
 }
 
@@ -674,6 +1035,44 @@ $('mapCanvas').onclick = ev => {
   }
   if (best && bd <= 4) { initOrder(best); log(`已选择世界对接格 (${goalWorld(ORDERS[best])}) → ${best}`, 'act'); }
 };
+
+/* ====== 三维视图与闭环演示控件 ====== */
+$('tabMap').onclick = () => {
+  V3.view='map'; $('mapBox').style.display='flex'; $('view3DBox').style.display='none';
+  $('mapLegend').style.display='flex'; $('isoTools').style.display='none';
+  $('tabMap').classList.add('on'); $('tab3D').classList.remove('on');
+};
+$('tab3D').onclick = () => {
+  V3.view='3d'; $('mapBox').style.display='none'; $('view3DBox').style.display='flex';
+  $('mapLegend').style.display='none'; $('isoTools').style.display='flex';
+  $('tab3D').classList.add('on'); $('tabMap').classList.remove('on');
+  draw3D();
+};
+$('isoReset').onclick = () => { V3.yaw=-0.62; V3.elev=0.52; V3.zoom=0.25; $('isoElev').value=30; };
+$('isoElev').oninput = e => { V3.elev = Number(e.target.value)*Math.PI/180; };
+$('isoExplode').onclick = e => { V3.explode=!V3.explode; e.target.classList.toggle('on',V3.explode); };
+$('isoLabels').onclick = e => { V3.labels=!V3.labels; e.target.classList.toggle('on',V3.labels); };
+$('isoSpin').onclick = e => { V3.spin=!V3.spin; e.target.classList.toggle('on',V3.spin); };
+iso.onmousedown = e => { V3.dragging=true; V3.lx=e.clientX; V3.ly=e.clientY; };
+document.addEventListener('mouseup', () => { V3.dragging=false; });
+iso.onmousemove = e => {
+  if (!V3.dragging) return;
+  V3.yaw += (e.clientX-V3.lx)*0.008;
+  V3.elev = Math.max(0.18, Math.min(1.15, V3.elev+(e.clientY-V3.ly)*0.004));
+  V3.lx=e.clientX; V3.ly=e.clientY;
+};
+iso.onwheel = e => { if (e.preventDefault) e.preventDefault();
+  V3.zoom = Math.max(0.14, Math.min(0.50, V3.zoom*(e.deltaY>0?0.92:1.08))); };
+$('btnChain').onclick = () => {
+  S.chain=['retrieve','deposit']; S.chainDone=[];
+  S.mode='retrieve';
+  $('btnRetrieve').classList.add('on'); $('btnDeposit').classList.remove('on');
+  S.batchLeft=0;
+  initOrder(S.orderId);
+  S.chain=['retrieve','deposit']; S.chainDone=[];
+  log('=== 全流程闭环演示：① 取货 → ② 行动（载箱转运）→ ③ 放货 ===','act');
+  start();
+};
 // 批量演示自动续单
 setInterval(() => {
   if (S.batchLeft > 0 && !S.running) {
@@ -686,6 +1085,7 @@ setInterval(() => {
 
 initOrder(S.orderId);
 log('系统初始化完成：50×40 栅格、六组六层货架、A04-L Rev.2 参数（Fork 670、Lift −210..+1340、±80 mm / 3° / 3 mm）。', 'ok');
+log('新增：点击「三维结构」查看小车机构与取放动作；「当前操作指令」给出每相位具体操作；「全流程闭环演示」串联取货→行动→放货。', 'act');
 requestAnimationFrame(loop);
 </script>
 </body>
