@@ -130,7 +130,7 @@
   <!-- 右侧：流程、机构、指标、日志 -->
   <div class="right">
     <div class="panel">
-      <div class="ptitle"><span>全流程作业时间轴（取货 → 行动 → 放货）</span><small id="chainMeta">单任务模式</small></div>
+      <div class="ptitle"><span>全流程作业时间轴（取箱 → 载箱转运 → 放箱）</span><small id="chainMeta">单任务模式</small></div>
       <div class="timeline" id="timeline"></div>
     </div>
     <div class="panel">
@@ -159,7 +159,7 @@
 <div class="controls">
   <div class="group"><label>订单</label><select id="orderSel"></select></div>
   <div class="group"><label>作业</label>
-    <div class="seg"><button id="btnDeposit" class="on">放箱</button><button id="btnRetrieve">取货</button></div>
+    <div class="seg"><button id="btnDeposit" class="on" title="放箱 deposit：把车上的料箱放到货架层板（车上→货架）">放箱（车上→货架）</button><button id="btnRetrieve" title="取箱 retrieve：从货架层板取料箱到车上（货架→车上）">取箱（货架→车上）</button></div>
   </div>
   <div class="group"><button id="btnStart" class="primary">▶ 开始作业</button><button id="btnPause">暂停</button><button id="btnStep">单步</button><button id="btnReset">重置</button></div>
   <div class="group"><label>倍速</label><select id="speedSel"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option><option value="8">8×</option></select></div>
@@ -289,6 +289,7 @@ function initOrder(id) {
   S.pose = {x: START[0]*RES, y: START[1]*RES, theta: -Math.PI/2};
   S.lift = 0; S.fork = 0; S.toteOnFork = S.mode === 'deposit'; S.toteOnShelf = S.mode === 'retrieve';
   S.track = [[S.pose.x / RES, S.pose.y / RES]];
+  S.contFrom = null;
   S.faceErr = 0; S.headErr = 0; S.lateralErr = 32.4; S.lateralTrace = [32.4];
   S.collisions = 0; S.reason = ''; S.logs = []; S.pedWait = 0; S.qrTries = 0; S.dockT = 0;
   S.finalPosErr = 0; S.finalHeadErr = 0; S.driveTime = 0; S.phaseDone = [];
@@ -299,7 +300,7 @@ function initOrder(id) {
   S.planSteps = Math.max(0, S.path.length - 1);
   S.planDist = S.planSteps * RES;
   $('orderSel').value = id;
-  $('phaseMeta').textContent = (S.mode === 'deposit' ? '放箱 deposit' : '取货 retrieve') + ' · ' + order().layer_code;
+  $('phaseMeta').textContent = (S.mode === 'deposit' ? '放箱（车上→货架）deposit' : '取箱（货架→车上）retrieve') + ' · ' + order().layer_code;
   $('orderMeta').textContent = `${S.orderId} · ${order().rack}-L${order().layer} · H=${order().layer_height_m.toFixed(2)} m`;
   const reach = S.path.length > 0;
   $('mapMeta').textContent = reach
@@ -316,10 +317,12 @@ function start() {
   if (S.state === 'DONE' || S.state === 'SAFE_STOP') initOrder(S.orderId);
   S.running = true; S.paused = false;
   setState('RUN');
-  log(`START：${S.orderId} (${S.mode === 'deposit' ? '放箱' : '取货'} → ${order().rack}-L${order().layer})，世界起点 (${START}) → 对接格 (${goalWorld(order())})`, 'act');
+  const originTxt = S.contFrom ? `接续段起点 (${S.contFrom.join(',')}，位姿连续不回 STOW 起点)` : `世界起点 (${START})`;
+  log(`START：${S.orderId} (${S.mode === 'deposit' ? '放箱（车上→货架）' : '取箱（货架→车上）'} → ${order().rack}-L${order().layer})，${originTxt} → 对接格 (${goalWorld(order())})`, 'act');
   log(`PLAN：四邻域 A* + 方形膨胀 R=${S.radius} 格，${S.planSteps} 步 / ${S.planDist.toFixed(2)} m`, 'ok');
   log('DRIVE：Pure Pursuit + 航向/距离双环 P，梯形速度上限 0.50 m/s，LiDAR 19 射线净空监视');
   S.stageIdx = -1;
+  S.dockT = 0; // 新一段 DRIVE 重新计时对接收敛窗口（闭环接续段必需，否则第一帧即触发到位判定）
   renderFlow();
 }
 
@@ -340,7 +343,7 @@ function finish() {
   S.running = false;
   setState('DONE');
   const ok = S.finalPosErr <= 0.10 && S.finalHeadErr <= 5 && S.collisions === 0;
-  setBanner(`DONE：${S.orderId} 完成${S.mode === 'deposit' ? '放箱' : '取货'}；耗时 ${S.t.toFixed(1)} s，终点 ${S.finalPosErr.toFixed(4)} m / ${S.finalHeadErr.toFixed(2)}°、碰撞 ${S.collisions}，${ok ? '门控 ALLOW，判定 PASS' : '判定 FAIL'}。`);
+  setBanner(`DONE：${S.orderId} 完成${S.mode === 'deposit' ? '放箱（车上→货架）' : '取箱（货架→车上）'}；耗时 ${S.t.toFixed(1)} s，终点 ${S.finalPosErr.toFixed(4)} m / ${S.finalHeadErr.toFixed(2)}°、碰撞 ${S.collisions}，${ok ? '门控 ALLOW，判定 PASS' : '判定 FAIL'}。`);
   log(`DONE：终点 ${S.finalPosErr.toFixed(4)} m / ${S.finalHeadErr.toFixed(2)}°，面距误差 ${S.faceErr.toFixed(1)} mm，横偏残差 ${S.lateralErr.toFixed(3)} mm，碰撞 ${S.collisions}`, 'ok');
   renderFlow(); renderKpis(); draw();
   if (S.batchLeft > 0) {
@@ -348,7 +351,7 @@ function finish() {
     log(`批量演示：通过 ${S.batchPass} 单，剩余 ${S.batchLeft} 单`, 'ok');
     if (S.batchLeft === 0) log(`=== 连续演示结束：通过 ${S.batchPass} / 失败 ${S.batchFail} ===`, 'ok');
   }
-  // 全流程闭环演示：取货段完成 → 载箱行动 → 放货段
+  // 全流程闭环演示：取箱段完成 → 载箱连续转运（位姿不重置）→ 放箱段
   if (S.chain && S.chain.length) {
     const seg = S.mode === 'retrieve' ? 'pick' : 'place';
     if (!S.chainDone.includes(seg)) S.chainDone.push(seg);
@@ -360,17 +363,40 @@ function finish() {
         S.mode = nextMode;
         $('btnDeposit').classList.remove('on'); $('btnRetrieve').classList.remove('on');
         $(nextMode === 'deposit' ? 'btnDeposit' : 'btnRetrieve').classList.add('on');
-        initOrder(nextId);
+        // 连续转运：不调用 initOrder 重置位姿，从小车当前所在对接格重新规划至放货目标格
+        const fromCell = [Math.round(S.pose.x / RES), Math.round(S.pose.y / RES)];
+        const fromOrder = order();
+        S.orderId = nextId;
+        $('orderSel').value = nextId;
+        S.contFrom = fromCell;                       // 供 start() 日志区分接续段
+        S.toteOnFork = true; S.toteOnShelf = false;  // 箱仍在车上，保持连续
+        S.running = false; S.paused = false;
+        S.state = 'IDLE'; S.stageIdx = -1; S.stageT = 0;
+        S.inflated = inflateGrid(S.radius);
+        S.path = astar(S.inflated, fromCell, goalWorld(order()));
+        S.pathIdx = 0;
+        S.planSteps = Math.max(0, S.path.length - 1);
+        S.planDist = S.planSteps * RES;
+        $('phaseMeta').textContent = '放箱（车上→货架）deposit · ' + order().layer_code;
+        $('orderMeta').textContent = `${S.orderId} · ${order().rack}-L${order().layer} · H=${order().layer_height_m.toFixed(2)} m`;
+        if (S.path.length) {
+          $('mapMeta').textContent = `A* ${S.planSteps} 步 / ${S.planDist.toFixed(2)} m · R=${(S.radius*RES).toFixed(2)} m（接续段：从当前位姿重规划）`;
+          setBanner(`载箱转运（不回起点）：从 ${fromOrder.rack} 对接格 (${fromCell}) 连续行驶至 ${order().rack} 对接格 (${goalWorld(order())})，A* ${S.planSteps} 步 / ${S.planDist.toFixed(2)} m；转运段 Lift=0、Fork=0、箱在叉上。`);
+        } else {
+          $('mapMeta').textContent = `R=${(S.radius*RES).toFixed(2)} m 接续段不可达：当前格至 ${order().rack} 对接格无通路`;
+          setBanner(`接续段不可达：从 (${fromCell}) 至 ${order().rack} 对接格被膨胀覆盖，闭环演示中止。`, true);
+        }
         S.logs = saved;
-        log('=== 闭环演示第 2/3 段衔接：载箱转运至 ' + order().layer_code + '，随后执行放货交接 ===', 'act');
-        start();
+        log(`=== 闭环第 2/3 段衔接：载箱连续转运（位姿不重置）— ${fromOrder.rack} 对接格 (${fromCell}) → ${order().rack} 对接格 (${goalWorld(order())})，A* 重规划 ${S.planSteps} 步 / ${S.planDist.toFixed(2)} m ===`, 'act');
+        if (S.path.length) start();
+        else { S.chain = null; fail('E_COLLISION', '接续段规划不可达（演示环境膨胀参数过大）'); }
       };
       if (typeof setTimeout === 'function') setTimeout(go, 900); else go();
       return;
     }
     S.chain = null;
-    log('=== 全流程闭环演示完成：取货 → 行动 → 放货 三段全部通过 ===', 'ok');
-    setBanner('闭环演示完成：取货 → 行动 → 放货 全流程通过，可在「三维结构」视图回看机构动作。');
+    log('=== 全流程闭环演示完成：取箱（货架→车上）→ 载箱连续转运（未回起点）→ 放箱（车上→货架）三段全部通过 ===', 'ok');
+    setBanner('闭环演示完成：取箱 → 载箱连续转运 → 放箱，全程位姿连续、未回起点；可在「三维结构」视图回看机构动作。');
   }
 }
 function nextStage() {
@@ -839,14 +865,14 @@ function draw3D() {
   ictx.font='bold 13px Microsoft YaHei'; ictx.fillStyle='#0e3f8c';
   ictx.fillText('AGV-A04-L 三维机构视图', 20, 30);
   ictx.font='11px Consolas'; ictx.fillStyle='#1a2230';
-  ictx.fillText('相位 ' + ph + '  |  ' + (S.mode==='deposit'?'放箱 deposit':'取货 retrieve'), 20, 50);
+  ictx.fillText('相位 ' + ph + '  |  ' + (S.mode==='deposit'?'放箱（车上→货架）deposit':'取箱（货架→车上）retrieve'), 20, 50);
   ictx.fillText('Lift_Y ' + S.lift.toFixed(0) + ' mm  Fork_X ' + S.fork.toFixed(0) + ' mm', 20, 68);
   ictx.fillText('料箱 ' + (S.toteOnShelf?'在货架层板':'在货叉上') + '  |  碰撞 ' + S.collisions, 20, 86);
   ictx.fillText('视角 ' + Math.round(V3.yaw*180/Math.PI) + '° / 俯仰 ' + Math.round(V3.elev*180/Math.PI) + '°', 20, 104);
   ictx.font='10px Microsoft YaHei'; ictx.fillStyle='#5a6678';
   ictx.fillText('机构相对位移 1:1（H−470 扫码 / H−490 落箱 / H−504 让位）', 300, 22);
   // 三段流程徽标
-  const tag = S.mode === 'retrieve' ? '① 取货 / 装载' : (S.stageIdx < 0 ? '② 行动 / 转运' : '③ 放货 / 交接');
+  const tag = S.mode === 'retrieve' ? '① 取箱（货架→车上）' : (S.stageIdx < 0 ? '② 载箱转运（连续行驶）' : '③ 放箱（车上→货架）');
   ictx.fillStyle='rgba(30,79,168,.94)'; ictx.fillRect(w-194, 10, 184, 32);
   ictx.fillStyle='#fff'; ictx.font='bold 14px Microsoft YaHei'; ictx.fillText(tag, w-180, 32);
   if (S.stageIdx < 0 && S.state === 'RUN') {
@@ -880,7 +906,7 @@ function opInfo() {
              '核验空载、无急停、防坠未锁、LiDAR 净空（C5 恢复条件）',
              '复位完成后才允许再次调度行驶'],
       organ:'Lift_Y + Fork_X 双轴', target:'Fork_X=0，Lift_Y=0', gate:'E_STOW / E_ACTUATOR'},
-    DRIVE: {title:'行动 · A* 规划、跟踪与对接精调', sub:'从起点行驶到 ' + code + ' 对接格，体现完整行动过程',
+    DRIVE: {title:'载箱转运 · A* 规划、跟踪与对接精调', sub:(S.contFrom ? '从当前对接格 (' + S.contFrom.join(',') + ') 连续行驶到 ' + code + ' 对接格（不回起点）' : '从起点行驶到 ' + code + ' 对接格，体现完整转运过程'),
       steps:['四邻域 A* + 方形核膨胀 R=' + (S.radius*RES).toFixed(2) + ' m，规划 ' + S.planSteps + ' 步 / ' + S.planDist.toFixed(2) + ' m',
              'Pure Pursuit 前视点跟踪 + 航向/距离双环 P，梯形速度 ≤0.50 m/s',
              '车头 LiDAR 19 射线（180° / 2.5 m）监视行人，近距停等 0.6 s 后继续',
@@ -894,7 +920,7 @@ function opInfo() {
                '梯形速度 0.335 m/s，全程 3.0 s；伸叉前复核横偏 ≤3 mm',
                '料箱随叉前移，底面高于层板 20 mm（H−470）'],
         organ:'Fork_X 两级伸缩货叉', target:'Fork_X → 670 mm（3.0 s）', gate:'E_SLOT_GEOM / E_HANDOFF'},
-      LOWER: {title:'LOWER · 下降 20 mm 落箱', sub:'把料箱底面放到层板上，完成放货',
+      LOWER: {title:'LOWER · 下降 20 mm 落箱', sub:'把料箱底面放到层板上，完成放箱（车上→货架）',
         steps:['Lift_Y 从 H−470 下降 20 mm 至 H−490 落箱位',
                '料箱底面贴 ' + code + ' 层板，载荷由货架承担',
                '落箱确认后料箱状态由「在货叉上」切为「在货架层板」'],
@@ -911,10 +937,10 @@ function opInfo() {
                'Fork_X 两级前伸 390+280 = 670 mm（3.0 s），空叉插入箱底槽',
                '伸叉过程中料箱仍在层板上，不发生托举'],
         organ:'Lift_Y + Fork_X 两级伸缩货叉', target:'Fork_X → 670 mm，Lift=H−504', gate:'E_SLOT_GEOM / E_HANDOFF'},
-      PICKUP: {title:'PICKUP · 升 34 mm 托箱取货', sub:'14 mm 让位间隙 + 20 mm 托起，把料箱转移到叉上',
+      PICKUP: {title:'PICKUP · 升 34 mm 托起料箱（取箱）', sub:'14 mm 让位间隙 + 20 mm 托起，把料箱从货架层板转移到叉上',
         steps:['Lift_Y 从 H−504 上升 34 mm 至 H−470 扫码位',
                '货叉上表面高于层板 20 mm，料箱离板由货叉承载',
-               '料箱状态切为「在货叉上」，完成取货'],
+               '料箱状态切为「在货叉上」，完成取箱（货架→车上）'],
         organ:'Lift_Y 升降轴', target:'Lift_Y → ' + (h-470) + ' mm（H−470）', gate:'E_HANDOFF / E_LIFT_RANGE'},
       RETRACT: {title:'RETRACT · 带箱收回货叉', sub:'把料箱从层板拉回车体上方',
         steps:['Fork_X 从 670 mm 受控收回至 0（2.2 s）',
@@ -940,11 +966,11 @@ function renderTimeline() {
   const ph = S.stageIdx < 0 ? 'DRIVE' : phases()[S.stageIdx];
   const active = S.mode==='retrieve' ? 'pick' : (ph==='DRIVE' ? 'drive' : 'place');
   const segs = [
-    ['pick','① 取货 / 装载','RAISE 升至扫码位 → IDENTIFY 双码校验 → ALIGN 横偏收敛 → FORK 空叉入槽 → PICKUP 托箱 → RETRACT 带箱收叉'],
-    ['drive','② 行动 / 转运','四邻域 A* 规划 → Pure Pursuit + 双环 P 跟踪 → LiDAR 19 射线避障 → 对接精调（面距/航向/横偏）'],
-    ['place','③ 放货 / 交接','RAISE → IDENTIFY → ALIGN → FORK 载箱伸叉 → LOWER 落箱 → RETRACT 让位收叉 → RESET 回 STOW']
+    ['pick','① 取箱（货架→车上）','RAISE 升至扫码位 → IDENTIFY 双码校验 → ALIGN 横偏收敛 → FORK 空叉入槽 → PICKUP 托箱 → RETRACT 带箱收叉'],
+    ['drive','② 载箱转运（货架间连续行驶）','从当前对接格 A* 重规划（不回起点）→ Pure Pursuit + 双环 P 跟踪 → LiDAR 19 射线避障 → 对接精调（面距/航向/横偏）'],
+    ['place','③ 放箱（车上→货架）','RAISE → IDENTIFY → ALIGN → FORK 载箱伸叉 → LOWER 落箱 → RETRACT 让位收叉 → RESET 回 STOW']
   ];
-  $('chainMeta').textContent = S.chain ? ('闭环演示 · ' + (S.mode==='retrieve'?'取货段':'行动 / 放货段')) : '单任务模式（可点「全流程闭环演示」串联三段）';
+  $('chainMeta').textContent = S.chain ? ('闭环演示 · ' + (S.mode==='retrieve'?'取箱段':'载箱转运 / 放箱段')) : '单任务模式（可点「全流程闭环演示」串联三段，转运段位姿连续）';
   $('timeline').innerHTML = segs.map(([k,t,d]) => {
     const done = S.chain ? S.chainDone.includes(k) : (S.state==='DONE' && !S.chain);
     const cls = 'tseg' + (done ? ' done' : (k===active && S.state==='RUN' ? ' on' : ''));
@@ -1070,7 +1096,7 @@ $('btnChain').onclick = () => {
   S.batchLeft=0;
   initOrder(S.orderId);
   S.chain=['retrieve','deposit']; S.chainDone=[];
-  log('=== 全流程闭环演示：① 取货 → ② 行动（载箱转运）→ ③ 放货 ===','act');
+  log('=== 全流程闭环演示：① 取箱（货架→车上）→ ② 载箱转运（从当前对接格连续行驶，不回起点）→ ③ 放箱（车上→货架）===','act');
   start();
 };
 // 批量演示自动续单
@@ -1085,7 +1111,7 @@ setInterval(() => {
 
 initOrder(S.orderId);
 log('系统初始化完成：50×40 栅格、六组六层货架、A04-L Rev.2 参数（Fork 670、Lift −210..+1340、±80 mm / 3° / 3 mm）。', 'ok');
-log('新增：点击「三维结构」查看小车机构与取放动作；「当前操作指令」给出每相位具体操作；「全流程闭环演示」串联取货→行动→放货。', 'act');
+log('新增：点击「三维结构」查看小车机构与取放动作；「当前操作指令」给出每相位具体操作；「全流程闭环演示」串联取箱→载箱转运→放箱（转运段从当前对接格连续行驶）。', 'act');
 requestAnimationFrame(loop);
 </script>
 </body>
