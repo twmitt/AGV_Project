@@ -451,7 +451,7 @@ def sw_evidence():
     dr = ImageDraw.Draw(im)
     T(dr, (88, 1166), "Motion实测读数（{0}）".format("L3"), 25, True, BLUE)
     vals = [
-        ("430 → 410 → 0", "托台 Lift_Y/mm", "首轮解（仅降20落箱）；让位14段待A重解"),
+        ("430 → 396 → 0", "托台 Lift_Y/mm", "降34：20落箱+14让位；Tote留层 +410"),
         ("+390 / +670", "一级 / 二级绝对/mm", "二级相对一级+280，合计+670"),
         ("+670 / +410", "空叉退出后Tote/mm", "托台复位时Tote仍保持，脱叉成立"),
         ("5 / 141 / 14", "重开马达 / 帧 / 秒", "5个AEMLinearMotor，保存重开读取成功"),
@@ -461,7 +461,7 @@ def sw_evidence():
         T(dr, (xx, 1207), big, 31, True, BLUE)
         T(dr, (xx, 1250), mid, 19, True, INK)
         T(dr, (xx, 1280), small, 15, False, MUTED)
-    T(dr, (92, 1332), "上图为Rev.2首轮（LOWER仅20 mm）SolidWorks求解留档；叉唇让位14 mm段（410→396）尚未重解，曲线已更新到parameters_tote.json与a04_motion_schedule.csv。Motion无接触/重力/力控求解。", 16, True, RED)
+    T(dr, (92, 1332), "上图为Rev.2让位修正后的SolidWorks L3实机求解：托台430→396→0，Tote留层+410；空叉收回时叉唇顶低于层板顶2 mm。Motion为运动学重放，无接触/重力/力控求解。", 16, True, RED)
     out = OUT / "A04L_SW_evidence.png"; im.convert("RGB").save(out, optimize=True); return out
 
 

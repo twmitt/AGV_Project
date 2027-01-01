@@ -1,6 +1,6 @@
 # AGV-A04-L Rev.2 输出目录说明
 
-状态时间：2026-12-31 20:16（SolidWorks 2022 SP05 实机生成/求解）；2026-12-31 晚 D 侧按 Rev.2 完成对接格重枚举与 30 单重映射后回填本说明；2027-01-01 叉唇让位修正：Lift 下限改 −210、新增让位位 `lift_clear = H−504`（本目录 CAD 未重生成、Motion 未重解，见下）。
+状态时间：2027-01-01（SolidWorks 2022 SP05 实机重建/求解）；D 侧已按 Rev.2 完成对接格重枚举与 30 单重映射并回填本说明；叉唇让位 14 mm 修正已重建 CAD 并重解 L3 Motion（托台 430→396，Tote 留层 410）。
 
 ## 已生成并验证
 
@@ -13,20 +13,20 @@
 - `A04L_SW_evidence.png`：实机重生成与Motion结果汇总图。
 - `A04L_overview.png`、`A04L_tolerance_envelope.png`、`A04L_motion_sequence.png`：A侧二维方案图。
 
-## 实机求解结果（L3，H=900 mm；首轮：LOWER 仅降 20 落箱，未含叉唇让位 14 mm 段）
+## 实机求解结果（L3，H=900 mm；LOWER 降34：20 mm落箱 + 14 mm叉唇让位）
 
 | 时刻 | 托台Y | 一级叉X | 二级叉绝对X | Tote X / Y |
 |---|---:|---:|---:|---:|
 | 0.0 s | 0 | 0 | 0 | 0 / 0 |
 | 3.2 s 升到扫码位 | +430 | 0 | 0 | 0 / +430 |
 | 7.0 s 伸叉到位 | +430 | +390 | +670 | +670 / +430 |
-| 7.6 s 降20（首轮） | +410 | +390 | +670 | +670 / +410 |
-| 10.6 s 空叉收回 | +410 | 0 | 0 | +670 / +410 |
+| 7.6 s 降34让位（20落箱+14让位） | +396 | +390 | +670 | +670 / +410 |
+| 10.6 s 空叉收回 | +396 | 0 | 0 | +670 / +410 |
 | 14.0 s 复位 | 0 | 0 | 0 | +670 / +410 |
 
 单位mm。保存并重开后有5个`AEMLinearMotor`、算例时长14.0 s；只求解一次。Motion为运动学时间重放，Tote的X/Y是独立位移曲线，不是接触/重力/力控求解；无QR算法、防坠制动或FEA。
 
-> **叉唇让位修正（2027-01-01，设计已更新、SolidWorks 未重解）**：叉唇 y=490..502，叉唇顶比叉齿顶高 12 mm；落箱位 `H−490` 时叉唇顶 `H+12` 高于层板顶，空叉收回/伸入会钩撞层板上料箱。新增让位位 `lift_clear = H−504`（落箱位再降 14 = 唇高 12 + 余量 2，叉唇顶 `H−2`）。`a04_layer_design.py`、`a04_handoff.json`（`clear_targets_mm`）、`a04_layer_table.csv`、`a04_motion_schedule.csv`、`parameters_tote.json`、`A04L_overview.png`、`A04L_motion_sequence.png` 已按让位修正更新；L3 设计曲线 `lift_y = [(0,0),(3.2,430),(7.0,430),(7.6,396),(10.6,396),(14,0)]`（LOWER 0→−34）。上表仍为首轮 SolidWorks 实机留档，`motion_report.json` / GIF / `A04L_SW_evidence.png` 待 A 在 SolidWorks 2022 重跑 `scripts/build_tote_motion.py` 后更新。
+> **叉唇让位修正（2027-01-01，已在 SolidWorks 重解）**：叉唇 y=490..502，叉唇顶比叉齿顶高 12 mm；落箱位 `H−490` 时叉唇顶 `H+12` 高于层板顶，空叉收回/伸入会钩撞层板上料箱。新增让位位 `lift_clear = H−504`（落箱位再降 14 = 唇高 12 + 余量 2，叉唇顶 `H−2`）。`a04_layer_design.py`、`a04_handoff.json`（`clear_targets_mm`）、`a04_layer_table.csv`、`a04_motion_schedule.csv`、`parameters_tote.json`、`A04L_overview.png`、`A04L_motion_sequence.png` 已按让位修正更新；L3 `lift_y = [(0,0),(3.2,430),(7.0,430),(7.6,396),(10.6,396),(14,0)]`（LOWER 0→−34）已在 SolidWorks 实机求解，实测托台7.6 s到+396、Tote到+410后保持。`motion_report.json`、GIF 与 `A04L_SW_evidence.png` 均为本次重解后的结果。
 
 ## 范围和限制
 

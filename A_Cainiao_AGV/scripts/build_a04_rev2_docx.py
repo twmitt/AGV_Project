@@ -361,16 +361,16 @@ def build():
     p("14.0 s、10 fps、141帧；保存重开后实读到5个AEMLinearMotor：Lift_Y、Stage1_X、Stage2_X、Tote_X、Tote_Y；Parcel通过Lock随Tote。", size=9.5)
     p("伸缩时序与限速：伸出4.0–7.0 s、收回7.6–10.6 s，均为3.0 s；一级与二级同时动作、同时停止，不是串行。采用smoothstep曲线，起止速度为0。一级峰值0.195 m/s、二级相对峰值0.140 m/s、叉尖合计峰值0.335 m/s；总行程平均0.2233 m/s。若C/B只下发一个Fork_X总位移，3.0 s平滑曲线峰值速度须≥335 mm/s。", size=9.2, bold=True, color=BLUE)
     figure("A04L_motion_sequence.png", "图3  14 s顺序运动学时间轴与L1–L6行程表（默认L3展示）", 16.6)
-    p("SolidWorks实机结果（L3首轮，单位mm；LOWER仅降20落箱，让位14 mm段未重解）：", size=9.5, bold=True, color=BLUE)
+    p("SolidWorks实机结果（L3最终，单位mm；LOWER降34 = 20 mm落箱 + 14 mm叉唇让位，已重解）：", size=9.5, bold=True, color=BLUE)
     add_table(["时刻", "托台Y", "一级叉X", "二级叉绝对X", "Tote X/Y"], [
         ["0.0 s", "0", "0", "0", "0 / 0"],
         ["3.2 s 扫码位", "+430", "0", "0", "0 / +430"],
         ["7.0 s 伸叉到位", "+430", "+390", "+670", "+670 / +430"],
-        ["7.6 s 降20落箱", "+410", "+390", "+670", "+670 / +410"],
-        ["10.6 s 空叉收回", "+410", "0", "0", "+670 / +410"],
+        ["7.6 s 降34让位", "+396", "+390", "+670", "+670 / +410"],
+        ["10.6 s 空叉收回", "+396", "0", "0", "+670 / +410"],
         ["14.0 s 复位", "0", "0", "0", "+670 / +410"],
     ], widths=[3.6, 2.6, 3.0, 3.5, 4.3], size=8.6)
-    p("让位修正后的设计曲线（L3）：a04_layer_design.py:motion_keys('L3')['lift_y'] = [(0,0),(3.2,430),(7.0,430),(7.6,396),(10.6,396),(14,0)]（LOWER段0→-34），tote_y仍为(7.6,410)；a04_motion_schedule.csv与parameters_tote.json:motion已同步。上表为Rev.2首轮SolidWorks求解留档（LOWER仅20 mm）；让位14 mm段（410→396）尚未在SolidWorks重解，需在装有SolidWorks 2022的机器上重跑scripts/build_tote_motion.py更新motion_report.json、GIF与A04L_SW_evidence.png。", size=9, color=MUTED)
+    p("让位修正后的实机结果（L3）：a04_layer_design.py:motion_keys('L3')['lift_y'] = [(0,0),(3.2,430),(7.0,430),(7.6,396),(10.6,396),(14,0)]（LOWER段0→-34，即20落箱+14让位），tote_y为(7.6,410)；a04_motion_schedule.csv、parameters_tote.json:motion与本次SolidWorks求解一致。motion_report.json、GIF和本页证据图均已按重解结果更新：托台在7.6 s到396，Tote到410后保持留层。", size=9, color=MUTED)
     figure("A04L_SW_evidence.png", "图4  SolidWorks实际重生成与L3 Motion结果（左：伸叉到位；右：空叉退出后料箱留在层板）", 16.6)
     p("Motion边界：脚本是运动学时间重放。Tote的X/Y使用独立位移曲线来表现“被叉带到位—落箱—空叉退后留在层板”，不是接触/重力/力控求解；没有QR算法；没有第二次独立复算。默认只求解一个层位（默认L3，可用--layer L1..L6切换）；逐层表不等于六个层位都已在SolidWorks验证。", size=9.5, bold=True, color=RED)
 
@@ -394,7 +394,7 @@ def build():
         ["A3", "Lift_Y行程", "源码范围-210..+1340；层位表含L1落箱-190、叉唇让位-204（clear=H-504）；清单下限统一-210", "实际限位/传动未设计"],
         ["A4", "Fork_X行程", "已生成并Motion验证两级390+280=670；料箱前移32到叉唇；±80校核", "600/400被否决；两级导轨/滑块强度未细化；旧目录CAD仍300"],
         ["A5", "相机安装位与支架", "保留下层/顶部；新增随二级叉载货相机和固定地面下视相机位；外廓重算", "B需标定FOV/景深/俯仰、贴码；相机外伸使车长670；码面可达性待试"],
-        ["A6", "Motion重算", "首轮已在SolidWorks实机重算L3：14s顺序、141帧、5马达；托台+430→+410→0、Fork_X+670、空叉退后Tote保持+670/+410；报告和GIF已生成", "仅L3实际求解；L1/L2/L4–L6未逐层求解；让位14段(410→396)曲线已更新但未重解；Tote脱叉为运动学重放，无第二次独立复算"],
+        ["A6", "Motion重算", "已在SolidWorks实机重解L3（含14 mm让位）：14s顺序、141帧、5马达；托台+430→+396→0、Fork_X+670、空叉退后Tote保持+670/+410；报告、GIF和证据图已更新", "仅L3实际求解；L1/L2/L4–L6未逐层求解；Tote脱叉为运动学重放，无第二次独立复算"],
         ["A7", "力学与结构校核", "质量预算、倾覆、Euler屈曲、货叉挠度初算及边界", "非实测；无FEA/模态/防坠制动/限位/机械互锁设计或试验"],
         ["A8", "参数依据与文档", "parameters_tote.json、本说明、方案图、交接JSON、层位/时序CSV；旧300 mm说明已删除；官方A parameters与主线config/a03_map_raw的6组shelf障碍均已同步最终3格；已补SolidWorks实机证据图", "contracts.py/README/main等未改；D 已只保留前立面 60 格并完成 30 单重映射回填"],
     ], widths=[1.2, 3.0, 7.5, 5.3], size=7.9)
